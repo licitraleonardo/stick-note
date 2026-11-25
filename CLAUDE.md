@@ -1,20 +1,20 @@
-# Postilla: istruzioni per Claude Code
+# Stick Note: istruzioni per Claude Code
 
-Postilla è una bacheca di post-it in **un solo file HTML** (niente librerie, niente build), da pubblicare su GitHub Pages e da raccontare su LinkedIn. Ora le aggiungiamo due funzioni con un agente LLM: **onboarding** e **carica e riassumi**. La specifica è in `docs/SPEC-agenti.md`, il piano in `docs/PIANO.md`.
+Stick Note è una bacheca di post-it in **un solo file HTML** (niente librerie, niente build), da pubblicare su GitHub Pages e da raccontare su LinkedIn. Ora le aggiungiamo due funzioni con un agente LLM: **onboarding** e **carica e riassumi**. La specifica è in `docs/SPEC-agenti.md`, il piano in `docs/PIANO.md`.
 
 Rispondi e scrivi i testi dell'interfaccia in **italiano**. Parla in modo informale e conciso, mostra i compromessi prima di scegliere.
 
 ## Struttura
 
 ```
-app/postilla.html        sorgente dell'app (contiene i pacchetti di esempio che usano i test)
+app/stick-note.html        sorgente dell'app (contiene i pacchetti di esempio che usano i test)
 app/giur_packs.html      pacchetti di giurisprudenza per l'esempio
 demo/                    costruzione dell'esempio: make_demo.py, diagrammi (svgs.py, render.py), pacchetto Tirocinio
 dist/                    file finali generati da demo/make_demo.py: NON modificarli a mano
-  postilla.html          app con l'esempio incorporato (diventa index.html su GitHub Pages)
-  postilla-giurisprudenza.html   stessa app, spazio dati separato (data-spazio)
-  Postilla esempio.json  l'esempio come salvataggio da caricare
-schema/                  postilla-v7.schema.json (salvataggio), bozza.schema.json (output dell'agente)
+  stick-note.html          app con l'esempio incorporato (diventa index.html su GitHub Pages)
+  stick-note-giurisprudenza.html   stessa app, spazio dati separato (data-spazio)
+  Stick Note esempio.json  l'esempio come salvataggio da caricare
+schema/                  stick-note-v7.schema.json (salvataggio), bozza.schema.json (output dell'agente)
 tools/valida.py          valida salvataggi e bozze (schema + regole)
 tests/                   test Playwright + run_all.py; fixtures/ con bozza di prova e una versione vecchia
 docs/                    SPEC-agenti, CONTRATTO-DATI, DECISIONI-UX, PIANO
@@ -25,19 +25,20 @@ prompts/                 bozze dei prompt per l'agente
 
 ```
 pip install -r requirements-dev.txt && playwright install chromium
-python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 140 controlli)
+python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 150 controlli)
 python tests/run_all.py --no-build   # solo i test
 python demo/make_demo.py             # solo la ricostruzione di dist/
 python tools/valida.py FILE.json     # valida un salvataggio o una bozza
 ```
 Con un Chrome già installato: `CHROME=/percorso/chrome python tests/run_all.py`.
+Su Windows, in PowerShell: `$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"`.
 
 **Prima di dire che hai finito: `python tests/run_all.py` deve dare 0 fail.** Se cambi un comportamento voluto, aggiorna il test e spiega perché.
 Alcuni test scrivono in localStorage e subito dopo ricaricano la pagina, con una pausa di 600 ms: Chrome salva in modo asincrono. Se un test si ferma una volta sola su un post-it "non trovato" dopo un ricaricamento, rilancialo prima di cercare il bug.
 
 ## Regole del codice dell'app
 
-- Tutto dentro `app/postilla.html`: HTML, CSS, JS. Nessuna dipendenza esterna, nessun CDN, nessun bundler. JS in stile ES5 dentro un'unica IIFE.
+- Tutto dentro `app/stick-note.html`: HTML, CSS, JS. Nessuna dipendenza esterna, nessun CDN, nessun bundler. JS in stile ES5 dentro un'unica IIFE.
 - Testi dell'interfaccia solo nel dizionario `TXT`, applicati con `data-t` / `data-tp` / `data-ta` e `applyTexts()`.
 - Dati in `localStorage` (chiavi `postit-*`) passando sempre da `getS/setS/delS/keysS`; immagini in IndexedDB (`IMG`). `data-spazio` sull'`<html>` prefissa le chiavi e cambia il database: non scavalcarlo.
 - Funziona anche dove il browser non salva niente (anteprima sandbox): c'è il fallback in memoria; niente `<form>` con submit (bloccato nella sandbox).

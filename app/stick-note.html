@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#F4F2EC">
-<title>Postilla</title>
+<title>Stick Note</title>
 <script>
 (function(){
   var m; try { m = localStorage.getItem((document.documentElement.getAttribute("data-spazio") || "") + "postit-tema"); } catch(e){}
@@ -563,7 +563,7 @@ Venerdì · vetro
 
 /* ============ TESTI ============ */
 var TXT = {
-  app: "Postilla",
+  app: "Stick Note",
   cerca: "Cerca",
   nuovo: "Nuovo post-it",
   filtra: "Filtra per categoria",
@@ -712,27 +712,73 @@ function uid(p){ return p + Date.now().toString(36) + (_n++).toString(36) + Math
 
 /* ============ IMMAGINI (IndexedDB, con riserva) ============ */
 var IMG = (function(){
-  var P = "postit-img:", dbp = null;
-  function open(){
-    if (!dbp) dbp = new Promise(function(res, rej){
+  var P = "postit-img:", MKEY = "postit-img-mig", dbp = null;
+  var SUF = NS ? "-" + NS.replace(/\W+$/, "") : "";
+  var DB = "stick-note" + SUF, DB_VECCHIO = "postilla" + SUF;   /* come si chiamava prima del rinomino */
+  function apri(nome){
+    return new Promise(function(res, rej){
       try {
-        var r = indexedDB.open(NS ? "postilla-" + NS.replace(/\W+$/, "") : "postilla", 1);
+        var r = indexedDB.open(nome, 1);
         r.onupgradeneeded = function(){ r.result.createObjectStore("img"); };
         r.onsuccess = function(){ res(r.result); };
         r.onerror = function(){ rej(r.error); };
         r.onblocked = function(){ rej(new Error("blocked")); };
       } catch(e){ rej(e); }
     });
-    return dbp;
   }
-  function tx(mode, fn){
-    return open().then(function(d){
-      return new Promise(function(res, rej){
+  function txDi(d, mode, fn){
+    return new Promise(function(res, rej){
+      try {
         var t = d.transaction("img", mode), q = fn(t.objectStore("img"));
         t.oncomplete = function(){ res(q ? q.result : undefined); };
         t.onerror = t.onabort = function(){ rej(t.error); };
-      });
+      } catch(e){ rej(e); }
     });
+  }
+  /* il database vecchio, ma solo se c'era già: se parte onupgradeneeded non esisteva, e allora lo ributto via */
+  function apriVecchio(){
+    return new Promise(function(res){
+      try {
+        var cera = true, r = indexedDB.open(DB_VECCHIO, 1);
+        r.onupgradeneeded = function(){ cera = false; try { r.result.createObjectStore("img"); } catch(e){} };
+        r.onsuccess = function(){
+          var d = r.result;
+          if (cera && d.objectStoreNames.contains("img")){ res(d); return; }
+          d.close(); try { indexedDB.deleteDatabase(DB_VECCHIO); } catch(e){}
+          res(null);
+        };
+        r.onerror = r.onblocked = function(){ res(null); };
+      } catch(e){ res(null); }
+    });
+  }
+  /* le immagini stavano nel database "postilla": le copio qui una volta sola, e là le lascio per sicurezza */
+  function migra(d){
+    if (getS(MKEY) === "1") return Promise.resolve(d);
+    function fatto(){ setS(MKEY, "1"); return d; }
+    return txDi(d, "readonly", function(s){ return s.count(); }).then(function(n){
+      if (n) return fatto();
+      return apriVecchio().then(function(v){
+        if (!v) return fatto();
+        return new Promise(function(res, rej){
+          try {
+            var t = v.transaction("img", "readonly"), s = t.objectStore("img"), ks = s.getAllKeys(), vs = s.getAll();
+            t.oncomplete = function(){ res((ks.result || []).map(function(k, i){ return [k, vs.result[i]]; })); };
+            t.onerror = t.onabort = function(){ rej(t.error); };
+          } catch(e){ rej(e); }
+        }).then(function(voci){
+          v.close();
+          if (!voci.length) return fatto();
+          return txDi(d, "readwrite", function(s){ voci.forEach(function(x){ s.put(x[1], x[0]); }); }).then(fatto);
+        }, function(){ v.close(); return fatto(); });
+      });
+    }).catch(function(){ return d; });
+  }
+  function open(){
+    if (!dbp) dbp = apri(DB).then(migra);
+    return dbp;
+  }
+  function tx(mode, fn){
+    return open().then(function(d){ return txDi(d, mode, fn); });
   }
   return {
     put: function(id, data){ return tx("readwrite", function(s){ return s.put(data, id); }).catch(function(){ if (!setS(P + id, data)) throw new Error("full"); }); },
@@ -910,7 +956,7 @@ function migrate(){
   if (getS(VKEY) === "4") return;
   var gs = groups(), mine = mineAll(), old = load(CKEY), oldById = {}, cats = [], def = null;
   old.forEach(function(c){ if (c && typeof c.id === "string") oldById[c.id] = c; if (c && typeof c.grp === "string") cats.push(c); });
-  var t = getS(OLD_T), defName = t && ["post-it", "postilla"].indexOf(norm(t)) < 0 ? t.slice(0, 30) : TXT.generale;
+  var t = getS(OLD_T), defName = t && ["post-it", "postilla", "stick note"].indexOf(norm(t)) < 0 ? t.slice(0, 30) : TXT.generale;
   function defGroup(){
     if (!def){
       var hit = gs.filter(function(g){ return norm(g.name) === norm(defName); })[0];
@@ -2151,12 +2197,12 @@ function exportJSON(){
   })).then(function(pairs){
     var immagini = {};
     pairs.forEach(function(p){ if (typeof p[1] === "string") immagini[p[0]] = p[1]; });
-    var data = { app: "postilla", versione: 7, gruppi: groups(), categorie: userCats(), miei: mine, immagini: immagini, viste: views(), vista: (curView() || {}).id || "" };
+    var data = { app: "stick-note", versione: 7, gruppi: groups(), categorie: userCats(), miei: mine, immagini: immagini, viste: views(), vista: (curView() || {}).id || "" };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     var d = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; },
-        name = "Postilla " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + ".json";
+        name = "Stick Note " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + ".json";
     a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);

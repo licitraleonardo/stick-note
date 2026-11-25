@@ -1,4 +1,4 @@
-"""Valida un file Postilla: un salvataggio v7 o una bozza dell'agente.
+"""Valida un file Stick Note: un salvataggio v7 o una bozza dell'agente.
 
 Uso: python tools/valida.py FILE.json [FILE2.json ...]
 Controlla lo schema (schema/*.schema.json) e le regole che lo schema non esprime.
@@ -64,9 +64,9 @@ def regole_v7(o):
 
 def valida(path):
     o = json.load(open(path, encoding="utf-8"))
-    tipo = "v7" if o.get("app") == "postilla" else "bozza"
+    tipo = "v7" if o.get("app") in ("stick-note", "postilla") else "bozza"
     try:
-        jsonschema.validate(o, schema("postilla-v7.schema.json" if tipo == "v7" else "bozza.schema.json"))
+        jsonschema.validate(o, schema("stick-note-v7.schema.json" if tipo == "v7" else "bozza.schema.json"))
     except jsonschema.ValidationError as e:
         return tipo, [f"schema: {e.message} in {'/'.join(map(str, e.absolute_path))}"]
     return tipo, (regole_v7(o) if tipo == "v7" else regole_bozza(o))

@@ -1,12 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "postilla-v7",
-  "title": "Salvataggio di Postilla, versione 7",
+  "$id": "stick-note-v7",
+  "title": "Salvataggio di Stick Note, versione 7",
   "description": "Il file che fa il floppy e che 'Carica' accetta (Sostituisci tutto / Aggiungi). È anche il formato dell'esempio incorporato nell'app (<script id=\"demo\">).",
   "type": "object",
   "required": ["app", "versione", "gruppi", "categorie", "miei", "viste"],
   "properties": {
-    "app": { "const": "postilla" },
+    "app": { "enum": ["stick-note", "postilla"] },
     "versione": { "const": 7 },
     "gruppi": {
       "type": "array",

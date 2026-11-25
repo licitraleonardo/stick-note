@@ -9,7 +9,7 @@ Con un Chrome già installato:  CHROME=/percorso/chrome python tests/run_all.py
 import functools, http.server, os, subprocess, sys, threading
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TESTS = ["test_demo", "test_views", "test_grp", "test_layout", "test_sec", "test_frecce", "test_icone"]
+TESTS = ["test_demo", "test_views", "test_grp", "test_layout", "test_sec", "test_frecce", "test_icone", "test_migrazione"]
 
 # i test stampano frecce e lettere accentate: senza questo, su Windows lo stdout
 # di default (cp1252) fa fallire la stampa invece del test

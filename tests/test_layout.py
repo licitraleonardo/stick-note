@@ -5,7 +5,7 @@ import json, shutil
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
-shutil.copy(R + "/app/postilla.html", R + "/tests/srv/v4.html")
+shutil.copy(R + "/app/stick-note.html", R + "/tests/srv/v4.html")
 def go(pg, name):
     pg.evaluate("""(n) => { const g = JSON.parse(localStorage.getItem('postit-gruppi')).find(x => x.name === n);
       const vs = JSON.parse(localStorage.getItem('postit-viste') || '[]'), id = localStorage.getItem('postit-vista');
@@ -18,7 +18,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/postilla.html")
+    pg.goto("file://" + R + "/app/stick-note.html")
     go(pg, "Basi tech")
     cols = pg.evaluate("getComputedStyle(document.getElementById('grid')).getPropertyValue('--cols')")
     check(f"colonne a 1280px: {cols}", cols.strip() == "5")
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     # telefono: niente maniglie, aperto a tutta larghezza
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
-    pg.goto("file://" + R + "/app/postilla.html"); go(pg, "Basi tech"); card(pg, "MERGE").click(); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html"); go(pg, "Basi tech"); card(pg, "MERGE").click(); pg.wait_for_timeout(300)
     check("telefono: niente maniglie", pg.locator(".rz").count() == 0)
     check(f"telefono: aperto a tutta larghezza ({span(card(pg,'MERGE'))})", span(card(pg, "MERGE")) == "span 2")
     pg.screenshot(path=R + "/tests/shots/c1_telefono.png")

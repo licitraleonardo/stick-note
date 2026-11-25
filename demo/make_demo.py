@@ -2,7 +2,7 @@ import json, re, copy
 from playwright.sync_api import sync_playwright
 import os
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
-SRC = open(H + "app/postilla.html", encoding="utf-8").read()
+SRC = open(H + "app/stick-note.html", encoding="utf-8").read()
 PACKRX = r'<script type="text/plain" class="pack"[\s\S]*?</script>\n*'
 IMGS = json.load(open(H + "demo/imgs.json", encoding="utf-8"))
 
@@ -64,7 +64,7 @@ packs = open(H + "app/giur_packs.html", encoding="utf-8").read().strip() + "\n\n
 open(H + "demo/src_ex.html", "w", encoding="utf-8").write(with_packs(packs))
 ex = build(export(H + "demo/src_ex.html"), EX)
 # 2. file finali: la tua app e la copia per lei, con lo stesso esempio
-open(H + "dist/postilla.html", "w", encoding="utf-8").write(embed(SRC, ex))
-open(H + "dist/postilla-giurisprudenza.html", "w", encoding="utf-8").write(embed(SRC, ex, "giurisprudenza:"))
-json.dump(ex, open(H + "dist/Postilla esempio.json", "w", encoding="utf-8"), ensure_ascii=False)
+open(H + "dist/stick-note.html", "w", encoding="utf-8").write(embed(SRC, ex))
+open(H + "dist/stick-note-giurisprudenza.html", "w", encoding="utf-8").write(embed(SRC, ex, "giurisprudenza:"))
+json.dump(ex, open(H + "dist/Stick Note esempio.json", "w", encoding="utf-8"), ensure_ascii=False)
 print("gruppi", [g["name"] for g in ex["gruppi"]], "post-it", len(ex["miei"]), "viste", [v["name"] for v in ex["viste"]])

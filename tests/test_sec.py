@@ -6,7 +6,7 @@ TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
-shutil.copy(R + "/app/postilla.html", R + "/tests/srv/v4.html")
+shutil.copy(R + "/app/stick-note.html", R + "/tests/srv/v4.html")
 def go(pg, name):
     pg.evaluate("""(n) => { const g = JSON.parse(localStorage.getItem('postit-gruppi')).find(x => x.name === n);
       const vs = JSON.parse(localStorage.getItem('postit-viste') || '[]'), id = localStorage.getItem('postit-vista');
@@ -25,7 +25,7 @@ with sync_playwright() as p:
 
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/postilla.html")
+    pg.goto("file://" + R + "/app/stick-note.html")
     check("modulo: Titolo e Descrizione", pg.get_attribute("#fk", "placeholder") == "Titolo" and pg.get_attribute("#ft", "placeholder") == "Descrizione")
     # esempi a sezioni
     card(pg, "SAL").click()
@@ -122,7 +122,7 @@ with sync_playwright() as p:
     shutil.copy(path, os.path.join(TMP, "backup.json"))
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
-    pg.goto("file://" + R + "/app/postilla.html")
+    pg.goto("file://" + R + "/app/stick-note.html")
     with pg.expect_file_chooser() as fc:
         pg.click("#loadBtn")
     check("Importa apre subito la scelta del file", fc.value is not None)
@@ -138,7 +138,7 @@ with sync_playwright() as p:
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width":375,"height":740}, color_scheme=scheme, is_mobile=True, has_touch=True, device_scale_factor=2)
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
-        pg.goto("file://" + R + "/app/postilla.html")
+        pg.goto("file://" + R + "/app/stick-note.html")
         go(pg, "Basi tech"); card(pg, "row_number").click(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{R}/tests/shots/a4_mobile_{scheme}.png")
         pg.click("#addBtn"); pg.locator('.adds [data-add="code"]').click(); pg.wait_for_timeout(300)

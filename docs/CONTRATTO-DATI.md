@@ -2,11 +2,11 @@
 
 ## 1. Salvataggio v7 (quello che l'app già importa ed esporta)
 
-Schema: `schema/postilla-v7.schema.json`. Esempio reale: `dist/Postilla esempio.json`.
+Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esempio.json`.
 
 ```jsonc
 {
-  "app": "postilla", "versione": 7,
+  "app": "stick-note", "versione": 7,   // i salvataggi fatti prima del rinomino hanno "postilla": valgono ancora
   "gruppi":    [{ "id": "g…", "name": "Tirocinio" }],
   "categorie": [{ "id": "u…", "grp": "g…", "name": "Pratica", "color": "#CFF0D8" }],   // 'mio' (Nota) è implicita
   "miei": [{
@@ -28,7 +28,7 @@ Schema: `schema/postilla-v7.schema.json`. Esempio reale: `dist/Postilla esempio.
 }
 ```
 
-Cosa fa l'import (`importJSON` in `app/postilla.html`):
+Cosa fa l'import (`importJSON` in `app/stick-note.html`):
 - **Sostituisci tutto** svuota gruppi, categorie, post-it e viste, poi importa. **Aggiungi** unisce: un gruppo con lo stesso nome (senza maiuscole e accenti) diventa lo stesso gruppo; post-it con un id già presente vengono saltati.
 - Le categorie si ricreano per nome dentro il gruppo del post-it.
 - Le immagini vengono accettate solo come data URL png/jpeg/webp/gif.

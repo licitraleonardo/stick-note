@@ -8,7 +8,7 @@ def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_tex
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     pg = b.new_page(viewport={"width":1280,"height":900}); pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300)
     card(pg, "CR").click(); pg.wait_for_timeout(200)
     c = card(pg, "CR"); cb = c.bounding_box(); ab = c.locator(".acts").bounding_box()
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)

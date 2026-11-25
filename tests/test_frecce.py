@@ -16,7 +16,7 @@ def pos(pg, t): return pg.evaluate("(k) => { const q = [...document.querySelecto
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     pg = b.new_page(viewport={"width":1280,"height":900}); pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300)
     o = ids(pg); third = o[2]
     check("frecce nascoste finché non passi sopra", pg.evaluate("getComputedStyle(document.querySelectorAll('#grid > .card')[2].querySelector('.mv-up')).opacity") == "0")
     card(pg, third).hover(); pg.wait_for_timeout(200)
@@ -72,7 +72,7 @@ with sync_playwright() as p:
     b.close()
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True); pg = ctx.new_page()
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300)
     check("telefono: niente frecce", pg.locator("#grid .mv").count() == 0)
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

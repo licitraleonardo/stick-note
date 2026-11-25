@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "postilla-bozza",
-  "title": "Bozza di Postilla prodotta dall'agente",
+  "$id": "stick-note-bozza",
+  "title": "Bozza di Stick Note prodotta dall'agente",
   "description": "Quello che l'LLM restituisce. Niente id, niente misure: li aggiunge il convertitore nell'app (bozzaToBackup). Compatibile con gli structured outputs dell'API di Claude: niente minLength/maxLength/minimum, additionalProperties false su ogni oggetto, tutti i campi required. I limiti di lunghezza stanno nelle description e li applica il convertitore.",
   "type": "object",
   "additionalProperties": false,

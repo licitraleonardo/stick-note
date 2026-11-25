@@ -25,7 +25,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(400)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
     hdr = lambda: pg.locator("#grpName").inner_text()
     check(f"partenza: {rows(pg)}, niente occhio", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"] and pg.locator("#viewBtn").count() == 0)
     plus = pg.locator("#newViewBtn").bounding_box(); name = pg.locator("#grpBtn").bounding_box()
@@ -97,7 +97,7 @@ with sync_playwright() as p:
     with pg.expect_download() as dl: pg.click("#saveBtn")
     data = json.load(open(dl.value.path(), encoding="utf-8")); shutil.copy(dl.value.path(), os.path.join(TMP, "b7.json"))
     check(f"salvataggio v7 con {len(data['viste'])} viste", data["versione"] == 7 and len(data["viste"]) == nviews(pg))
-    check(f"nome del file: '{dl.value.suggested_filename}'", re.fullmatch(r"Postilla \d{4}-\d\d-\d\d \d\d-\d\d\.json", dl.value.suggested_filename) is not None)
+    check(f"nome del file: '{dl.value.suggested_filename}'", re.fullmatch(r"Stick Note \d{4}-\d\d-\d\d \d\d-\d\d\.json", dl.value.suggested_filename) is not None)
     pg.click("#newViewBtn"); pg.keyboard.press("Escape"); pg.click("#addBtn"); pg.fill("#fk", "DOPO IL SALVATAGGIO"); pg.click("#fSave")
     with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
     fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
@@ -108,7 +108,7 @@ with sync_playwright() as p:
     check(f"Sostituisci tutto: tornato alla versione salvata ({nviews(pg)} viste, '{hdr()}')", nviews(pg) == len(data["viste"]) and gone and hdr() == "Riunioni")
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300); n1 = nviews(pg)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300); n1 = nviews(pg)
     with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
     fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Aggiungi").click(); pg.wait_for_timeout(600)
@@ -116,7 +116,7 @@ with sync_playwright() as p:
     ctx.close()
     # da v12: la pagina che guardavi diventa la prima vista, i gruppi rimasti fuori prendono una vista loro
     ctx = b.new_context(); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("migr: " + str(e)))
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300)
     pg.evaluate("""() => { const g = JSON.parse(localStorage.getItem('postit-gruppi')); const casa = g.find(x => x.name === 'Casa').id, basi = g.find(x => x.name === 'Basi tech').id;
       localStorage.removeItem('postit-vista'); localStorage.removeItem('postit-viste'); localStorage.setItem('postit-gruppo', casa);
       const lay = {}; lay[casa] = { manual: false, order: [], size: {}, open: [] };
@@ -128,7 +128,7 @@ with sync_playwright() as p:
     ctx.close()
     # telefono
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
-    pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300); pg.click("#newViewBtn"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300); pg.click("#newViewBtn"); pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     pg.screenshot(path=R + "/tests/shots/f1_tel_pila.png")
     check(f"telefono: 3 righe + …, niente scroll orizzontale", len(rows(pg)) == 3 and pg.evaluate("document.documentElement.scrollWidth") <= 375)
     pg.tap("#vlist [data-vsw] >> nth=0"); pg.wait_for_timeout(200)

@@ -5,7 +5,7 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 ## Generale
 - Interfaccia in italiano, minimale. Nessun testo d'aiuto in grigio che spiega la schermata.
 - Tema: automatico, chiaro o scuro (pulsante a mezza luna).
-- Il nome "Postilla" non compare in alto: c'è il nome della vista.
+- Il nome "Stick Note" non compare in alto: c'è il nome della vista.
 
 ## Viste (in alto a sinistra)
 - Pila delle viste, una per riga, nel loro ordine. Quella attiva è grande, con il "+" alla sua sinistra.
@@ -39,7 +39,7 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 ## Barra in alto
 - Cerca, "⋯" (compare solo con Ordine alfabetico / Chiudi tutti), Carica (freccia), Salva (floppy), tema, "+ Post-it".
 - Sul telefono Carica e Salva stanno nel "⋯".
-- Salva scarica `Postilla AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
+- Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
 
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).

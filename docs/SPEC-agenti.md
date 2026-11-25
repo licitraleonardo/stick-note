@@ -2,7 +2,7 @@
 
 ## 1. Cosa vogliamo
 
-1. **Onboarding** — al primo avvio l'utente dice per cosa userà Postilla (casa, lavoro, studio, sport, vita quotidiana, altro) e un agente genera la prima bacheca: viste, gruppi, categorie colorate, 15–30 post-it utili.
+1. **Onboarding** — al primo avvio l'utente dice per cosa userà Stick Note (casa, lavoro, studio, sport, vita quotidiana, altro) e un agente genera la prima bacheca: viste, gruppi, categorie colorate, 15–30 post-it utili.
 2. **Carica e riassumi** — l'utente carica testo, file di testo, PDF, immagini, screenshot, trascrizioni; un agente li legge, li riassume e crea post-it per argomento, nei gruppi giusti. È "in prova": poche volte gratis.
 
 ## 2. Principio di progetto
