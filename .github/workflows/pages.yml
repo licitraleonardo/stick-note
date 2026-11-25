@@ -1,0 +1,50 @@
+# Pubblica l'app su GitHub Pages a ogni push su main.
+#
+# Da fare una volta sola su github.com:
+#   Settings -> Pages -> Source: GitHub Actions
+#   Settings -> Secrets and variables -> Actions -> Variables: API_URL (facoltativa,
+#   l'indirizzo del backend; senza, il sito esce senza le funzioni con l'agente)
+name: Pubblica su Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.fatto.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # se qualcuno ha cambiato app/ senza rifare dist/, meglio fermarsi
+      # che pubblicare l'app di ieri
+      - name: Controlla che dist/ sia aggiornato
+        run: python tools/dist_fresco.py
+
+      - name: Prepara il sito
+        env:
+          API: ${{ vars.API_URL }}
+        run: python tools/pubblica.py sito
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+
+      - id: fatto
+        uses: actions/deploy-pages@v4

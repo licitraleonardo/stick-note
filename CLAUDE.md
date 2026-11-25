@@ -26,10 +26,11 @@ prompts/                 bozze dei prompt per l'agente
 
 ```
 pip install -r requirements-dev.txt && playwright install chromium
-python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 270 controlli, backend compreso)
+python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 280 controlli, backend compreso)
 python tests/run_all.py --no-build   # solo i test
 python demo/make_demo.py             # solo la ricostruzione di dist/
 python tools/valida.py FILE.json     # valida un salvataggio o una bozza
+python tools/dist_fresco.py          # dist/ è stato rifatto dopo l'ultima modifica ad app/?
 python -m pytest server/tests -q     # solo i test del backend
 ```
 Con un Chrome già installato: `CHROME=/percorso/chrome python tests/run_all.py`.

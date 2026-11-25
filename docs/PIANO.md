@@ -5,7 +5,7 @@ Una fase alla volta. Alla fine di ognuna: `python tests/run_all.py` a 0 fail, nu
 ## Fase 0 — Messa in strada
 - [x] `git init`, primo commit con tutto il contenuto del pacchetto.
 - [x] Lanciare `python tests/run_all.py` e verificare 0 fail sulla macchina di Leonardo.
-- [ ] GitHub Pages: pubblicare `dist/stick-note.html` come `index.html` (workflow che copia il file, oppure cartella `docs/` dedicata: proporre la soluzione più semplice).
+- [x] GitHub Pages con un workflow (`.github/workflows/pages.yml`): `dist/stick-note.html` diventa `index.html`. La cartella `docs/` era l'altra strada ma è occupata dalle specifiche. Il workflow si ferma se `dist/` è vecchio (`tools/dist_fresco.py`) e mette `data-api` dalla variabile `API_URL`. Restano due clic su github.com, scritti nel README.
 
 ## Fase 1 — Convertitore e anteprima (niente AI)
 - [x] `bozzaToBackup(bozza, files)` dentro `app/stick-note.html`, secondo `docs/CONTRATTO-DATI.md` §3.
@@ -21,7 +21,7 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 - [x] pytest sul grafo e sugli endpoint con risposte registrate (`server/tests`, 21 controlli): la suite non chiama mai l'API vera.
 - [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 23 controlli).
 - [x] URL del backend configurabile: `data-api` sull'`<html>`, letto dalla costante `API` in cima allo script.
-- [ ] Deploy del backend su Cloud Run, e `data-api` messo nella build pubblicata.
+- [ ] Deploy del backend su Cloud Run. Poi basta mettere l'indirizzo nella variabile `API_URL` del repository: a `data-api` ci pensa il workflow.
 
 ## Fase 3 — Carica e riassumi
 - [x] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.

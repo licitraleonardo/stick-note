@@ -66,6 +66,25 @@ Lancia anche i test del backend, se le sue dipendenze sono installate
 vera**: le risposte del modello sono registrate, quindi la suite non costa
 niente.
 
+## Pubblicarla
+
+C'è un workflow (`.github/workflows/pages.yml`) che a ogni push su `main`
+prende `dist/stick-note.html`, lo chiama `index.html` e lo mette su GitHub
+Pages. Su github.com va fatto una volta sola:
+
+1. **Settings → Pages → Source: GitHub Actions.**
+2. Facoltativo: **Settings → Secrets and variables → Actions → Variables**,
+   nuova variabile `API_URL` con l'indirizzo del backend. Senza, il sito
+   funziona lo stesso e restano fuori solo onboarding e carica e riassumi.
+
+Prima di pubblicare il workflow controlla che `dist/` non sia vecchio
+(`tools/dist_fresco.py`): se qualcuno ha cambiato `app/stick-note.html` senza
+rilanciare `demo/make_demo.py`, si ferma invece di mettere online l'app di
+ieri. Lo stesso controllo si può lanciare a mano.
+
+La cartella `docs/` non si può usare come sorgente di Pages: lì ci sono le
+specifiche, non il sito.
+
 ## Ricostruire l'esempio
 
 `python demo/make_demo.py` riparte dai pacchetti di testo, aggiunge viste,
