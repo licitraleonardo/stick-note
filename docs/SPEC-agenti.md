@@ -32,7 +32,7 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 | Costi | Pagati dall'utente | Pagati da te: servono quota e tetto |
 | Da verificare | Se l'API ammette chiamate dirette dal browser (CORS) e come; la chiave resta in localStorage | Hosting, CORS solo per il dominio di GitHub Pages |
 
-**Proposta:** B, con LangGraph in Python. È lo stack che già conosci, e il grafo si racconta bene su LinkedIn. A può restare come modalità sviluppatore più avanti.
+**Scelta: B**, con LangGraph in Python (§8). È lo stack che già conosci, e il grafo si racconta bene su LinkedIn. A resta per la Fase 5.
 
 ### Framework
 
@@ -44,7 +44,7 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 
 - `MODEL_FAST=claude-haiku-5-5` — estrazione per singolo file, onboarding.
 - `MODEL_MAIN=claude-sonnet-5-5` — raggruppamento e stesura finale, immagini e PDF complessi.
-- Prezzi e capacità: https://platform.claude.com/docs/en/models/overview
+- Prezzi a novembre 2026: Haiku 5.5 $0,10 / $0,50 per milione di token (oltre i 100.000 token di richiesta: $0,50 / $2,50), Sonnet 5.5 $2 / $10. Controllare qui: https://platform.claude.com/docs/en/models/overview
 
 ### Cosa accetta l'API (verificato sulla documentazione)
 
@@ -64,7 +64,7 @@ GET  /api/quota        → { rimaste, totale }
 ```
 
 - `Contesto` = gruppi esistenti `[{nome, categorie:[nome], titoli:[...] }]`, solo nomi e titoli: serve per non duplicare e per usare i gruppi che ci sono già.
-- Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest e 2 onboarding per id; tetto di spesa giornaliero globale. Superata: 429 con `{rimaste: 0}`.
+- Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest e 2 onboarding per id; tetto di spesa globale di €10 al giorno. Superata: 429 con `{rimaste: 0}`.
 - CORS solo verso il dominio GitHub Pages e `localhost`.
 - Non salvare i file né i testi: elaborazione in memoria, log solo con metadati (tipo, dimensione, durata, token).
 - Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro.
@@ -98,7 +98,7 @@ Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `
 - Server non raggiungibile o quota finita: messaggio breve e si offre l'esempio.
 
 ### Carica e riassumi
-- Nuovo pulsante in barra (icona "scintilla" o "documento con +"); sul telefono nel "⋯".
+- Nuovo pulsante in barra: icona a scintilla, etichetta «Carica e riassumi»; sul telefono nel "⋯".
 - Pannello: zona di trascinamento + scegli file + incolla testo; elenco dei file con dimensione e ×; casella **I file vengono inviati a Claude per essere letti** da spuntare prima di inviare; scelta "Metti in: nuova vista / vista attuale".
 - Quota visibile solo come numero: "Prove rimaste: 2".
 - Durante: fasi in diretta (eventi SSE), Annulla.
@@ -123,9 +123,10 @@ Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-
 - **Backend:** pytest sui nodi con risposte LLM registrate; un solo test "dal vivo" opzionale, fuori dalla suite di default.
 - La suite esistente (`python tests/run_all.py`) resta verde.
 
-## 8. Decisioni aperte (da chiedere a Leonardo prima della fase 2)
-1. Backend (B) o chiave dell'utente (A)?
-2. Hosting del backend: servizio con piano gratuito (Render, Fly, Cloud Run, …) o altro?
-3. Numeri della prova: quante volte gratis, tetto di spesa al giorno.
-4. L'onboarding sostituisce l'esempio al primo avvio, o l'esempio resta la prima cosa e l'onboarding parte da un pulsante?
-5. Nome e icona del pulsante "Carica e riassumi".
+## 8. Decisioni prese (25/11/2026)
+
+1. **Architettura: B, il backend.** L'app chiama `server/`, che tiene la chiave. A ("chiave tua") resta per la Fase 5.
+2. **Hosting: Google Cloud Run.** Scende a zero quando nessuno la usa e riparte in pochi secondi; regge l'SSE (timeout predefinito 5 minuti, alzabile fino a 60). La quota sempre gratuita è di 240.000 vCPU-secondi, 450.000 GiB-secondi e 2 milioni di richieste al mese: a circa 60 secondi per ingest sono dell'ordine di 4.000 riassunti al mese. Servono una carta registrata e un avviso di budget, perché da solo il budget non ferma la spesa. Scartato Render: da piano gratuito si spegne dopo 15 minuti di inattività e ci mette circa un minuto a ripartire, troppo per un link pubblico. Scartato Fly.io: il piano gratuito è cambiato più volte e le fonti si contraddicono.
+3. **Prova: `QUOTA_INGEST=3`, `QUOTA_ONBOARDING=2`, `DAILY_BUDGET_EUR=10`.** Conti sui prezzi di novembre 2026 (Haiku 5.5 $0,10 / $0,50 per milione di token, Sonnet 5.5 $2 / $10): un onboarding sta sotto il centesimo, un "carica e riassumi" con qualche file sta fra 5 e 25 centesimi. Nel caso peggiore una persona costa circa 80 centesimi, quindi €10 coprono una giornata normale. Superato il tetto: 429, l'app lo dice e offre l'esempio.
+4. **Primo avvio: la schermata di onboarding**, con "Guarda un esempio" come pulsante secondario (§5). La schermata di per sé non costa niente: si spende solo premendo "Crea la mia bacheca". `docs/DECISIONI-UX.md` aggiornato di conseguenza.
+5. **Pulsante: icona a scintilla, etichetta «Carica e riassumi»** (in `TXT`, applicata con `data-ta`). La scintilla si legge come "ci pensa l'AI" e non si confonde con la freccia di Carica, che sta lì accanto.

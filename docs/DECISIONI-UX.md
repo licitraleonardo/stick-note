@@ -43,3 +43,4 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).
+- Dalla Fase 2 il primo avvio mostra prima la schermata di onboarding (`docs/SPEC-agenti.md` §5), con "Guarda un esempio" come pulsante secondario: è quel pulsante a caricare l'esempio qui sopra.

@@ -14,7 +14,7 @@ Una fase alla volta. Alla fine di ognuna: `python tests/run_all.py` a 0 fail, nu
 - [x] Test: `tests/test_bozza.py`, con `fixtures/bozza-esempio.json` e `fixtures/bozza-rotta.json`.
 
 ## Fase 2 — Backend minimo + onboarding
-Prima chiedere a Leonardo le decisioni aperte di `docs/SPEC-agenti.md` §8.
+Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 ingest e 2 onboarding, tetto €10 al giorno, onboarding al primo avvio, pulsante a scintilla «Carica e riassumi».
 - [ ] `server/`: FastAPI, `POST /api/onboarding`, `GET /api/quota`, CORS, quota, tetto di spesa, variabili d'ambiente (`ANTHROPIC_API_KEY`, `MODEL_FAST`, `MODEL_MAIN`, `ALLOWED_ORIGINS`, `QUOTA_INGEST`, `QUOTA_ONBOARDING`, `DAILY_BUDGET_EUR`).
 - [ ] Grafo LangGraph `profilo → genera → valida` con output strutturato (`schema/bozza.schema.json`) e prompt da `prompts/onboarding.md`.
 - [ ] Schermata di onboarding al primo avvio (o da pulsante, secondo la decisione) con "Guarda un esempio".
