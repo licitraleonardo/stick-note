@@ -26,7 +26,7 @@ prompts/                 bozze dei prompt per l'agente
 
 ```
 pip install -r requirements-dev.txt && playwright install chromium
-python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 190 controlli, backend compreso)
+python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 215 controlli, backend compreso)
 python tests/run_all.py --no-build   # solo i test
 python demo/make_demo.py             # solo la ricostruzione di dist/
 python tools/valida.py FILE.json     # valida un salvataggio o una bozza
@@ -42,6 +42,7 @@ Alcuni test scrivono in localStorage e subito dopo ricaricano la pagina, con una
 
 - Tutto dentro `app/stick-note.html`: HTML, CSS, JS. Nessuna dipendenza esterna, nessun CDN, nessun bundler. JS in stile ES5 dentro un'unica IIFE.
 - Testi dell'interfaccia solo nel dizionario `TXT`, applicati con `data-t` / `data-tp` / `data-ta` e `applyTexts()`.
+- `data-api` sull'`<html>` dice dov'è il backend: vuoto = nessun backend e l'app si comporta come prima, esempio incorporato compreso.
 - Dati in `localStorage` (chiavi `postit-*`) passando sempre da `getS/setS/delS/keysS`; immagini in IndexedDB (`IMG`). `data-spazio` sull'`<html>` prefissa le chiavi e cambia il database: non scavalcarlo.
 - Funziona anche dove il browser non salva niente (anteprima sandbox): c'è il fallback in memoria; niente `<form>` con submit (bloccato nella sandbox).
 - Tema chiaro e scuro: ogni colore nuovo deve funzionare in entrambi.

@@ -93,7 +93,7 @@ Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `
 
 ### Onboarding (primo avvio, se non ci sono dati)
 - Schermata a tutto schermo, nello stile dell'app: domanda "Per cosa la userai?", interruttori **Casa · Lavoro · Studio · Sport · Vita quotidiana · Altro** (più di uno), campo libero "Raccontami in due righe", pulsante **Crea la mia bacheca**, pulsante secondario **Guarda un esempio** (carica l'esempio incorporato, come oggi).
-- Durante la generazione: stato con le fasi, pulsante Annulla.
+- Durante la generazione: un messaggio di stato e il pulsante Annulla. Le fasi in diretta no: `/api/onboarding` risponde una volta sola, non in streaming come `/api/ingest`. Mostrarle finte sarebbe peggio che non mostrarle.
 - Risultato: anteprima (sezione 5.3) → **Sostituisci tutto**.
 - Server non raggiungibile o quota finita: messaggio breve e si offre l'esempio.
 

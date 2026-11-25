@@ -1,0 +1,144 @@
+"""La schermata di onboarding, con /api/onboarding intercettato: l'API vera non si tocca.
+
+L'onboarding compare solo dove c'è un backend configurato (data-api sull'<html>).
+Senza, l'app resta com'era: l'ultimo test lo verifica.
+"""
+import json, os, tempfile
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
+from playwright.sync_api import sync_playwright
+results, errors = [], []
+def check(n, c): results.append(("OK " if c else "FAIL ") + n)
+
+BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
+DIST = "file://" + R + "/dist/stick-note.html"
+
+# una copia della build con il backend configurato: è l'unica differenza
+_src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
+CON_API = os.path.join(tempfile.gettempdir(), "stick-note-con-api.html")
+open(CON_API, "w", encoding="utf-8").write(
+    _src.replace('<html lang="it"', '<html data-api="https://api.esempio.test" lang="it"', 1))
+
+def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
+def carte(pg): return pg.locator("#grid > .card").count()
+def pulsanti(pg): return pg.evaluate("[...document.querySelectorAll('#pBtns button')].map(e => e.textContent)")
+
+with sync_playwright() as p:
+    b = p.chromium.launch(**LAUNCH)
+
+    def apri(risposta=None, stato=200, rompi=False, tieni=None):
+        """Apre l'app col backend finto. risposta=None e tieni: la richiesta resta appesa."""
+        ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        # il 429 e il server giù li provochiamo noi: il browser li segnala in console,
+        # ma non sono errori dell'app. Qui l'unica rete che c'è è l'API finta.
+        pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text
+              and errors.append(m.text))
+        viste = []
+        def gestisci(route):
+            viste.append(route.request)
+            if tieni is not None: tieni.append(route); return
+            if rompi: route.abort(); return
+            route.fulfill(status=stato, content_type="application/json",
+                          headers={"Access-Control-Allow-Origin": "*"},
+                          body=json.dumps(risposta if risposta is not None else {}))
+        pg.route("**/api/onboarding", gestisci)
+        pg.goto("file://" + CON_API); pg.wait_for_timeout(800)
+        return ctx, pg, viste
+
+    def scegli_e_crea(pg, ambito="Studio", testo="tirocinio in tribunale"):
+        pg.locator("#obAmbiti .chip", has_text=ambito).click()
+        pg.fill("#obTesto", testo)
+        pg.click("#obCrea"); pg.wait_for_timeout(1100)
+
+    # ---- primo avvio ----
+    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
+    check(f"al primo avvio si apre l'onboarding: '{pg.locator('#obQ').inner_text()}'",
+          pg.locator("#ob").is_visible() and pg.locator("#obQ").inner_text() == "Per cosa la userai?")
+    ambiti = pg.evaluate("[...document.querySelectorAll('#obAmbiti .chip')].map(e => e.textContent)")
+    check(f"i sei ambiti: {ambiti}", ambiti == ["Casa", "Lavoro", "Studio", "Sport", "Vita quotidiana", "Altro"])
+    check(f"l'esempio non si carica da solo ({carte(pg)} post-it dietro)", carte(pg) == 0)
+    check("«Crea la mia bacheca» è spento finché non scegli niente", pg.locator("#obCrea").is_disabled())
+    pg.locator("#obAmbiti .chip", has_text="Casa").click()
+    check("scelto un ambito, si accende", not pg.locator("#obCrea").is_disabled())
+    pg.locator("#obAmbiti .chip", has_text="Casa").click()
+    pg.fill("#obTesto", "due righe")
+    check("si accende anche solo scrivendo", not pg.locator("#obCrea").is_disabled())
+    pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
+    sw, cw = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    check(f"telefono: niente scroll orizzontale ({sw} su {cw})", sw <= cw)
+    ctx.close()
+
+    # ---- la strada buona ----
+    ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
+    scegli_e_crea(pg)
+    check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
+    check(f"l'onboarding non propone «Aggiungi»: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
+    corpo = json.loads(viste[0].post_data)
+    check(f"manda ambiti e descrizione: {corpo['ambiti']}, '{corpo['descrizione']}'",
+          corpo["ambiti"] == ["studio"] and corpo["descrizione"] == "tirocinio in tribunale")
+    check("manda l'id anonimo del cliente", bool(viste[0].headers.get("x-stick-note-cliente")))
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    check(f"importata: viste {rows(pg)}, {carte(pg)} post-it",
+          rows(pg) == ["*Tirocinio", "Casa"] and carte(pg) == 20 and not pg.locator("#ob").is_visible())
+    pg.reload(); pg.wait_for_timeout(900)
+    check("dopo un ricaricamento l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 20)
+    ctx.close()
+
+    # ---- annullare l'anteprima non ti lascia con la bacheca vuota ----
+    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
+    scegli_e_crea(pg)
+    pg.locator("#pBtns button", has_text="Annulla").click(); pg.wait_for_timeout(500)
+    check("Annulla sull'anteprima riporta all'onboarding",
+          pg.locator("#ob").is_visible() and not pg.locator("#prev").is_visible() and carte(pg) == 0)
+    ctx.close()
+
+    # ---- «Guarda un esempio» ----
+    ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
+    pg.click("#obEsempio"); pg.wait_for_timeout(1100)
+    check(f"«Guarda un esempio» carica l'esempio incorporato: {rows(pg)}",
+          not pg.locator("#ob").is_visible() and rows(pg)[0] == "*Università – Privato" and carte(pg) > 0)
+    check("e non chiama il server", len(viste) == 0)
+    pg.reload(); pg.wait_for_timeout(900)
+    check("e l'onboarding non torna", not pg.locator("#ob").is_visible())
+    ctx.close()
+
+    # ---- quota finita ----
+    ctx, pg, _ = apri({"rimaste": 0, "motivo": "prove finite"}, stato=429)
+    scegli_e_crea(pg)
+    check(f"quota finita: '{pg.locator('#obStato').inner_text()}'",
+          pg.locator("#obStato").inner_text() == "Le prove gratuite sono finite")
+    check("e l'esempio resta offerto", pg.locator("#obEsempio").is_visible() and pg.locator("#ob").is_visible())
+    ctx.close()
+
+    # ---- server irraggiungibile ----
+    ctx, pg, _ = apri(rompi=True)
+    scegli_e_crea(pg)
+    check(f"server giù: '{pg.locator('#obStato').inner_text()}'",
+          pg.locator("#obStato").inner_text() == "Il server non risponde" and pg.locator("#obEsempio").is_visible())
+    ctx.close()
+
+    # ---- Annulla mentre sta generando ----
+    appese = []
+    ctx, pg, _ = apri(tieni=appese)
+    pg.locator("#obAmbiti .chip", has_text="Sport").click()
+    pg.click("#obCrea"); pg.wait_for_timeout(400)
+    check(f"mentre genera mostra lo stato e Annulla: '{pg.locator('#obStato').inner_text()}'",
+          pg.locator("#obStato").inner_text() == "Sto preparando la tua bacheca…"
+          and pg.locator("#obAnnulla").is_visible() and not pg.locator("#obCrea").is_visible())
+    pg.click("#obAnnulla"); pg.wait_for_timeout(300)
+    check("Annulla riporta al modulo", pg.locator("#obCrea").is_visible() and pg.locator("#obStato").is_hidden())
+    for r in appese:
+        try: r.abort()
+        except Exception: pass
+    ctx.close()
+
+    # ---- senza backend configurato non cambia niente ----
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("senza api: " + str(e)))
+    pg.goto(DIST); pg.wait_for_timeout(900)
+    check(f"senza data-api niente onboarding, l'esempio parte come prima: {rows(pg)}",
+          not pg.locator("#ob").is_visible() and rows(pg)[0] == "*Università – Privato")
+    ctx.close()
+    b.close()
+print("\n".join(results)); print("ERRORI:", errors or "nessuno")

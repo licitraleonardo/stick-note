@@ -17,10 +17,11 @@ Una fase alla volta. Alla fine di ognuna: `python tests/run_all.py` a 0 fail, nu
 Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 ingest e 2 onboarding, tetto €10 al giorno, onboarding al primo avvio, pulsante a scintilla «Carica e riassumi».
 - [x] `server/`: FastAPI, `POST /api/onboarding`, `GET /api/quota`, `GET /api/salute`, CORS, quota, tetto di spesa, variabili d'ambiente (più `USD_EUR`, perché i prezzi sono in dollari).
 - [x] Grafo LangGraph `profilo → genera → valida` con output strutturato (`schema/bozza.schema.json`) e prompt da `prompts/onboarding.md`.
-- [ ] Schermata di onboarding al primo avvio (o da pulsante, secondo la decisione) con "Guarda un esempio".
+- [x] Schermata di onboarding al primo avvio con "Guarda un esempio".
 - [x] pytest sul grafo e sugli endpoint con risposte registrate (`server/tests`, 21 controlli): la suite non chiama mai l'API vera.
-- [ ] Playwright con `/api/onboarding` intercettato (viene con la schermata).
-- [ ] Deploy del backend e URL configurabile nell'app (costante in cima allo script).
+- [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 23 controlli).
+- [x] URL del backend configurabile: `data-api` sull'`<html>`, letto dalla costante `API` in cima allo script.
+- [ ] Deploy del backend su Cloud Run, e `data-api` messo nella build pubblicata.
 
 ## Fase 3 — Carica e riassumi
 - [ ] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.

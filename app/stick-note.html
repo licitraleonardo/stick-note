@@ -72,6 +72,13 @@ button{-webkit-tap-highlight-color:transparent}
 .pin{display:flex;flex-direction:column;gap:2px;min-width:0}
 .pk{font-size:14px;font-weight:600;overflow-wrap:anywhere}
 .pt{font-size:13px;opacity:.75;overflow-wrap:anywhere}
+.ob{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:var(--bg);overflow:auto}
+.ob[hidden]{display:none}
+.obin{width:100%;max-width:520px;display:flex;flex-direction:column;gap:14px}
+.obq{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.obamb{display:flex;flex-wrap:wrap;gap:6px}
+.obt{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
+.obs{margin:0;font-size:14px}
 .grpbtn{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:19px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
@@ -327,6 +334,18 @@ body.lb-open{overflow:hidden}
 
 <div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
 
+<div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obQ"><div class="obin">
+  <h1 class="obq" id="obQ" data-t="obDomanda"></h1>
+  <div class="obamb" id="obAmbiti" role="group" data-ta="obDomanda"></div>
+  <textarea class="obt" id="obTesto" rows="2" maxlength="2000" data-tp="obRacconta" data-ta="obRacconta"></textarea>
+  <p class="obs" id="obStato" hidden></p>
+  <div class="mbtns">
+    <button type="button" id="obAnnulla" hidden data-t="annulla"></button>
+    <button type="button" id="obEsempio" data-t="obEsempio"></button>
+    <button type="button" class="strong" id="obCrea" data-t="obCrea"></button>
+  </div>
+</div></div>
+
 <div id="form" class="note c-mio"><div class="nin">
   <select id="fg" data-ta="gruppo"></select>
   <select id="fc" data-ta="tipo"></select>
@@ -574,6 +593,10 @@ Venerdì · vetro
 (function(){
 "use strict";
 
+/* Indirizzo del backend (docs/SPEC-agenti.md §4). Vuoto = nessun backend:
+   l'app resta esattamente com'era, esempio incorporato compreso. */
+var API = document.documentElement.getAttribute("data-api") || "";
+
 /* ============ TESTI ============ */
 var TXT = {
   app: "Stick Note",
@@ -666,6 +689,20 @@ var TXT = {
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
   anteprimaQ: "Importare %s post-it?",
+  obDomanda: "Per cosa la userai?",
+  obRacconta: "Raccontami in due righe",
+  obCrea: "Crea la mia bacheca",
+  obEsempio: "Guarda un esempio",
+  obAttesa: "Sto preparando la tua bacheca…",
+  obGiu: "Il server non risponde",
+  obFinite: "Le prove gratuite sono finite",
+  obNiente: "Non è venuto fuori niente",
+  obCasa: "Casa",
+  obLavoro: "Lavoro",
+  obStudio: "Studio",
+  obSport: "Sport",
+  obQuotidiana: "Vita quotidiana",
+  obAltro: "Altro",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1038,7 +1075,7 @@ function parseLines(text){
 
 /* ============ GRUPPI DI ESEMPIO ============ */
 /* al primo avvio diventano gruppi normali: si modificano o si eliminano come gli altri */
-var EKEY = "postit-esempi";
+var EKEY = "postit-esempi", CLKEY = "postit-cliente";
 var EXAMPLES = [].map.call(document.querySelectorAll("script.pack"), function(s){
   var col = {}; try { col = JSON.parse(s.getAttribute("data-colori") || "{}"); } catch(e){}
   return { name: s.getAttribute("data-name"), colors: col, items: parseLines(s.textContent) };
@@ -1047,6 +1084,7 @@ function seedExamples(){
   if (getS(EKEY) === "2" || getS(EKEY) === "3" || getS(EKEY) === "4") return;
   var fresh = !groups().length && !mineAll().length, first = null, demo = document.getElementById("demo"), o = null;
   if (demo && fresh){ try { o = JSON.parse(demo.textContent); } catch(e){} }
+  if (o && API){ obDemo = o; return; }                 /* ci pensa l'onboarding, con "Guarda un esempio" */
   if (o && importJSON(o, true, false)){ setS(EKEY, "4"); return; }
   if (fresh) createGroup(TXT.generale);
   EXAMPLES.forEach(function(p){
@@ -1149,12 +1187,19 @@ function closeAsk(){ modal.hidden = true; }
 modal.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === modal) closeAsk(); });
 
 /* ============ ANTEPRIMA DELL'IMPORT ============ */
-var prev = $("prev"), pTxt = $("pTxt"), pList = $("pList"), pBtns = $("pBtns");
-function closePrev(){ prev.hidden = true; pList.innerHTML = ""; pBtns.innerHTML = ""; }
+var prev = $("prev"), pTxt = $("pTxt"), pList = $("pList"), pBtns = $("pBtns"), prevAnnulla = null;
+function closePrev(){
+  var poi = prevAnnulla; prevAnnulla = null;
+  prev.hidden = true; pList.innerHTML = ""; pBtns.innerHTML = "";
+  if (poi) poi();
+}
 prev.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === prev) closePrev(); });
-/* bk: un salvataggio v7 già pronto. Si scelgono i post-it, poi si importa. */
-function anteprima(bk, label){
-  if (!bk.miei.length){ toast(TXT.niente); return; }
+/* bk: un salvataggio v7 già pronto. Si scelgono i post-it, poi si importa.
+   opz.soloSostituisci: niente "Aggiungi" (l'onboarding parte da una bacheca vuota).
+   opz.suAnnulla: cosa fare se rinuncia, comunque abbia chiuso la finestra. */
+function anteprima(bk, label, opz){
+  opz = opz || {};
+  if (!bk.miei.length){ if (opz.suAnnulla) opz.suAnnulla(); else toast(TXT.niente); return; }
   closePops();
   var tieni = {};
   bk.miei.forEach(function(m){ tieni[m.id] = 1; });
@@ -1180,13 +1225,17 @@ function anteprima(bk, label){
     [].forEach.call(pBtns.querySelectorAll("[data-imp]"), function(b){ b.disabled = !n; });
   }
   pBtns.innerHTML = "";
-  [{ label: TXT.annulla }, { label: TXT.aggiungiMiei, imp: 1 }, { label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 }].forEach(function(bt){
+  prevAnnulla = opz.suAnnulla || null;
+  var scelte = [{ label: TXT.annulla }];
+  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1 });
+  scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 });
+  scelte.forEach(function(bt){
     var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
     if (bt.strong) el.className = "strong";
     if (bt.imp) el.setAttribute("data-imp", "1");
     el.addEventListener("click", function(){
-      closePrev();
-      if (!bt.imp) return;
+      if (!bt.imp){ closePrev(); return; }
+      prevAnnulla = null; closePrev();
       importJSON(potaBackup(bk, tieni), !!bt.rep, bt.rep ? fmt(TXT.caricato, label) : undefined);
     });
     pBtns.appendChild(el);
@@ -1881,6 +1930,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
+  if (!ob.hidden){ if (e.key === "Escape" && obCorsa){ e.preventDefault(); obFerma(); } return; }
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
   var ae = document.activeElement,
@@ -2405,9 +2455,108 @@ impFile.addEventListener("change", function(){
   r.readAsText(f);
 });
 
+/* ============ ONBOARDING: la prima bacheca, fatta dall'agente ============ */
+var ob = $("ob"), obAmbiti = $("obAmbiti"), obTesto = $("obTesto"), obStato = $("obStato"),
+    obCrea = $("obCrea"), obEsempio = $("obEsempio"), obAnnulla = $("obAnnulla");
+var AMBITI = [["casa", "obCasa"], ["lavoro", "obLavoro"], ["studio", "obStudio"],
+              ["sport", "obSport"], ["vita quotidiana", "obQuotidiana"], ["altro", "obAltro"]];
+var obScelti = {}, obDemo = null, obCorsa = null;
+
+/* un id anonimo, solo per contare le prove: non dice niente di chi lo usa */
+function cliente(){
+  var c = getS(CLKEY);
+  if (!c){ c = uid("c"); setS(CLKEY, c); }
+  return c;
+}
+function obChips(){
+  obAmbiti.innerHTML = "";
+  AMBITI.forEach(function(a){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = TXT[a[1]];
+    b.setAttribute("aria-pressed", obScelti[a[0]] ? "true" : "false");
+    b.addEventListener("click", function(){
+      if (obScelti[a[0]]) delete obScelti[a[0]]; else obScelti[a[0]] = 1;
+      b.setAttribute("aria-pressed", obScelti[a[0]] ? "true" : "false");
+      obPronto();
+    });
+    obAmbiti.appendChild(b);
+  });
+}
+function obPronto(){
+  var qualcosa = false;
+  for (var k in obScelti){ if (obScelti.hasOwnProperty(k)) qualcosa = true; }
+  obCrea.disabled = !qualcosa && !obTesto.value.trim();
+}
+/* si: sta generando. testo: il messaggio di stato, "" per toglierlo */
+function obLavora(si, testo){
+  obStato.hidden = !testo; obStato.textContent = testo || "";
+  obCrea.hidden = si; obEsempio.hidden = si; obAnnulla.hidden = !si;
+  obTesto.disabled = si;
+  [].forEach.call(obAmbiti.children, function(b){ b.disabled = si; });
+}
+function apriOnboarding(){
+  obChips(); obPronto(); obLavora(false, "");
+  ob.hidden = false;
+  (obAmbiti.firstChild || obCrea).focus();
+}
+function obFerma(){
+  if (obCorsa){ try { obCorsa.abort(); } catch(e){} obCorsa = null; }
+  obLavora(false, "");
+}
+function obEsempioOra(){
+  var o = obDemo; obDemo = null;
+  obFerma(); ob.hidden = true;
+  setS(EKEY, "4");
+  if (o) importJSON(o, true, false);
+}
+/* i gruppi che l'utente ha già: solo nomi, perché l'agente non faccia doppioni */
+function obContesto(){
+  var mine = mineAll();
+  return groups().map(function(g){
+    return { nome: g.name,
+             categorie: catsOf(g.id).map(function(c){ return c.name; }),
+             titoli: mine.filter(function(m){ return m.grp === g.id; }).slice(0, 20).map(function(m){ return m.k; }) };
+  });
+}
+function obCreaOra(){
+  var ambiti = [];
+  AMBITI.forEach(function(a){ if (obScelti[a[0]]) ambiti.push(a[0]); });
+  obCorsa = typeof AbortController === "function" ? new AbortController() : null;
+  obLavora(true, TXT.obAttesa);
+  var opzioni = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Stick-Note-Cliente": cliente() },
+    body: JSON.stringify({ ambiti: ambiti, descrizione: obTesto.value.trim(), esistenti: obContesto() })
+  };
+  if (obCorsa) opzioni.signal = obCorsa.signal;
+  fetch(API.replace(/\/+$/, "") + "/api/onboarding", opzioni).then(function(r){
+    return r.json().then(function(d){ return { ok: r.ok, stato: r.status, dati: d }; },
+                         function(){ return { ok: false, stato: r.status, dati: null }; });
+  }).then(function(r){
+    obCorsa = null;
+    if (ob.hidden) return;                                /* ha già scelto l'esempio mentre aspettava */
+    if (r.stato === 429){ obLavora(false, TXT.obFinite); return; }
+    if (!r.ok || !r.dati || !r.dati.bozza){ obLavora(false, TXT.obGiu); return; }
+    return bozzaToBackup(r.dati.bozza, []).then(function(bk){
+      if (!bk.miei.length){ obLavora(false, TXT.obNiente); return; }
+      ob.hidden = true; obDemo = null; setS(EKEY, "4");
+      anteprima(bk, TXT.obCrea, { soloSostituisci: true, suAnnulla: function(){ apriOnboarding(); } });
+    });
+  }, function(e){
+    obCorsa = null;
+    if (e && e.name === "AbortError") return;             /* l'ha fermata lui */
+    if (!ob.hidden) obLavora(false, TXT.obGiu);
+  });
+}
+obCrea.addEventListener("click", obCreaOra);
+obEsempio.addEventListener("click", obEsempioOra);
+obAnnulla.addEventListener("click", obFerma);
+obTesto.addEventListener("input", obPronto);
+
 /* ============ AVVIO ============ */
 migrate(); seedExamples(); ensureDefaultGroup(); ensureViews(); adoptOrphans(false);
 applyTexts(); applyTheme(); paintCats(); gcCats(); render(); gcImages();
+if (obDemo) apriOnboarding();                            /* primo avvio con un backend configurato */
 if (!LS) setTimeout(function(){ toast(TXT.soloMemoria, 6000); }, 400);
 })();
 </script>
