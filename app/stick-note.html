@@ -79,6 +79,20 @@ button{-webkit-tap-highlight-color:transparent}
 .obamb{display:flex;flex-wrap:wrap;gap:6px}
 .obt{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
 .obs{margin:0;font-size:14px}
+.sbox .mtxt{margin:0}
+.sbox{display:flex;flex-direction:column;gap:12px;max-width:560px;max-height:min(85vh,700px);overflow:auto}
+.szona{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:18px;border:1px dashed var(--line);border-radius:10px;font-size:14px;text-align:center}
+.szona.sopra{border-color:var(--fg);background:var(--hover)}
+.slist{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+.sf{display:flex;align-items:center;gap:8px;font-size:13px}
+.sf .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf .pe{flex:none;opacity:.7}
+.sf .x{flex:none;border:0;background:transparent;color:var(--fg);cursor:pointer;font-weight:700;opacity:.75;padding:0 4px;font-size:15px}
+.sf .x:hover{opacity:1}
+.sck{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;cursor:pointer}
+.sck input{flex:none;margin:2px 0 0;accent-color:var(--fg)}
+.smetti{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.srim{margin-right:auto;align-self:center;font-size:13px;opacity:.75}
 .grpbtn{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:19px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
@@ -88,6 +102,7 @@ button{-webkit-tap-highlight-color:transparent}
 #q{flex:1 1 220px;min-width:0;max-width:460px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
 #q:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
 .tools{display:flex;gap:6px;align-items:center;margin-left:auto;position:relative}
+.icon[hidden]{display:none}
 .icon{width:36px;height:36px;display:inline-grid;place-items:center;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 .icon svg{width:18px;height:18px;display:block}
 .icon[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -319,6 +334,7 @@ body.lb-open{overflow:hidden}
     <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
     <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <button class="icon dsk" id="sumBtn" type="button" hidden data-ta="riassumi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button>
       <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
       <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
       <button class="icon" id="themeBtn" type="button"></button>
@@ -333,6 +349,22 @@ body.lb-open{overflow:hidden}
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><div class="mbtns" id="mBtns"></div></div></div>
 
 <div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
+
+<div class="modal" id="sum" hidden role="dialog" aria-modal="true" aria-labelledby="sTxt"><div class="mbox sbox">
+  <p class="mtxt" id="sTxt" data-t="riassumi"></p>
+  <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button></div>
+  <input type="file" id="sFile" multiple hidden>
+  <textarea class="obt" id="sTesto" rows="2" data-tp="sumIncolla" data-ta="sumIncolla"></textarea>
+  <div class="slist" id="sList"></div>
+  <label class="sck"><input type="checkbox" id="sOk"><span data-t="sumConsenso"></span></label>
+  <div class="smetti"><span data-t="sumMettiIn"></span><button type="button" class="chip" id="sNuova" aria-pressed="true" data-t="sumNuovaVista"></button><button type="button" class="chip" id="sQui" aria-pressed="false" data-t="sumVistaAttuale"></button></div>
+  <p class="obs" id="sStato" hidden></p>
+  <div class="mbtns">
+    <span class="srim" id="sRim"></span>
+    <button type="button" id="sChiudi" data-t="annulla"></button>
+    <button type="button" class="strong" id="sVai" data-t="sumVai"></button>
+  </div>
+</div></div>
 
 <div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obQ"><div class="obin">
   <h1 class="obq" id="obQ" data-t="obDomanda"></h1>
@@ -596,6 +628,7 @@ Venerdì · vetro
 /* Indirizzo del backend (docs/SPEC-agenti.md §4). Vuoto = nessun backend:
    l'app resta esattamente com'era, esempio incorporato compreso. */
 var API = document.documentElement.getAttribute("data-api") || "";
+var MAXFILE = 10;   /* lo stesso di MAX_FILE sul server */
 
 /* ============ TESTI ============ */
 var TXT = {
@@ -703,6 +736,21 @@ var TXT = {
   obSport: "Sport",
   obQuotidiana: "Vita quotidiana",
   obAltro: "Altro",
+  riassumi: "Carica e riassumi",
+  sumTrascina: "Trascina i file qui",
+  sumScegli: "Scegli",
+  sumIncolla: "Oppure incolla del testo",
+  sumConsenso: "I file vengono inviati a Claude per essere letti",
+  sumMettiIn: "Metti in",
+  sumNuovaVista: "Nuova vista",
+  sumVistaAttuale: "Vista attuale",
+  sumVai: "Riassumi",
+  sumRimaste: "Prove rimaste: %s",
+  sumPrepara: "Preparo i file",
+  sumEstrai: "Leggo i file (%s di %g)",
+  sumRaggruppa: "Metto insieme",
+  sumComponi: "Scrivo i post-it",
+  sumValida: "Controllo",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1196,6 +1244,8 @@ function closePrev(){
 prev.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === prev) closePrev(); });
 /* bk: un salvataggio v7 già pronto. Si scelgono i post-it, poi si importa.
    opz.soloSostituisci: niente "Aggiungi" (l'onboarding parte da una bacheca vuota).
+   opz.soloAggiungi: niente "Sostituisci tutto" (carica e riassumi non cancella mai).
+   opz.senzaViste: passata alla potatura.
    opz.suAnnulla: cosa fare se rinuncia, comunque abbia chiuso la finestra. */
 function anteprima(bk, label, opz){
   opz = opz || {};
@@ -1227,8 +1277,8 @@ function anteprima(bk, label, opz){
   pBtns.innerHTML = "";
   prevAnnulla = opz.suAnnulla || null;
   var scelte = [{ label: TXT.annulla }];
-  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1 });
-  scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 });
+  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1, strong: opz.soloAggiungi ? 1 : 0 });
+  if (!opz.soloAggiungi) scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 });
   scelte.forEach(function(bt){
     var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
     if (bt.strong) el.className = "strong";
@@ -1236,7 +1286,11 @@ function anteprima(bk, label, opz){
     el.addEventListener("click", function(){
       if (!bt.imp){ closePrev(); return; }
       prevAnnulla = null; closePrev();
-      importJSON(potaBackup(bk, tieni), !!bt.rep, bt.rep ? fmt(TXT.caricato, label) : undefined);
+      var fuori = potaBackup(bk, tieni, opz), nuova = (fuori.viste[0] || {}).id;
+      importJSON(fuori, !!bt.rep, bt.rep ? fmt(TXT.caricato, label) : undefined);
+      /* con Sostituisci tutto ci pensa importJSON; con Aggiungi no, ma la vista appena
+         fatta è quella che l'utente si aspetta di vedere */
+      if (!bt.rep && nuova && views().some(function(v){ return v.id === nuova; })) setS(CVKEY, nuova);
     });
     pBtns.appendChild(el);
   });
@@ -1432,6 +1486,7 @@ function renderMenu(){
   if (L.open.filter(function(id){ return byId[id]; }).length > 1) h += '<button type="button" class="it" data-m="closeall"><span class="nm">' + esc(TXT.chiudiTutti) + '</span></button>';
   if (h) h += '<hr class="m-only">';
   menu.innerHTML = h +
+    (API ? '<button type="button" class="it m-only" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
     '<button type="button" class="it m-only" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
     '<button type="button" class="it m-only" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>';
 }
@@ -1458,6 +1513,7 @@ menu.addEventListener("click", function(e){
   if (m === "az"){ var L = getLay(); L.manual = false; L.order = []; setLay(L); render(); }
   if (m === "closeall"){ var L2 = getLay(); L2.open = []; setLay(L2); render(); }
   if (m === "export") exportJSON();
+  if (m === "riassumi") apriSum();
 });
 document.addEventListener("click", function(){ closePops(); });
 
@@ -1930,6 +1986,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
+  if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
   if (!ob.hidden){ if (e.key === "Escape" && obCorsa){ e.preventDefault(); obFerma(); } return; }
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
@@ -2247,8 +2304,10 @@ function tagliaB(v, n){ return String(v == null ? "" : v).trim().slice(0, n); }
 function coloreLibero(usati){
   return PALETTE.filter(function(c){ return usati.indexOf(c.toLowerCase()) < 0; })[0] || PALETTE[usati.length % PALETTE.length];
 }
-/* toglie i post-it non voluti, poi i gruppi, le categorie e le viste che restano vuoti */
-function potaBackup(bk, tieni){
+/* toglie i post-it non voluti, poi i gruppi, le categorie e le viste che restano vuoti.
+   opz.senzaViste: nessuna vista nuova, i gruppi entrano in quella attuale (CONTRATTO-DATI §3.7) */
+function potaBackup(bk, tieni, opz){
+  opz = opz || {};
   var miei = bk.miei.filter(function(m){ return !tieni || tieni[m.id]; })
     .map(function(m){ return { id: m.id, grp: m.grp, cat: m.cat, k: m.k, t: m.t, secs: m.secs.slice() }; });
   /* un'immagine che non si è compressa porta via la sua sezione, e il post-it se resta senza niente */
@@ -2264,6 +2323,7 @@ function potaBackup(bk, tieni){
     imgIds(m.secs).forEach(function(i){ if (typeof bk.immagini[i] === "string") immagini[i] = bk.immagini[i]; });
   });
   var viste = [], inViste = {};
+  if (opz.senzaViste) return { app: "stick-note", versione: 7, gruppi: gruppi, categorie: categorie, miei: miei, immagini: immagini, viste: [], vista: "" };
   bk.viste.forEach(function(v){
     var sel = v.sel.split(",").filter(function(id){ return vivi[id]; });
     if (!sel.length) return;
@@ -2277,7 +2337,8 @@ function potaBackup(bk, tieni){
   return { app: "stick-note", versione: 7, gruppi: gruppi, categorie: categorie, miei: miei, immagini: immagini, viste: viste, vista: (viste[0] || {}).id || "" };
 }
 /* files: i file caricati, nell'ordine degli indici della bozza. Torna una promessa: le immagini si comprimono. */
-function bozzaToBackup(bozza, files){
+function bozzaToBackup(bozza, files, opz){
+  opz = opz || {};
   files = Array.isArray(files) ? files : [];
   var gruppi = [], categorie = [], miei = [], immagini = {}, viste = [], lavori = [], perNome = {}, perId = {};
   (Array.isArray(bozza.gruppi) ? bozza.gruppi : []).forEach(function(g){
@@ -2324,7 +2385,7 @@ function bozzaToBackup(bozza, files){
       miei.push({ id: mid, grp: info.id, cat: (cn2 && info.cat[norm(cn2)]) || "mio", k: tit, t: desc, secs: secs });
     });
   });
-  (Array.isArray(bozza.viste) ? bozza.viste : []).forEach(function(v){
+  (opz.senzaViste ? [] : (Array.isArray(bozza.viste) ? bozza.viste : [])).forEach(function(v){
     if (!v || typeof v !== "object") return;
     var gs = [];
     (Array.isArray(v.gruppi) ? v.gruppi : []).forEach(function(n){
@@ -2343,7 +2404,7 @@ function bozzaToBackup(bozza, files){
       lay: { manual: order.length > 0, order: order, size: {}, open: tit(v.aperti, 2) }, flt: { g: [], c: [] } });
   });
   var grezzo = { app: "stick-note", versione: 7, gruppi: gruppi, categorie: categorie, miei: miei, immagini: immagini, viste: viste, vista: "" };
-  return Promise.all(lavori).then(function(){ return potaBackup(grezzo, null); });
+  return Promise.all(lavori).then(function(){ return potaBackup(grezzo, null, opz); });
 }
 function importJSON(o, replace, doneMsg){
   if (!o || typeof o !== "object" || !Array.isArray(o.miei)){ toast(TXT.nonValido); return false; }
@@ -2553,9 +2614,172 @@ obEsempio.addEventListener("click", obEsempioOra);
 obAnnulla.addEventListener("click", obFerma);
 obTesto.addEventListener("input", obPronto);
 
+/* ============ CARICA E RIASSUMI ============ */
+var sum = $("sum"), sZona = $("sZona"), sFile = $("sFile"), sTesto = $("sTesto"), sList = $("sList"),
+    sOk = $("sOk"), sNuova = $("sNuova"), sQui = $("sQui"), sStato = $("sStato"), sRim = $("sRim"),
+    sVai = $("sVai"), sChiudi = $("sChiudi"), sScegli = $("sScegli"), sumBtn = $("sumBtn");
+var sumFile = [], sumCorsa = null, sumVistaNuova = true, sumLavora = false, sumFinite = false;
+
+function peso(n){
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return Math.round(n / 1024) + " kB";
+  return (n / 1048576).toFixed(1).replace(".", ",") + " MB";
+}
+function sumLista(){
+  sList.innerHTML = "";
+  sumFile.forEach(function(f, i){
+    var riga = document.createElement("div"), nome = document.createElement("span"),
+        pe = document.createElement("span"), via = document.createElement("button");
+    riga.className = "sf";
+    nome.className = "nm"; nome.textContent = f.name;
+    pe.className = "pe"; pe.textContent = peso(f.size);
+    via.type = "button"; via.className = "x"; via.textContent = "\u00d7";
+    via.setAttribute("aria-label", TXT.annulla);
+    via.addEventListener("click", function(){ sumFile.splice(i, 1); sumLista(); sumPronto(); });
+    riga.appendChild(nome); riga.appendChild(pe); riga.appendChild(via);
+    sList.appendChild(riga);
+  });
+}
+function sumPronto(){
+  var roba = sumFile.length || sTesto.value.trim();
+  sVai.disabled = sumLavora || sumFinite || !roba || !sOk.checked;
+}
+function sumAggiungi(arrivati){
+  [].forEach.call(arrivati || [], function(f){ if (sumFile.length < MAXFILE) sumFile.push(f); });
+  sumLista(); sumPronto();
+}
+/* si: sta lavorando. testo: il messaggio di stato, "" per toglierlo */
+function sumMostra(si, testo){
+  sumLavora = si;
+  sStato.hidden = !testo; sStato.textContent = testo || "";
+  sVai.hidden = si;
+  sumPronto();
+}
+function sumFerma(){
+  if (sumCorsa){ try { sumCorsa.abort(); } catch(e){} sumCorsa = null; }
+  sumMostra(false, "");
+}
+function chiudiSum(){ sumFerma(); sum.hidden = true; }
+function apriSum(){
+  if (!API) return;
+  closePops();
+  sumFile = []; sumLista();
+  sTesto.value = ""; sOk.checked = false; sRim.textContent = "";
+  sumVistaNuova = true; sumFinite = false;
+  sNuova.setAttribute("aria-pressed", "true"); sQui.setAttribute("aria-pressed", "false");
+  sumMostra(false, "");
+  sum.hidden = false; sScegli.focus();
+  fetch(API.replace(/\/+$/, "") + "/api/quota?tipo=ingest",
+        { headers: { "X-Stick-Note-Cliente": cliente() } })
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if (sum.hidden) return;
+      sRim.textContent = fmt(TXT.sumRimaste, d.rimaste);   /* la quota si vede solo come numero */
+      sumFinite = !d.rimaste;
+      sumPronto();
+    }, function(){});
+}
+/* legge un flusso di eventi SSE pezzo per pezzo */
+function leggiSSE(corpo, suEvento){
+  var lettore = corpo.getReader(), dec = new TextDecoder(), avanzo = "";
+  function passo(){
+    return lettore.read().then(function(p){
+      if (p.value) avanzo += dec.decode(p.value, { stream: true });
+      var blocchi = avanzo.split("\n\n");
+      avanzo = blocchi.pop();
+      blocchi.forEach(function(b){
+        var nome = "", dati = null;
+        b.split("\n").forEach(function(riga){
+          riga = riga.replace(/\r$/, "");
+          if (riga.indexOf("event: ") === 0) nome = riga.slice(7).trim();
+          else if (riga.indexOf("data: ") === 0){ try { dati = JSON.parse(riga.slice(6)); } catch(e){} }
+        });
+        if (nome) suEvento(nome, dati || {});
+      });
+      return p.done ? undefined : passo();
+    });
+  }
+  return passo();
+}
+function sumFase(d){
+  if (d.nome === "prepara") return TXT.sumPrepara;
+  if (d.nome === "estrai") return fmt(TXT.sumEstrai, d.fatto, d.totale);
+  if (d.nome === "raggruppa") return TXT.sumRaggruppa;
+  if (d.nome === "componi") return TXT.sumComponi;
+  if (d.nome === "valida") return TXT.sumValida;
+  return "";
+}
+function sumInvia(){
+  var modulo = new FormData();
+  sumFile.forEach(function(f){ modulo.append("file", f, f.name); });
+  modulo.append("testo", sTesto.value.trim());
+  modulo.append("contesto", JSON.stringify(obContesto()));   /* per non rifare gruppi che ci sono già */
+  sumCorsa = typeof AbortController === "function" ? new AbortController() : null;
+  sumMostra(true, TXT.sumPrepara);
+  var opzioni = { method: "POST", body: modulo, headers: { "X-Stick-Note-Cliente": cliente() } };
+  if (sumCorsa) opzioni.signal = sumCorsa.signal;
+  var arrivata = null, guaio = null;
+  fetch(API.replace(/\/+$/, "") + "/api/ingest", opzioni).then(function(r){
+    if (r.status === 429){ sumFinite = true; guaio = TXT.obFinite; return; }
+    if (!r.ok || !r.body){
+      return r.json().then(function(d){                      /* il server dice lui cosa non andava */
+        guaio = d && typeof d.detail === "string" ? d.detail : TXT.obGiu;
+      }, function(){ guaio = TXT.obGiu; });
+    }
+    return leggiSSE(r.body, function(nome, d){
+      if (nome === "fase"){ if (!sum.hidden) sStato.textContent = sumFase(d); }
+      else if (nome === "bozza") arrivata = d;
+      else if (nome === "errore") guaio = TXT.obNiente;
+    });
+  }).then(function(){
+    sumCorsa = null;
+    if (sum.hidden) return;
+    if (guaio){ sumMostra(false, guaio); return; }
+    if (!arrivata || !arrivata.bozza){ sumMostra(false, TXT.obGiu); return; }
+    if (typeof arrivata.rimaste === "number") sRim.textContent = fmt(TXT.sumRimaste, arrivata.rimaste);
+    /* "vista attuale" = nessuna vista nuova: i gruppi entrano in quella aperta (CONTRATTO-DATI §3.7) */
+    var opz = { soloAggiungi: true, senzaViste: !sumVistaNuova };
+    return bozzaToBackup(arrivata.bozza, sumFile.slice(), opz).then(function(bk){
+      if (!bk.miei.length){ sumMostra(false, TXT.obNiente); return; }
+      sumMostra(false, ""); sum.hidden = true;
+      anteprima(bk, TXT.riassumi, opz);
+    });
+  }, function(e){
+    sumCorsa = null;
+    if (e && e.name === "AbortError") return;                /* l'ha fermata lui */
+    if (!sum.hidden) sumMostra(false, TXT.obGiu);
+  });
+}
+sumBtn.addEventListener("click", function(e){ e.stopPropagation(); apriSum(); });
+sScegli.addEventListener("click", function(){ sFile.value = ""; sFile.click(); });
+sFile.addEventListener("change", function(){ sumAggiungi(sFile.files); sFile.value = ""; });
+sTesto.addEventListener("input", sumPronto);
+sOk.addEventListener("change", sumPronto);
+sVai.addEventListener("click", sumInvia);
+sChiudi.addEventListener("click", function(){ if (sumLavora) sumFerma(); else chiudiSum(); });
+sum.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === sum) chiudiSum(); });
+[[sNuova, true], [sQui, false]].forEach(function(coppia){
+  coppia[0].addEventListener("click", function(){
+    sumVistaNuova = coppia[1];
+    sNuova.setAttribute("aria-pressed", sumVistaNuova ? "true" : "false");
+    sQui.setAttribute("aria-pressed", sumVistaNuova ? "false" : "true");
+  });
+});
+["dragenter", "dragover"].forEach(function(n){
+  sZona.addEventListener(n, function(e){ e.preventDefault(); sZona.classList.add("sopra"); });
+});
+["dragleave", "dragend"].forEach(function(n){
+  sZona.addEventListener(n, function(){ sZona.classList.remove("sopra"); });
+});
+sZona.addEventListener("drop", function(e){
+  e.preventDefault(); sZona.classList.remove("sopra");
+  sumAggiungi(e.dataTransfer && e.dataTransfer.files);
+});
+
 /* ============ AVVIO ============ */
 migrate(); seedExamples(); ensureDefaultGroup(); ensureViews(); adoptOrphans(false);
 applyTexts(); applyTheme(); paintCats(); gcCats(); render(); gcImages();
+if (API) sumBtn.hidden = false;                          /* senza backend il pulsante non serve */
 if (obDemo) apriOnboarding();                            /* primo avvio con un backend configurato */
 if (!LS) setTimeout(function(){ toast(TXT.soloMemoria, 6000); }, 400);
 })();

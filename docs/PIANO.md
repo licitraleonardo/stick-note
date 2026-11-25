@@ -25,14 +25,15 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 
 ## Fase 3 — Carica e riassumi
 - [x] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.
-- [ ] Pannello di caricamento: trascina / scegli / incolla, elenco file, casella di consenso, "Metti in", prove rimaste, fasi in diretta, Annulla.
-- [ ] Immagini: il backend mette gli indici giusti e `bozzaToBackup` li trasforma già in immagini compresse (Fase 1); manca che il pannello gli passi i file veri.
-- [ ] Contesto: il backend lo riceve e lo passa a `raggruppa`; manca che il pannello lo mandi.
+- [x] Pannello di caricamento: trascina / scegli / incolla, elenco file, casella di consenso, "Metti in", prove rimaste, fasi in diretta, Annulla.
+- [x] Immagini: il pannello passa a `bozzaToBackup` gli stessi file che ha mandato, nello stesso ordine, e il convertitore li comprime come un upload qualsiasi.
+- [x] Contesto: il pannello manda nomi dei gruppi, categorie e titoli; il backend li passa a `raggruppa`.
 - [x] pytest sui nodi e sull'endpoint (`server/tests/test_ingest.py`).
-- [ ] Playwright con SSE finto (successo, quota finita, errore a metà, Annulla): viene col pannello.
+- [x] Playwright con SSE vero da un server di prova (`tests/test_riassumi.py`): successo, quota finita, errore a metà, Annulla.
 
 ## Fase 4 — Rifiniture per LinkedIn
 - [ ] Stati d'errore brevi e chiari; nessun testo d'aiuto grigio.
+- [ ] I post-it appena importati si accendono brevemente (`docs/SPEC-agenti.md` §5.3): per ora la vista nuova diventa attiva, ma il lampeggio non c'è.
 - [ ] Telefono: onboarding e pannello senza scroll orizzontale.
 - [ ] Log di costi e tempi lato server; tetto di spesa verificato.
 - [ ] Breve README pubblico (senza nomi di clienti o progetti).

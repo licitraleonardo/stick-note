@@ -37,9 +37,11 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - La modifica si apre al posto del post-it, con la stessa misura.
 
 ## Barra in alto
-- Cerca, "⋯" (compare solo con Ordine alfabetico / Chiudi tutti), Carica (freccia), Salva (floppy), tema, "+ Post-it".
+- Cerca, "⋯" (compare solo con Ordine alfabetico / Chiudi tutti), Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema, "+ Post-it".
+- La scintilla c'è solo con un backend configurato (`data-api`), come l'onboarding: senza, sarebbe un pulsante che non fa niente. Sul telefono sta nel "⋯", insieme a Carica e Salva.
 - Sul telefono Carica e Salva stanno nel "⋯".
 - Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
+- Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
 
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).
