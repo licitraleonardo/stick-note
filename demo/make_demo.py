@@ -4,7 +4,7 @@ import os
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
 SRC = open(H + "app/postilla.html", encoding="utf-8").read()
 PACKRX = r'<script type="text/plain" class="pack"[\s\S]*?</script>\n*'
-IMGS = json.load(open(H + "demo/imgs.json"))
+IMGS = json.load(open(H + "demo/imgs.json", encoding="utf-8"))
 
 def with_packs(packs):
     blocks = list(re.finditer(PACKRX, SRC)); assert len(blocks) == 3
@@ -16,7 +16,7 @@ def export(html_path):
         ctx = b.new_context(accept_downloads=True); pg = ctx.new_page()
         pg.goto("file://" + html_path); pg.wait_for_timeout(400)
         with pg.expect_download() as dl: pg.click("#saveBtn")
-        data = json.load(open(dl.value.path())); b.close(); return data
+        data = json.load(open(dl.value.path(), encoding="utf-8")); b.close(); return data
 
 def build(base, spec):
     o = copy.deepcopy(base)

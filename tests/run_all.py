@@ -11,6 +11,12 @@ import functools, http.server, os, subprocess, sys, threading
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = ["test_demo", "test_views", "test_grp", "test_layout", "test_sec", "test_frecce", "test_icone"]
 
+# i test stampano frecce e lettere accentate: senza questo, su Windows lo stdout
+# di default (cp1252) fa fallire la stampa invece del test
+ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+try: sys.stdout.reconfigure(encoding="utf-8")
+except Exception: pass
+
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
@@ -20,14 +26,14 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 def main():
     if "--no-build" not in sys.argv:
         print("Ricostruisco dist/ ...")
-        subprocess.run([sys.executable, os.path.join(R, "demo", "make_demo.py")], check=True)
+        subprocess.run([sys.executable, os.path.join(R, "demo", "make_demo.py")], check=True, env=ENV)
     os.makedirs(os.path.join(R, "tests", "shots"), exist_ok=True)
     # test_sec apre l'app dentro un iframe sandbox servito da qui
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8765), functools.partial(Quiet, directory=os.path.join(R, "tests", "srv")))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     bad = 0
     for t in TESTS:
-        out = subprocess.run([sys.executable, os.path.join(R, "tests", t + ".py")], capture_output=True, text=True, timeout=600)
+        out = subprocess.run([sys.executable, os.path.join(R, "tests", t + ".py")], capture_output=True, text=True, encoding="utf-8", timeout=600, env=ENV)
         lines = out.stdout.splitlines()
         ok = sum(1 for l in lines if l.startswith("OK "))
         fails = [l for l in lines if l.startswith("FAIL ")]

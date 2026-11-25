@@ -82,7 +82,7 @@ with sync_playwright() as p:
     check("Ordine alfabetico ripristina A-Z", ids(pg)[0] in ("AAA nuovo", "API"))
     with pg.expect_download() as dl:
         pg.click("#saveBtn")
-    data = json.load(open(dl.value.path()))
+    data = json.load(open(dl.value.path(), encoding="utf-8"))
     check(f"backup v7 con le viste ({len(data['viste'])})", data["versione"] == 7 and len(data["viste"]) >= 2 and "disposizioni" not in data)
     ctx.close()
     # telefono: niente maniglie, aperto a tutta larghezza

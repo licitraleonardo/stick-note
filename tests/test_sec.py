@@ -1,7 +1,8 @@
 import os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
-import json, shutil
+import json, shutil, tempfile
+TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
@@ -59,7 +60,7 @@ with sync_playwright() as p:
     pg.locator("#fsecs .stitle").nth(1).fill("Query")
     with pg.expect_file_chooser() as fc:
         pg.locator('.adds [data-add="img"]').click()
-    fc.value.set_files("/tmp/ok.png")
+    fc.value.set_files(R + "/demo/wip.png")
     pg.wait_for_function("document.querySelectorAll('#fsecs .th img[src]').length === 1", timeout=8000)
     check("+ Immagine: apre la scelta e aggiunge la foto, con il + accanto", pg.locator("#fsecs .addimg").count() == 1)
     with pg.expect_file_chooser() as fc:
@@ -115,17 +116,17 @@ with sync_playwright() as p:
     # backup e import diretto dal file
     with pg.expect_download() as dl:
         pg.click("#saveBtn")
-    path = dl.value.path(); data = json.load(open(path))
+    path = dl.value.path(); data = json.load(open(path, encoding="utf-8"))
     rv = [m for m in data["miei"] if m["k"] == "Report vendite"][0]
     check(f"backup v7 con sezioni e immagini ({len(data['immagini'])})", data["versione"] == 7 and [s["type"] for s in rv["secs"]] == ["text", "img", "code"] and len(data["immagini"]) == 2)
-    shutil.copy(path, "/tmp/backup.json")
+    shutil.copy(path, os.path.join(TMP, "backup.json"))
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
     pg.goto("file://" + R + "/app/postilla.html")
     with pg.expect_file_chooser() as fc:
         pg.click("#loadBtn")
     check("Importa apre subito la scelta del file", fc.value is not None)
-    fc.value.set_files("/tmp/backup.json"); pg.wait_for_timeout(300)
+    fc.value.set_files(os.path.join(TMP, "backup.json")); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Aggiungi").click()
     pg.wait_for_timeout(800)
     go(pg, "Casa")

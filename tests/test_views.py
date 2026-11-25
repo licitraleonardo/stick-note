@@ -1,7 +1,8 @@
 import os
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
-import json, shutil, re
+import json, shutil, re, tempfile
+TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
@@ -94,12 +95,12 @@ with sync_playwright() as p:
     pg.click("#fCancel")
     # salva e carica
     with pg.expect_download() as dl: pg.click("#saveBtn")
-    data = json.load(open(dl.value.path())); shutil.copy(dl.value.path(), "/tmp/b7.json")
+    data = json.load(open(dl.value.path(), encoding="utf-8")); shutil.copy(dl.value.path(), os.path.join(TMP, "b7.json"))
     check(f"salvataggio v7 con {len(data['viste'])} viste", data["versione"] == 7 and len(data["viste"]) == nviews(pg))
     check(f"nome del file: '{dl.value.suggested_filename}'", re.fullmatch(r"Postilla \d{4}-\d\d-\d\d \d\d-\d\d\.json", dl.value.suggested_filename) is not None)
     pg.click("#newViewBtn"); pg.keyboard.press("Escape"); pg.click("#addBtn"); pg.fill("#fk", "DOPO IL SALVATAGGIO"); pg.click("#fSave")
     with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
-    fc.value.set_files("/tmp/b7.json"); pg.wait_for_timeout(300)
+    fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
     btns = pg.locator("#mBtns button").all_inner_texts()
     check(f"carica: {btns} '{pg.locator('#mTxt').inner_text()}'", btns == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"] and pg.locator("#mTxt").inner_text() == "Caricare «b7»?")
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(600)
@@ -109,7 +110,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
     pg.goto("file://" + R + "/app/postilla.html"); pg.wait_for_timeout(300); n1 = nviews(pg)
     with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
-    fc.value.set_files("/tmp/b7.json"); pg.wait_for_timeout(300)
+    fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Aggiungi").click(); pg.wait_for_timeout(600)
     check(f"Aggiungi: viste {n1} + {len(data['viste'])} = {nviews(pg)}", nviews(pg) == n1 + len(data["viste"]))
     ctx.close()

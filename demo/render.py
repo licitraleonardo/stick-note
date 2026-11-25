@@ -14,4 +14,4 @@ with sync_playwright() as p:
         out[name] = "data:image/png;base64," + base64.b64encode(png).decode()
         print(name, len(png))
     b.close()
-json.dump(out, open(os.path.join(D, "imgs.json"), "w"))
+json.dump(out, open(os.path.join(D, "imgs.json"), "w", encoding="utf-8"))
