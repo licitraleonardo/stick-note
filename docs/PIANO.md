@@ -3,15 +3,15 @@
 Una fase alla volta. Alla fine di ognuna: `python tests/run_all.py` a 0 fail, nuovi test per quello che hai aggiunto, breve riepilogo a Leonardo.
 
 ## Fase 0 — Messa in strada
-- [ ] `git init`, primo commit con tutto il contenuto del pacchetto.
-- [ ] Lanciare `python tests/run_all.py` e verificare 0 fail sulla macchina di Leonardo.
+- [x] `git init`, primo commit con tutto il contenuto del pacchetto.
+- [x] Lanciare `python tests/run_all.py` e verificare 0 fail sulla macchina di Leonardo.
 - [ ] GitHub Pages: pubblicare `dist/stick-note.html` come `index.html` (workflow che copia il file, oppure cartella `docs/` dedicata: proporre la soluzione più semplice).
 
 ## Fase 1 — Convertitore e anteprima (niente AI)
-- [ ] `bozzaToBackup(bozza, files)` dentro `app/stick-note.html`, secondo `docs/CONTRATTO-DATI.md` §3.
-- [ ] Finestra di anteprima (gruppi → post-it con interruttore) con Annulla / Aggiungi / Sostituisci tutto.
-- [ ] Modalità di prova senza server: caricare un file `.bozza.json` da "Carica" passa dall'anteprima.
-- [ ] Test: `tests/fixtures/bozza-esempio.json` → anteprima → import → controlli su viste, gruppi, aperti, ordine; più bozze rotte (categoria inesistente, gruppo fuori dalle viste, immagine con indice sbagliato).
+- [x] `bozzaToBackup(bozza, files)` dentro `app/stick-note.html`, secondo `docs/CONTRATTO-DATI.md` §3.
+- [x] Finestra di anteprima (gruppi → post-it con interruttore) con Annulla / Aggiungi / Sostituisci tutto.
+- [x] Modalità di prova senza server: "Carica" riconosce una bozza dalla forma del JSON e passa dall'anteprima.
+- [x] Test: `tests/test_bozza.py`, con `fixtures/bozza-esempio.json` e `fixtures/bozza-rotta.json`.
 
 ## Fase 2 — Backend minimo + onboarding
 Prima chiedere a Leonardo le decisioni aperte di `docs/SPEC-agenti.md` §8.

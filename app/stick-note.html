@@ -61,6 +61,17 @@ button{-webkit-tap-highlight-color:transparent}
 .mbtns button{font-size:14px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
 .mbtns button:hover{background:var(--hover)}
 .mbtns button.strong{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.mbtns button[disabled]{opacity:.4;cursor:default}
+.pbox{display:flex;flex-direction:column;max-width:560px;max-height:min(82vh,640px)}
+.plist{flex:1;min-height:0;overflow:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:10px}
+.pgrp{padding:7px 12px;background:var(--hover);font-size:13px;font-weight:700;border-bottom:1px solid var(--line)}
+.pit{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.pit:last-child{border-bottom:0}
+.pit input{flex:none;margin:2px 0 0;accent-color:var(--fg)}
+.pit input:not(:checked)~.pin{opacity:.45}
+.pin{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pk{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.pt{font-size:13px;opacity:.75;overflow-wrap:anywhere}
 .grpbtn{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:19px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
@@ -313,6 +324,8 @@ body.lb-open{overflow:hidden}
 </header>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><div class="mbtns" id="mBtns"></div></div></div>
+
+<div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
 
 <div id="form" class="note c-mio"><div class="nin">
   <select id="fg" data-ta="gruppo"></select>
@@ -652,6 +665,7 @@ var TXT = {
   sostituisci: "Sostituisci tutto",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
+  anteprimaQ: "Importare %s post-it?",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1133,6 +1147,53 @@ function ask(text, btns){
 }
 function closeAsk(){ modal.hidden = true; }
 modal.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === modal) closeAsk(); });
+
+/* ============ ANTEPRIMA DELL'IMPORT ============ */
+var prev = $("prev"), pTxt = $("pTxt"), pList = $("pList"), pBtns = $("pBtns");
+function closePrev(){ prev.hidden = true; pList.innerHTML = ""; pBtns.innerHTML = ""; }
+prev.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === prev) closePrev(); });
+/* bk: un salvataggio v7 già pronto. Si scelgono i post-it, poi si importa. */
+function anteprima(bk, label){
+  if (!bk.miei.length){ toast(TXT.niente); return; }
+  closePops();
+  var tieni = {};
+  bk.miei.forEach(function(m){ tieni[m.id] = 1; });
+  pList.innerHTML = "";
+  bk.gruppi.forEach(function(g){
+    var suoi = bk.miei.filter(function(m){ return m.grp === g.id; });
+    if (!suoi.length) return;
+    var h = document.createElement("div"); h.className = "pgrp"; h.textContent = g.name; pList.appendChild(h);
+    suoi.forEach(function(m){
+      var riga = document.createElement("label"), cb = document.createElement("input"),
+          box = document.createElement("span"), k = document.createElement("span");
+      riga.className = "pit"; cb.type = "checkbox"; cb.checked = true; box.className = "pin";
+      k.className = "pk"; k.textContent = m.k; box.appendChild(k);
+      if (m.t){ var t = document.createElement("span"); t.className = "pt"; t.textContent = m.t; box.appendChild(t); }
+      cb.addEventListener("change", function(){ if (cb.checked) tieni[m.id] = 1; else delete tieni[m.id]; conta(); });
+      riga.appendChild(cb); riga.appendChild(box); pList.appendChild(riga);
+    });
+  });
+  function conta(){
+    var n = 0;
+    bk.miei.forEach(function(m){ if (tieni[m.id]) n++; });
+    pTxt.textContent = fmt(TXT.anteprimaQ, n);
+    [].forEach.call(pBtns.querySelectorAll("[data-imp]"), function(b){ b.disabled = !n; });
+  }
+  pBtns.innerHTML = "";
+  [{ label: TXT.annulla }, { label: TXT.aggiungiMiei, imp: 1 }, { label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 }].forEach(function(bt){
+    var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
+    if (bt.strong) el.className = "strong";
+    if (bt.imp) el.setAttribute("data-imp", "1");
+    el.addEventListener("click", function(){
+      closePrev();
+      if (!bt.imp) return;
+      importJSON(potaBackup(bk, tieni), !!bt.rep, bt.rep ? fmt(TXT.caricato, label) : undefined);
+    });
+    pBtns.appendChild(el);
+  });
+  conta();
+  prev.hidden = false; pBtns.firstChild.focus();
+}
 
 /* ============ INTESTAZIONE: il nome del gruppo ============ */
 var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1820,6 +1881,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
+  if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
   var ae = document.activeElement,
       typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
@@ -2125,6 +2187,114 @@ function importText(text){
   afterImport(fmt(TXT.inGruppo, added, groupName(gid)) + (skipped ? " · " + fmt(TXT.giaPresenti, skipped) : ""));
   return true;
 }
+/* ============ BOZZA DELL'AGENTE -> SALVATAGGIO v7 ============ */
+/* Regole in docs/CONTRATTO-DATI.md §3. Deterministico: gli id li fa l'app, non l'LLM. */
+function isBozza(o){
+  return !!o && typeof o === "object" && !Array.isArray(o.miei) && Array.isArray(o.gruppi) && o.gruppi.length > 0 &&
+    o.gruppi.every(function(g){ return !!g && typeof g === "object" && Array.isArray(g.postit); });
+}
+function tagliaB(v, n){ return String(v == null ? "" : v).trim().slice(0, n); }
+function coloreLibero(usati){
+  return PALETTE.filter(function(c){ return usati.indexOf(c.toLowerCase()) < 0; })[0] || PALETTE[usati.length % PALETTE.length];
+}
+/* toglie i post-it non voluti, poi i gruppi, le categorie e le viste che restano vuoti */
+function potaBackup(bk, tieni){
+  var miei = bk.miei.filter(function(m){ return !tieni || tieni[m.id]; })
+    .map(function(m){ return { id: m.id, grp: m.grp, cat: m.cat, k: m.k, t: m.t, secs: m.secs.slice() }; });
+  /* un'immagine che non si è compressa porta via la sua sezione, e il post-it se resta senza niente */
+  miei.forEach(function(m){ m.secs = m.secs.filter(function(q){ return q.type !== "img" || (q.imgs.length && typeof bk.immagini[q.imgs[0].id] === "string"); }); });
+  miei = miei.filter(function(m){ return m.secs.length || m.t; });
+  var vivi = {}, ids = {}, immagini = {}, usateC = {};
+  miei.forEach(function(m){ vivi[m.grp] = 1; ids[m.id] = 1; });
+  var gruppi = bk.gruppi.filter(function(g){ return vivi[g.id]; }),
+      categorie = bk.categorie.filter(function(c){ return vivi[c.grp]; });
+  categorie.forEach(function(c){ usateC[c.id] = 1; });
+  miei.forEach(function(m){
+    if (m.cat !== "mio" && !usateC[m.cat]) m.cat = "mio";
+    imgIds(m.secs).forEach(function(i){ if (typeof bk.immagini[i] === "string") immagini[i] = bk.immagini[i]; });
+  });
+  var viste = [], inViste = {};
+  bk.viste.forEach(function(v){
+    var sel = v.sel.split(",").filter(function(id){ return vivi[id]; });
+    if (!sel.length) return;
+    var order = v.lay.order.filter(function(x){ return ids[x]; });
+    viste.push({ id: v.id, name: v.name, sel: sel.join(","),
+      lay: { manual: order.length > 0, order: order, size: {}, open: v.lay.open.filter(function(x){ return ids[x]; }) }, flt: { g: [], c: [] } });
+  });
+  viste.forEach(function(v){ v.sel.split(",").forEach(function(id){ inViste[id] = 1; }); });
+  /* ogni gruppo vive in almeno una vista: a chi resta fuori ne do una sua, come fa adoptOrphans */
+  gruppi.forEach(function(g){ if (!inViste[g.id]) viste.push({ id: uid("v"), name: "", sel: g.id, lay: cleanLay(null), flt: { g: [], c: [] } }); });
+  return { app: "stick-note", versione: 7, gruppi: gruppi, categorie: categorie, miei: miei, immagini: immagini, viste: viste, vista: (viste[0] || {}).id || "" };
+}
+/* files: i file caricati, nell'ordine degli indici della bozza. Torna una promessa: le immagini si comprimono. */
+function bozzaToBackup(bozza, files){
+  files = Array.isArray(files) ? files : [];
+  var gruppi = [], categorie = [], miei = [], immagini = {}, viste = [], lavori = [], perNome = {}, perId = {};
+  (Array.isArray(bozza.gruppi) ? bozza.gruppi : []).forEach(function(g){
+    var nome = tagliaB(g && g.nome, 30);
+    if (!nome || perNome[norm(nome)]) return;            /* nomi doppi: tengo il primo */
+    var info = { id: uid("g"), cat: {}, tit: {}, usati: [] };
+    perNome[norm(nome)] = info; perId[info.id] = info;
+    gruppi.push({ id: info.id, name: nome });
+    (Array.isArray(g.categorie) ? g.categorie : []).forEach(function(c){
+      var cn = tagliaB(c && c.nome, 24);
+      if (!cn || isNota(cn) || info.cat[norm(cn)]) return;
+      var col = String((c && c.colore) || "").toLowerCase(), ok = PALETTE.filter(function(x){ return x.toLowerCase() === col; })[0];
+      if (!ok || info.usati.indexOf(col) > -1) ok = coloreLibero(info.usati);
+      info.usati.push(ok.toLowerCase());
+      var cid = uid("u"); info.cat[norm(cn)] = cid;
+      categorie.push({ id: cid, grp: info.id, name: cn, color: ok });
+    });
+    (Array.isArray(g.postit) ? g.postit : []).forEach(function(pt){
+      var tit = tagliaB(pt && pt.titolo, 40); if (!tit) return;
+      var desc = tagliaB(pt && pt.descrizione, 90), secs = [];
+      (Array.isArray(pt.sezioni) ? pt.sezioni : []).slice(0, 5).forEach(function(q){
+        if (!q || typeof q !== "object") return;
+        var st = tagliaB(q.titolo, 60);
+        if (q.tipo === "immagine"){
+          var k = q.immagine, f = typeof k === "number" && k >= 0 && k < files.length ? files[k] : null;
+          if (!f || !/^image\//.test(f.type || "")) return;    /* indice fuori dai file o file non immagine */
+          var iid = uid("i");
+          secs.push({ type: "img", title: st, imgs: [{ id: iid, s: "m" }] });
+          lavori.push(compress(f).then(function(d){ immagini[iid] = d; }, function(){}));
+          return;
+        }
+        var corpo = String(q.testo == null ? "" : q.testo);
+        if (!corpo.trim()) return;                             /* niente sezioni testo o codice vuote */
+        secs.push({ type: q.tipo === "codice" ? "code" : "text", title: st, body: corpo });
+      });
+      if (!secs.length && !desc) return;
+      if (info.tit[norm(tit)]){                                /* titoli doppi nel gruppo: " (2)", " (3)", ... */
+        var n = 2, cand;
+        do { var suf = " (" + n + ")"; cand = tit.slice(0, 40 - suf.length) + suf; n++; } while (info.tit[norm(cand)] && n < 99);
+        tit = cand;
+      }
+      var mid = uid("m"); info.tit[norm(tit)] = mid;
+      var cn2 = tagliaB(pt.categoria, 24);
+      miei.push({ id: mid, grp: info.id, cat: (cn2 && info.cat[norm(cn2)]) || "mio", k: tit, t: desc, secs: secs });
+    });
+  });
+  (Array.isArray(bozza.viste) ? bozza.viste : []).forEach(function(v){
+    if (!v || typeof v !== "object") return;
+    var gs = [];
+    (Array.isArray(v.gruppi) ? v.gruppi : []).forEach(function(n){
+      var info = perNome[norm(tagliaB(n, 30))];
+      if (info && gs.indexOf(info.id) < 0) gs.push(info.id);
+    });
+    if (!gs.length) return;
+    function cerca(t){
+      var k = norm(tagliaB(t, 40));
+      for (var i = 0; i < gs.length; i++){ var info = perId[gs[i]]; if (info && info.tit[k]) return info.tit[k]; }
+      return null;
+    }
+    function tit(a, max){ return (Array.isArray(a) ? a : []).slice(0, max).map(cerca).filter(Boolean); }
+    var order = tit(v.ordine, 6);
+    viste.push({ id: uid("v"), name: tagliaB(v.nome, 30), sel: gs.join(","),
+      lay: { manual: order.length > 0, order: order, size: {}, open: tit(v.aperti, 2) }, flt: { g: [], c: [] } });
+  });
+  var grezzo = { app: "stick-note", versione: 7, gruppi: gruppi, categorie: categorie, miei: miei, immagini: immagini, viste: viste, vista: "" };
+  return Promise.all(lavori).then(function(){ return potaBackup(grezzo, null); });
+}
 function importJSON(o, replace, doneMsg){
   if (!o || typeof o !== "object" || !Array.isArray(o.miei)){ toast(TXT.nonValido); return false; }
   if (replace){ save(GKEY, []); save(CKEY, []); saveMine([]); saveViews([]); delS(CVKEY); vState.all = false; vState.start = 0; }
@@ -2215,7 +2385,15 @@ impFile.addEventListener("change", function(){
   r.onload = function(){
     var text = String(r.result).replace(/^﻿/, "").trim(), o = null; impFile.value = "";
     if (text.charAt(0) === "{"){ try { o = JSON.parse(text); } catch(e){ o = null; } }
-    if (!o || !Array.isArray(o.miei)){ importText(text); return; }
+    if (!o || !Array.isArray(o.miei)){
+      /* una bozza dell'agente: si converte e si passa dall'anteprima */
+      if (isBozza(o)){
+        var nb = f.name.replace(/\.bozza\.json$/i, "").replace(/\.json$/i, "");
+        bozzaToBackup(o, []).then(function(bk){ anteprima(bk, nb); }, function(){ toast(TXT.nonValido); });
+        return;
+      }
+      importText(text); return;
+    }
     /* un salvataggio: torni a quella versione o lo aggiungi a quello che hai */
     var label = f.name.replace(/\.json$/i, "");
     ask(fmt(TXT.caricaQ, label), [

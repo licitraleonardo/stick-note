@@ -1,0 +1,153 @@
+{
+  "gruppi": [
+    {
+      "nome": "Rotti",
+      "categorie": [
+        {
+          "nome": "Buona",
+          "colore": "#CFF0D8"
+        },
+        {
+          "nome": "Colore strano",
+          "colore": "#123456"
+        },
+        {
+          "nome": "Nota",
+          "colore": "#FFF1A8"
+        }
+      ],
+      "postit": [
+        {
+          "titolo": "Categoria inventata",
+          "descrizione": "Nel gruppo non c'è nessuna categoria con questo nome",
+          "categoria": "Inventata",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Deve finire in Nota.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Doppio",
+          "descrizione": "Primo con questo titolo",
+          "categoria": "Buona",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Arrivo per primo.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Doppio",
+          "descrizione": "Secondo con lo stesso titolo",
+          "categoria": "Buona",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Devo diventare Doppio (2).",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Immagine assente",
+          "descrizione": "La sezione immagine sparisce, il testo resta",
+          "categoria": "Colore strano",
+          "sezioni": [
+            {
+              "tipo": "immagine",
+              "titolo": "Foto",
+              "testo": "",
+              "immagine": 3
+            },
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Questa sezione resta.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Solo immagine",
+          "descrizione": "",
+          "categoria": "Buona",
+          "sezioni": [
+            {
+              "tipo": "immagine",
+              "titolo": "",
+              "testo": "",
+              "immagine": 0
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Sezione vuota",
+          "descrizione": "Resta in piedi grazie alla descrizione",
+          "categoria": "Buona",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "Vuota",
+              "testo": "   ",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        }
+      ]
+    },
+    {
+      "nome": "Fuori dalle viste",
+      "categorie": [
+        {
+          "nome": "Sola",
+          "colore": "#CFE4FF"
+        }
+      ],
+      "postit": [
+        {
+          "titolo": "Orfano",
+          "descrizione": "Il suo gruppo non sta in nessuna vista",
+          "categoria": "Sola",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Deve prendersi una vista sua.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        }
+      ]
+    }
+  ],
+  "viste": [
+    {
+      "nome": "Rotti",
+      "gruppi": [
+        "Rotti"
+      ],
+      "aperti": [
+        "Doppio"
+      ],
+      "ordine": [
+        "Immagine assente",
+        "Non esiste"
+      ]
+    }
+  ]
+}
