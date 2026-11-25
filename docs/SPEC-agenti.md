@@ -1,0 +1,131 @@
+# Specifica: onboarding e "carica e riassumi"
+
+## 1. Cosa vogliamo
+
+1. **Onboarding** — al primo avvio l'utente dice per cosa userà Postilla (casa, lavoro, studio, sport, vita quotidiana, altro) e un agente genera la prima bacheca: viste, gruppi, categorie colorate, 15–30 post-it utili.
+2. **Carica e riassumi** — l'utente carica testo, file di testo, PDF, immagini, screenshot, trascrizioni; un agente li legge, li riassume e crea post-it per argomento, nei gruppi giusti. È "in prova": poche volte gratis.
+
+## 2. Principio di progetto
+
+L'app sa già importare un salvataggio completo (gruppi, categorie, post-it, viste, disposizione) con **Carica → Aggiungi / Sostituisci**. Quindi:
+
+```
+utente → [agente] → BOZZA (JSON, schema/bozza.schema.json)
+                    → bozzaToBackup() nell'app → SALVATAGGIO v7 → anteprima → importJSON()
+```
+
+- L'LLM produce solo la **bozza**: nomi, titoli, testi, colori dalla palette, quali post-it aprire. Niente id, niente misure, niente formato interno.
+- Il **convertitore** (`bozzaToBackup`, JS dentro l'app) è deterministico: crea gli id, mette le immagini caricate nelle sezioni, costruisce viste e disposizione. È testabile senza AI.
+- Il convertitore sta **nel browser** perché le immagini caricate restano lì: il server non le conserva.
+- Prima di importare, l'utente vede un'**anteprima** e può togliere post-it.
+
+Dettagli del formato: `docs/CONTRATTO-DATI.md`.
+
+## 3. Architettura: la scelta da fare
+
+| | A. Chiave dell'utente nel browser | B. Piccolo backend (consigliata) |
+|---|---|---|
+| Come | L'utente incolla la sua chiave API; l'app chiama l'API direttamente | L'app chiama `server/` (FastAPI + LangGraph), che tiene la chiave |
+| Server | Nessuno, resta tutto su GitHub Pages | Uno, sempre acceso o serverless |
+| Chi può provarla da LinkedIn | Solo chi ha una chiave | Tutti, con la quota di prova |
+| "In prova per le prime volte" | Non serve | Sì, quota per utente anonimo + tetto di spesa giornaliero |
+| Costi | Pagati dall'utente | Pagati da te: servono quota e tetto |
+| Da verificare | Se l'API ammette chiamate dirette dal browser (CORS) e come; la chiave resta in localStorage | Hosting, CORS solo per il dominio di GitHub Pages |
+
+**Proposta:** B, con LangGraph in Python. È lo stack che già conosci, e il grafo si racconta bene su LinkedIn. A può restare come modalità sviluppatore più avanti.
+
+### Framework
+
+- **LangGraph (Python)** — consigliato: nodi espliciti, retry per nodo, avanzamento in streaming, stato tipizzato. Per l'onboarding basta un solo nodo; il valore vero è nel "carica e riassumi" (map-reduce).
+- **SDK Anthropic puro + Pydantic** — il più semplice: per l'onboarding basta una chiamata con output strutturato. Va bene se il grafo sembra troppo.
+- **LangGraph.js** — solo se vuoi un backend JavaScript, per esempio su funzioni edge.
+
+### Modelli (configurabili da variabili d'ambiente)
+
+- `MODEL_FAST=claude-haiku-5-5` — estrazione per singolo file, onboarding.
+- `MODEL_MAIN=claude-sonnet-5-5` — raggruppamento e stesura finale, immagini e PDF complessi.
+- Prezzi e capacità: https://platform.claude.com/docs/en/models/overview
+
+### Cosa accetta l'API (verificato sulla documentazione)
+
+- **Immagini:** JPEG, PNG, GIF, WebP. Oltre 20 immagini in una richiesta vale un limite di dimensione più severo: tenere i lati entro 3000 px (l'app già comprime a WebP sotto i 2000 px). https://platform.claude.com/docs/en/build-with-claude/vision
+- **PDF:** legge testo, tabelle e grafici. Massimo 600 pagine per richiesta (100 sotto 1M di contesto), richiesta fino a 128 MB. https://platform.claude.com/docs/en/build-with-claude/pdf-support
+- **Output strutturato:** `output_config.format` con `type: "json_schema"`; in Python `client.messages.parse()` con un modello Pydantic. Niente `minLength`/`maximum`/`oneOf`/ricorsione: per questo i limiti sono nelle description e li controlla `tools/valida.py`. https://platform.claude.com/docs/en/build-with-claude/structured-outputs
+- **Audio:** non è tra gli input dell'API. Serve prima una trascrizione con un altro servizio: rimandato (vedi Piano, fase 5). Le trascrizioni testuali (.txt, .vtt, .srt) invece vanno bene da subito.
+
+## 4. Backend (`server/`)
+
+```
+POST /api/onboarding   { ambiti: ["casa","lavoro",...], descrizione: "testo libero", esistenti: Contesto? }
+                       → 200 { bozza }    (schema/bozza.schema.json)
+POST /api/ingest       multipart: file[] (max 10), testo, contesto (JSON)
+                       → 200 text/event-stream: eventi "fase" {nome, fatto, totale} … ultimo evento "bozza" {bozza}
+GET  /api/quota        → { rimaste, totale }
+```
+
+- `Contesto` = gruppi esistenti `[{nome, categorie:[nome], titoli:[...] }]`, solo nomi e titoli: serve per non duplicare e per usare i gruppi che ci sono già.
+- Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest e 2 onboarding per id; tetto di spesa giornaliero globale. Superata: 429 con `{rimaste: 0}`.
+- CORS solo verso il dominio GitHub Pages e `localhost`.
+- Non salvare i file né i testi: elaborazione in memoria, log solo con metadati (tipo, dimensione, durata, token).
+- Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro.
+
+### Grafo "carica e riassumi" (LangGraph)
+
+```
+prepara ─▶ estrai (per ogni file, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
+                                                                ▲                    │ errori (max 2 giri)
+                                                                └────────────────────┘
+```
+
+1. **prepara** — riconosce il tipo di ogni file (immagine, PDF, testo, trascrizione), costruisce i blocchi di contenuto, numera i file (0, 1, …): sono gli indici di `fonti` e `immagine` nella bozza.
+2. **estrai** (`MODEL_FAST`, uno per file) — appunti candidati: `{titolo, descrizione, punti, codice?, argomento, fonte, immagine_utile: bool}`.
+3. **raggruppa** (`MODEL_MAIN`) — mette insieme i doppioni, decide gruppi e categorie, riusa i gruppi del `Contesto` quando l'argomento combacia.
+4. **componi** (`MODEL_MAIN`, output strutturato con `bozza.schema.json`) — scrive la bozza finale. La vista proposta si chiama "Importati – GG/MM" se l'utente non sceglie altro.
+5. **valida** — `tools/valida.py` (schema + regole). Con errori torna a **componi** passando l'elenco degli errori; dopo 2 tentativi restituisce la bozza filtrata delle parti non valide.
+
+Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `componi`, `valida`.
+
+### Grafo onboarding
+
+`profilo` (normalizza ambiti e descrizione) ▶ `genera` (output strutturato) ▶ `valida` (retry come sopra).
+
+## 5. Nell'app
+
+### Onboarding (primo avvio, se non ci sono dati)
+- Schermata a tutto schermo, nello stile dell'app: domanda "Per cosa la userai?", interruttori **Casa · Lavoro · Studio · Sport · Vita quotidiana · Altro** (più di uno), campo libero "Raccontami in due righe", pulsante **Crea la mia bacheca**, pulsante secondario **Guarda un esempio** (carica l'esempio incorporato, come oggi).
+- Durante la generazione: stato con le fasi, pulsante Annulla.
+- Risultato: anteprima (sezione 5.3) → **Sostituisci tutto**.
+- Server non raggiungibile o quota finita: messaggio breve e si offre l'esempio.
+
+### Carica e riassumi
+- Nuovo pulsante in barra (icona "scintilla" o "documento con +"); sul telefono nel "⋯".
+- Pannello: zona di trascinamento + scegli file + incolla testo; elenco dei file con dimensione e ×; casella **I file vengono inviati a Claude per essere letti** da spuntare prima di inviare; scelta "Metti in: nuova vista / vista attuale".
+- Quota visibile solo come numero: "Prove rimaste: 2".
+- Durante: fasi in diretta (eventi SSE), Annulla.
+- Risultato: anteprima → **Aggiungi** (non sostituisce mai).
+
+### Anteprima (comune)
+- Finestra in sovrimpressione: gruppi con i loro post-it (titolo + descrizione), un interruttore per post-it (tutti accesi), numero totale. Pulsanti: Annulla / Aggiungi (o Sostituisci tutto nell'onboarding).
+- Dopo l'import: la vista nuova è attiva e i post-it nuovi si accendono brevemente.
+
+### Convertitore `bozzaToBackup(bozza, files)`
+Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-esempio.json`.
+
+## 6. Privacy e riservatezza
+- I file vanno all'API di Claude: va detto nella casella da spuntare, non in un testo d'aiuto.
+- Il server non conserva contenuti. Niente analytics sui contenuti.
+- Prompt: non inventare persone, aziende o dati personali; niente nomi reali di clienti o progetti negli esempi.
+- Da tenere a mente per l'uso personale: niente documenti di lavoro riservati nella versione pubblica.
+
+## 7. Test
+- **Convertitore e regole:** test con le bozze in `tests/fixtures/` (valide e volutamente rotte).
+- **Interfaccia:** Playwright con `page.route("**/api/**")` che risponde con bozze ed eventi finti: onboarding, ingest, quota finita, errore di rete, Annulla.
+- **Backend:** pytest sui nodi con risposte LLM registrate; un solo test "dal vivo" opzionale, fuori dalla suite di default.
+- La suite esistente (`python tests/run_all.py`) resta verde.
+
+## 8. Decisioni aperte (da chiedere a Leonardo prima della fase 2)
+1. Backend (B) o chiave dell'utente (A)?
+2. Hosting del backend: servizio con piano gratuito (Render, Fly, Cloud Run, …) o altro?
+3. Numeri della prova: quante volte gratis, tetto di spesa al giorno.
+4. L'onboarding sostituisce l'esempio al primo avvio, o l'esempio resta la prima cosa e l'onboarding parte da un pulsante?
+5. Nome e icona del pulsante "Carica e riassumi".

@@ -1,0 +1,7 @@
+tests/shots/
+tests/srv/v4.html
+demo/src_*.html
+__pycache__/
+*.pyc
+.env
+postilla-claude-code.zip

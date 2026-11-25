@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "postilla-v7",
+  "title": "Salvataggio di Postilla, versione 7",
+  "description": "Il file che fa il floppy e che 'Carica' accetta (Sostituisci tutto / Aggiungi). È anche il formato dell'esempio incorporato nell'app (<script id=\"demo\">).",
+  "type": "object",
+  "required": ["app", "versione", "gruppi", "categorie", "miei", "viste"],
+  "properties": {
+    "app": { "const": "postilla" },
+    "versione": { "const": 7 },
+    "gruppi": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^g[\\w-]{1,40}$" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 30 }
+        }
+      }
+    },
+    "categorie": {
+      "type": "array",
+      "description": "Le categorie appartengono a un gruppo. 'mio' (Nota) è implicita e non compare qui.",
+      "items": {
+        "type": "object",
+        "required": ["id", "grp", "name", "color"],
+        "properties": {
+          "id": { "type": "string" },
+          "grp": { "type": "string" },
+          "name": { "type": "string", "minLength": 1, "maxLength": 24 },
+          "color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" }
+        }
+      }
+    },
+    "miei": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "grp", "cat", "k", "t", "secs"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[\\w-]{1,60}$" },
+          "grp": { "type": "string" },
+          "cat": { "type": "string", "description": "id di una categoria del gruppo, oppure 'mio'" },
+          "k": { "type": "string", "minLength": 1, "description": "titolo" },
+          "t": { "type": "string", "description": "descrizione" },
+          "secs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "title"],
+              "properties": {
+                "type": { "enum": ["text", "code", "img"] },
+                "title": { "type": "string", "maxLength": 60 },
+                "body": { "type": "string" },
+                "imgs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "s"],
+                    "properties": { "id": { "type": "string" }, "s": { "enum": ["s", "m"] } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "immagini": {
+      "type": "object",
+      "description": "id immagine -> data URL (png, jpeg, webp, gif in base64). Niente SVG.",
+      "additionalProperties": { "type": "string", "pattern": "^data:image/(png|jpeg|webp|gif);base64," }
+    },
+    "viste": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "sel", "lay"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^v[\\w-]{1,40}$" },
+          "name": { "type": "string", "maxLength": 30, "description": "vuoto = si chiama come i suoi gruppi" },
+          "sel": { "type": "string", "description": "id dei gruppi separati da virgola, nell'ordine dei filtri; vuoto = vista senza gruppi" },
+          "lay": {
+            "type": "object",
+            "required": ["manual", "order", "size", "open"],
+            "properties": {
+              "manual": { "type": "boolean" },
+              "order": { "type": "array", "items": { "type": "string" }, "description": "id dei post-it spostati a mano; gli altri seguono in ordine alfabetico" },
+              "size": {
+                "type": "object",
+                "description": "id post-it -> misura da aperto: w frazione della larghezza (0-1], h altezza in px",
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": { "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "h": { "type": "number", "minimum": 60, "maximum": 6000 } }
+                }
+              },
+              "open": { "type": "array", "items": { "type": "string" } }
+            }
+          },
+          "flt": {
+            "type": "object",
+            "description": "filtri accesi; vuoti = tutti",
+            "properties": {
+              "g": { "type": "array", "items": { "type": "string" } },
+              "c": { "type": "array", "items": { "type": "string" }, "description": "id categoria (vista a un gruppo) oppure 'n:<nome normalizzato>' (più gruppi) oppure 'mio'" }
+            }
+          }
+        }
+      }
+    },
+    "vista": { "type": "string", "description": "id della vista aperta" }
+  }
+}

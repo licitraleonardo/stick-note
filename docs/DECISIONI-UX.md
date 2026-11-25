@@ -1,0 +1,45 @@
+# Decisioni di interfaccia già prese
+
+Sono state discusse e provate una per una. Se una nuova funzione le tocca, chiedi prima.
+
+## Generale
+- Interfaccia in italiano, minimale. Nessun testo d'aiuto in grigio che spiega la schermata.
+- Tema: automatico, chiaro o scuro (pulsante a mezza luna).
+- Il nome "Postilla" non compare in alto: c'è il nome della vista.
+
+## Viste (in alto a sinistra)
+- Pila delle viste, una per riga, nel loro ordine. Quella attiva è grande, con il "+" alla sua sinistra.
+- Si vedono al massimo 3 viste; se sono di più compare una riga "…" che le mostra tutte.
+- Clic su un'altra vista: ci passi. Clic sul nome della vista attiva: menu dei gruppi. Doppio clic sul nome: rinomina sul posto (nome vuoto = si chiama come i suoi gruppi).
+- Le righe si riordinano trascinandole.
+- "+" crea una vista vuota subito sotto e apre il menu con "Aggiungi gruppo".
+- Nel menu: Duplica questa vista (copia gruppi, filtri, disposizione), Elimina questa vista (finestra di conferma; se porta via gruppi che esistono solo lì, lo dice).
+- Ogni vista ricorda: gruppi, filtri accesi, ordine, post-it aperti, misure.
+
+## Gruppi
+- Ogni gruppo vive in almeno una vista; un gruppo può stare in più viste (stessi post-it).
+- Menu della vista: solo i gruppi di quella vista (clic sul nome = rinomina, numero di post-it, cestino), poi "+ Nuovo gruppo", "+ Aggiungi gruppo" (gli altri gruppi, più "Tutti i gruppi").
+- Cestino: finestra in sovrimpressione. Se il gruppo sta anche in altre viste: "Solo questa vista" / "In tutte le viste". Se sta solo lì: "Eliminare «X» (N post-it)?" con Elimina.
+- I gruppi rimasti fuori da ogni vista (dati vecchi, import) prendono una vista loro; quelli vuoti spariscono.
+
+## Filtri (sotto la barra)
+- Riga dei gruppi (solo se la vista ne ha più di uno): "Gruppi N" + un interruttore per gruppo.
+- Riga delle categorie: "Categorie N" + un interruttore per categoria. Con più gruppi, le categorie con lo stesso nome si sommano.
+- Più interruttori accesi insieme; spento l'ultimo = tutti.
+- "+ Post-it" usa il primo gruppo acceso e, se è accesa una sola categoria, la propone. Un post-it appena salvato accende il suo gruppo e la sua categoria.
+
+## Post-it
+- Titolo + descrizione + sezioni stile quaderno: "+ Sezione", "+ Codice", "+ Immagine"; ogni sezione con titolo facoltativo e icona copia dentro la cella; immagini piccola/standard, "+" per aggiungerne altre, clic per ingrandire.
+- Chiuso: una colonna, forma piccola. Aperto: quadrato di due colonne con scorrimento interno; se l'hai ridimensionato si riapre all'ultima misura. "Chiudi" lo riporta piccolo.
+- In basso a destra da aperto: matita (modifica), cestino (primo clic "Conferma"), chiudi (frecce verso l'interno).
+- Ridimensionamento dai bordi destro/inferiore e dall'angolo, a scatti di colonna; doppio clic sul bordo = misura di base. Solo da aperto.
+- Spostamento: trascinamento, oppure frecce che compaiono avvicinandosi a un bordo (ferme a metà lato); dopo un clic anche Invio e frecce della tastiera.
+- La modifica si apre al posto del post-it, con la stessa misura.
+
+## Barra in alto
+- Cerca, "⋯" (compare solo con Ordine alfabetico / Chiudi tutti), Carica (freccia), Salva (floppy), tema, "+ Post-it".
+- Sul telefono Carica e Salva stanno nel "⋯".
+- Salva scarica `Postilla AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
+
+## Primo avvio
+- Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).

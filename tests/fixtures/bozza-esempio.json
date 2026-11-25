@@ -1,0 +1,414 @@
+{
+  "gruppi": [
+    {
+      "nome": "Tirocinio",
+      "categorie": [
+        {
+          "nome": "Pene sostitutive",
+          "colore": "#FFC4C4"
+        },
+        {
+          "nome": "Ente",
+          "colore": "#CFE4FF"
+        },
+        {
+          "nome": "Pratica",
+          "colore": "#CFF0D8"
+        }
+      ],
+      "postit": [
+        {
+          "titolo": "Pene sostitutive",
+          "descrizione": "Art. 20-bis c.p.",
+          "categoria": "Pene sostitutive",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Sostituiscono le pene detentive brevi. Le ha introdotte la riforma Cartabia (d.lgs. 150/2022); la disciplina è negli artt. 53 ss. della legge n. 689/1981.",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Quali e fino a quanto",
+              "testo": "Semilibertà sostitutiva: pena fino a 4 anni\nDetenzione domiciliare sostitutiva: fino a 4 anni\nLavoro di pubblica utilità sostitutivo: fino a 3 anni\nPena pecuniaria sostitutiva: fino a 1 anno",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Lavoro di pubblica utilità",
+          "descrizione": "Art. 56-bis l. 689/1981",
+          "categoria": "Pene sostitutive",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Attività non retribuita a favore della collettività, presso Stato, Regioni, Province, Città metropolitane, Comuni o enti e organizzazioni di assistenza sociale e volontariato.",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Ore",
+              "testo": "Da 6 a 15 ore a settimana\nUn giorno di pena = 2 ore di lavoro",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Consenso",
+              "testo": "Il giudice lo applica solo se l'imputato è d'accordo.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Messa alla prova",
+          "descrizione": "Art. 168-bis c.p.",
+          "categoria": "Pene sostitutive",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Il procedimento si sospende e l'imputato segue un programma con l'UEPE, che comprende il lavoro di pubblica utilità. Se la prova va bene, il reato si estingue (art. 168-ter c.p.).",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Quando si può chiedere",
+              "testo": "Reati puniti con la sola pena pecuniaria o con pena detentiva fino a 4 anni nel massimo, più i delitti dell'art. 550, co. 2 c.p.p.",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Da non confondere",
+              "testo": "La messa alla prova viene prima della condanna; la pena sostitutiva arriva con la condanna.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "UEPE",
+          "descrizione": "Ufficio di esecuzione penale esterna",
+          "categoria": "Ente",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Del Ministero della giustizia. Segue chi sconta la pena fuori dal carcere e prepara con l'imputato il programma della messa alla prova.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Convenzione",
+          "descrizione": "Ente e tribunale",
+          "categoria": "Ente",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "L'ente può accogliere persone in lavoro di pubblica utilità perché ha una convenzione con il tribunale (modello del D.M. 27 luglio 2023).",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Da tenere a portata di mano",
+              "testo": "Numero e data della convenzione\nQuante persone si possono accogliere\nReferente dell'ente e referente UEPE",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Il mio ruolo",
+          "descrizione": "Cosa faccio in tirocinio",
+          "categoria": "Pratica",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Accoglienza delle persone in lavoro di pubblica utilità, registro presenze, contatti con l'UEPE, relazione finale.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Registro ore",
+          "descrizione": "Modello da copiare",
+          "categoria": "Pratica",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Una riga per giornata, firmata da chi presta il lavoro e dal referente.",
+              "immagine": -1
+            },
+            {
+              "tipo": "codice",
+              "titolo": "Riga",
+              "testo": "Data        Entrata  Uscita  Ore  Firma\n__/__/____  __:__    __:__   __   ________",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Privacy",
+          "descrizione": "Negli appunti",
+          "categoria": "Pratica",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Mai nomi delle persone seguite: iniziali o un codice. Niente dati sul processo fuori dai documenti ufficiali.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Relazione finale",
+          "descrizione": "Come impostarla",
+          "categoria": "Pratica",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "Indice",
+              "testo": "1. L'ente e la convenzione\n2. Cosa ho fatto\n3. Un caso, anonimo\n4. Cosa ho imparato",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Domande per il tutor",
+          "descrizione": "Da chiedere al prossimo incontro",
+          "categoria": "",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Se una giornata salta, come si recuperano le ore?\nChi firma il registro quando il referente è assente?",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        }
+      ]
+    },
+    {
+      "nome": "Casa",
+      "categorie": [
+        {
+          "nome": "Spesa",
+          "colore": "#CFF0D8"
+        },
+        {
+          "nome": "Scadenze",
+          "colore": "#FFC4C4"
+        },
+        {
+          "nome": "Ricette",
+          "colore": "#FFDDB8"
+        },
+        {
+          "nome": "Tecnologia",
+          "colore": "#CFE4FF"
+        }
+      ],
+      "postit": [
+        {
+          "titolo": "Lista base",
+          "descrizione": "Le cose che finiscono sempre",
+          "categoria": "Spesa",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "Lista",
+              "testo": "Pane\nLatte\nUova\nCaffè\nDetersivo",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Mercato",
+          "descrizione": "Il sabato mattina",
+          "categoria": "Spesa",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Frutta e verdura di stagione. Verso l'una si tratta meglio.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "RC auto",
+          "descrizione": "Assicurazione dell'auto",
+          "categoria": "Scadenze",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Scade una volta l'anno: confronta i preventivi un mese prima.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Caldaia",
+          "descrizione": "Controllo prima dell'inverno",
+          "categoria": "Scadenze",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Chiama il tecnico a settembre: a ottobre sono tutti pieni.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Bollette",
+          "descrizione": "Luce, gas, acqua",
+          "categoria": "Scadenze",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Domiciliazione sul conto, così non ti scordi. Controlla i consumi due volte l'anno.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Carbonara",
+          "descrizione": "Guanciale, uova, pecorino, pepe",
+          "categoria": "Ricette",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "Ingredienti per 2",
+              "testo": "200 g di spaghetti\n100 g di guanciale\n2 tuorli e 1 uovo intero\n50 g di pecorino\nPepe nero",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Procedimento",
+              "testo": "Rosola il guanciale senza olio.\nSbatti uova, pecorino e pepe.\nScola la pasta, uniscila al guanciale e manteca fuori dal fuoco.\nNiente panna.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Pasta e patate",
+          "descrizione": "Il piatto della domenica sera",
+          "categoria": "Ricette",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "La provola va alla fine, quando è già cremosa.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Wi-Fi",
+          "descrizione": "Nome della rete e password",
+          "categoria": "Tecnologia",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Li trovi anche sull'etichetta sotto il router.",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Rete",
+              "testo": "nome-della-rete",
+              "immagine": -1
+            },
+            {
+              "tipo": "testo",
+              "titolo": "Password",
+              "testo": "la-password-del-router",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Router",
+          "descrizione": "Se internet non va",
+          "categoria": "Tecnologia",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "",
+              "testo": "Spegni, aspetta 30 secondi, riaccendi. Funziona più spesso di quanto sembri.",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        },
+        {
+          "titolo": "Differenziata",
+          "descrizione": "Calendario della raccolta",
+          "categoria": "",
+          "sezioni": [
+            {
+              "tipo": "testo",
+              "titolo": "Settimana",
+              "testo": "Lunedì · organico\nMartedì · plastica\nMercoledì · carta\nGiovedì · organico\nVenerdì · vetro",
+              "immagine": -1
+            }
+          ],
+          "fonti": []
+        }
+      ]
+    }
+  ],
+  "viste": [
+    {
+      "nome": "Tirocinio",
+      "gruppi": [
+        "Tirocinio",
+        "Casa"
+      ],
+      "aperti": [
+        "Pene sostitutive",
+        "Registro ore"
+      ],
+      "ordine": [
+        "Pene sostitutive",
+        "Lavoro di pubblica utilità",
+        "Messa alla prova"
+      ]
+    },
+    {
+      "nome": "Casa",
+      "gruppi": [
+        "Casa"
+      ],
+      "aperti": [
+        "Carbonara"
+      ],
+      "ordine": []
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "postilla-bozza",
+  "title": "Bozza di Postilla prodotta dall'agente",
+  "description": "Quello che l'LLM restituisce. Niente id, niente misure: li aggiunge il convertitore nell'app (bozzaToBackup). Compatibile con gli structured outputs dell'API di Claude: niente minLength/maxLength/minimum, additionalProperties false su ogni oggetto, tutti i campi required. I limiti di lunghezza stanno nelle description e li applica il convertitore.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["gruppi", "viste"],
+  "properties": {
+    "gruppi": {
+      "type": "array",
+      "description": "Da 1 a 6 gruppi. Un gruppo con lo stesso nome di uno già esistente nell'app si unisce a quello.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nome", "categorie", "postit"],
+        "properties": {
+          "nome": { "type": "string", "description": "Nome del gruppo, massimo 30 caratteri." },
+          "categorie": {
+            "type": "array",
+            "description": "Da 2 a 6 categorie del gruppo, colori tutti diversi.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["nome", "colore"],
+              "properties": {
+                "nome": { "type": "string", "description": "Massimo 24 caratteri. Non usare 'Nota': è la categoria predefinita." },
+                "colore": { "type": "string", "enum": ["#FFF1A8", "#CFF0D8", "#FFD6E0", "#CFE4FF", "#FFDDB8", "#B8EBE3", "#F3D1FF", "#FFC4C4"] }
+              }
+            }
+          },
+          "postit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["titolo", "descrizione", "categoria", "sezioni", "fonti"],
+              "properties": {
+                "titolo": { "type": "string", "description": "Breve: una sigla, un termine, un nome. Massimo 40 caratteri. Unico dentro il gruppo." },
+                "descrizione": { "type": "string", "description": "Una riga, massimo 90 caratteri." },
+                "categoria": { "type": "string", "description": "Nome di una categoria di questo gruppo, oppure stringa vuota per 'Nota'." },
+                "sezioni": {
+                  "type": "array",
+                  "description": "Da 1 a 5 sezioni, stile quaderno.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["tipo", "titolo", "testo", "immagine"],
+                    "properties": {
+                      "tipo": { "type": "string", "enum": ["testo", "codice", "immagine"] },
+                      "titolo": { "type": "string", "description": "Facoltativo (stringa vuota), massimo 60 caratteri." },
+                      "testo": { "type": "string", "description": "Per 'testo' e 'codice'. Vuoto per 'immagine'. 'codice' solo per codice vero o modelli da copiare." },
+                      "immagine": { "type": "integer", "description": "Solo per 'immagine': indice del file caricato (0, 1, ...). -1 negli altri casi." }
+                    }
+                  }
+                },
+                "fonti": { "type": "array", "items": { "type": "integer" }, "description": "Indici dei file da cui viene il post-it. Vuoto nell'onboarding." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "viste": {
+      "type": "array",
+      "description": "Da 1 a 4 viste. Ogni gruppo deve stare in almeno una vista.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nome", "gruppi", "aperti", "ordine"],
+        "properties": {
+          "nome": { "type": "string", "description": "Massimo 30 caratteri." },
+          "gruppi": { "type": "array", "items": { "type": "string" }, "description": "Nomi dei gruppi mostrati, nell'ordine dei filtri." },
+          "aperti": { "type": "array", "items": { "type": "string" }, "description": "Titoli dei post-it da mostrare aperti, al massimo 2." },
+          "ordine": { "type": "array", "items": { "type": "string" }, "description": "Titoli dei post-it da mettere per primi, al massimo 6. Gli altri seguono in ordine alfabetico." }
+        }
+      }
+    }
+  }
+}

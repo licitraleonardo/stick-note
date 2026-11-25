@@ -1,0 +1,97 @@
+import os
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
+import json, shutil
+from playwright.sync_api import sync_playwright
+results, errors = [], []
+def check(n, c): results.append(("OK " if c else "FAIL ") + n)
+shutil.copy(R + "/app/postilla.html", R + "/tests/srv/v4.html")
+def go(pg, name):
+    pg.evaluate("""(n) => { const g = JSON.parse(localStorage.getItem('postit-gruppi')).find(x => x.name === n);
+      const vs = JSON.parse(localStorage.getItem('postit-viste') || '[]'), id = localStorage.getItem('postit-vista');
+      const v = vs.find(x => x.id === id) || vs[0]; if (v) { v.sel = g.id; localStorage.setItem('postit-viste', JSON.stringify(vs)); } else localStorage.setItem('postit-gruppo', g.id); }""", name); pg.wait_for_timeout(600); pg.reload()
+def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first
+def span(el): return el.evaluate("e => e.style.gridColumn")
+def ids(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(e => e.textContent)")
+def lay(pg): return pg.evaluate("(() => { const vs = JSON.parse(localStorage.getItem('postit-viste') || '[]'), id = localStorage.getItem('postit-vista'); return (vs.find(x => x.id === id) || vs[0]).lay; })()")
+with sync_playwright() as p:
+    b = p.chromium.launch(**LAUNCH)
+    ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    pg.goto("file://" + R + "/app/postilla.html")
+    go(pg, "Basi tech")
+    cols = pg.evaluate("getComputedStyle(document.getElementById('grid')).getPropertyValue('--cols')")
+    check(f"colonne a 1280px: {cols}", cols.strip() == "5")
+    # più post-it aperti
+    card(pg, "git rebase").click(); card(pg, "MERGE").click()
+    check("due post-it aperti insieme", pg.locator("#grid > .card.open").count() == 2)
+    mb = card(pg, "MERGE").bounding_box()
+    check(f"aperto senza misura = quadrato di due colonne ({span(card(pg,'MERGE'))}, {mb['width']:.0f}x{mb['height']:.0f})", span(card(pg, "MERGE")) == "span 2" and abs(mb["width"] - mb["height"]) < 2)
+    # ridimensiona git rebase dall'angolo: a metà circa
+    c = card(pg, "git rebase"); c.locator(".rz-xy").scroll_into_view_if_needed(); bb = c.bounding_box()
+    h = c.locator(".rz-xy").bounding_box()
+    pg.mouse.move(h["x"] + 9, h["y"] + 9); pg.mouse.down()
+    pg.mouse.move(h["x"] + 250, h["y"] + 9, steps=12); pg.mouse.up()
+    sp = span(card(pg, "git rebase"))
+    check(f"ridimensionato a scatti: {sp}", sp == "span 3")
+    L = lay(pg); z = list(L["size"].values())[0]; w = z["w"]
+    check(f"misura salvata come frazione ({w})", abs(w - 0.6) < 0.01)
+    # incastro: post-it chiusi accanto a quello aperto
+    gr = card(pg, "git rebase").bounding_box()
+    beside = pg.evaluate("""(g) => [...document.querySelectorAll('#grid > .card:not(.open)')].some(e => { const r = e.getBoundingClientRect(); return r.left > g.x + g.width && r.top < g.y + g.height - 20; })""", gr)
+    check("gli altri post-it si incastrano nello spazio accanto", beside)
+    pg.screenshot(path=R + "/tests/shots/c0_piano_di_lavoro.png")
+    # altezza fissa dal bordo in basso, poi doppio clic per tornare
+    check(f"allargato in orizzontale: resta alto come il quadrato ({card(pg, 'git rebase').bounding_box()['height']:.0f})", "h" not in z and abs(card(pg, "git rebase").bounding_box()["height"] - bb["height"]) < 2)
+    c = card(pg, "MERGE"); c.locator(".rz-y").scroll_into_view_if_needed(); y = c.locator(".rz-y").bounding_box()
+    pg.mouse.move(y["x"] + 30, y["y"] + 4); pg.mouse.down(); pg.mouse.move(y["x"] + 30, y["y"] - 120, steps=8); pg.mouse.up()
+    hz = [v for v in lay(pg)["size"].values() if "h" in v]
+    check(f"altezza cambiata dal bordo e salvata ({hz})", len(hz) == 1 and abs(hz[0]["h"] - (mb["height"] - 120)) < 6)
+    card(pg, "MERGE").locator(".rz-y").scroll_into_view_if_needed(); card(pg, "MERGE").locator(".rz-y").dblclick(position={"x": 20, "y": 4})
+    check(f"doppio clic: torna al quadrato ({card(pg, 'MERGE').bounding_box()['height']:.0f})", abs(card(pg, "MERGE").bounding_box()["height"] - mb["height"]) < 2)
+    # trascina un post-it chiuso all'inizio (prima chiudo gli aperti dal menu)
+    pg.click("#menuBtn"); pg.locator('#menu [data-m="closeall"]').click()
+    check("Chiudi tutti", pg.locator("#grid > .card.open").count() == 0)
+    pg.evaluate("window.scrollTo(0,0)")
+    before = ids(pg)
+    src = card(pg, "Postman").bounding_box(); dst = pg.locator("#grid > .card").first.bounding_box()
+    pg.mouse.move(src["x"] + 40, src["y"] + 30); pg.mouse.down()
+    pg.mouse.move(src["x"] + 60, src["y"] + 30, steps=3)
+    pg.mouse.move(dst["x"] + 10, dst["y"] + 20, steps=20); pg.mouse.up()
+    after = ids(pg)
+    check(f"trascinato all'inizio: {after[:3]} (prima {before[:3]})", after[0] == "Postman")
+    check("il trascinamento non apre il post-it", "open" not in card(pg, "Postman").get_attribute("class"))
+    pg.reload()
+    check("ordine salvato dopo ricarica", ids(pg)[0] == "Postman")
+    # nuovo post-it in ordine manuale: in fondo
+    pg.click("#addBtn"); pg.fill("#fk", "AAA nuovo"); pg.click("#fSave")
+    check(f"nuovo post-it in ordine manuale va in fondo ({ids(pg)[-1]})", ids(pg)[-1] == "AAA nuovo")
+    # Esc chiude l'ultimo aperto
+    card(pg, "Docker").click()
+    n0 = pg.locator("#grid > .card.open").count(); pg.keyboard.press("Escape")
+    check(f"Esc chiude l'ultimo aperto ({n0} -> {pg.locator('#grid > .card.open').count()})", pg.locator("#grid > .card.open").count() == n0 - 1)
+    # la vista attuale si salva da sola; il + ne apre una pulita subito sotto
+    pg.click("#newViewBtn")
+    check(f"+ apre una vista vuota ('{pg.locator('#grpName').inner_text()}', post-it {len(ids(pg))})", pg.locator("#grpName").inner_text() == "Nuova vista" and len(ids(pg)) == 0)
+    pg.keyboard.press("Escape")
+    go(pg, "Casa")
+    pg.locator("#vlist [data-vsw]").first.click()
+    check(f"la prima vista è rimasta com'era: gruppo '{pg.locator('#grpName').inner_text()}', primo '{ids(pg)[0]}', aperti {pg.locator('#grid > .card.open').count()}",
+          pg.locator("#grpName").inner_text() == "Basi tech" and ids(pg)[0] == "Postman" and pg.locator("#grid > .card.open").count() >= 1)
+    pg.click("#menuBtn"); pg.locator('#menu [data-m="az"]').click()
+    check("Ordine alfabetico ripristina A-Z", ids(pg)[0] in ("AAA nuovo", "API"))
+    with pg.expect_download() as dl:
+        pg.click("#saveBtn")
+    data = json.load(open(dl.value.path()))
+    check(f"backup v7 con le viste ({len(data['viste'])})", data["versione"] == 7 and len(data["viste"]) >= 2 and "disposizioni" not in data)
+    ctx.close()
+    # telefono: niente maniglie, aperto a tutta larghezza
+    ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
+    pg.goto("file://" + R + "/app/postilla.html"); go(pg, "Basi tech"); card(pg, "MERGE").click(); pg.wait_for_timeout(300)
+    check("telefono: niente maniglie", pg.locator(".rz").count() == 0)
+    check(f"telefono: aperto a tutta larghezza ({span(card(pg,'MERGE'))})", span(card(pg, "MERGE")) == "span 2")
+    pg.screenshot(path=R + "/tests/shots/c1_telefono.png")
+    check(f"telefono: niente scroll orizzontale", pg.evaluate("document.documentElement.scrollWidth") <= 375)
+    b.close()
+print("\n".join(results)); print("ERRORI:", errors or "nessuno")
