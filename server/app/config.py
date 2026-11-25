@@ -1,0 +1,31 @@
+"""Variabili d'ambiente. Nessun valore segreto scritto qui dentro."""
+import os
+
+def _int(nome, prede):
+    try: return int(os.environ.get(nome, "") or prede)
+    except ValueError: return prede
+
+def _float(nome, prede):
+    try: return float(os.environ.get(nome, "") or prede)
+    except ValueError: return prede
+
+CHIAVE = os.environ.get("ANTHROPIC_API_KEY", "")
+MODEL_FAST = os.environ.get("MODEL_FAST", "claude-haiku-5-5")      # estrazione per file, onboarding
+MODEL_MAIN = os.environ.get("MODEL_MAIN", "claude-sonnet-5-5")     # raggruppamento e stesura (fase 3)
+
+# CORS: solo il dominio di GitHub Pages e localhost. Vuoto = solo localhost.
+ORIGINI = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()] or [
+    "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:5173",
+]
+
+QUOTA_INGEST = _int("QUOTA_INGEST", 3)
+QUOTA_ONBOARDING = _int("QUOTA_ONBOARDING", 2)
+DAILY_BUDGET_EUR = _float("DAILY_BUDGET_EUR", 10.0)
+USD_EUR = _float("USD_EUR", 0.92)        # i prezzi dell'API sono in dollari, il tetto in euro
+
+GIRI_VALIDA = _int("GIRI_VALIDA", 2)     # quante volte si rimanda indietro una bozza con errori
+MAX_DESCRIZIONE = _int("MAX_DESCRIZIONE", 2000)
+MAX_TOKENS = _int("MAX_TOKENS", 16000)
+EFFORT = os.environ.get("EFFORT", "medium")
+
+INTESTAZIONE_CLIENTE = "X-Stick-Note-Cliente"   # l'id anonimo che genera l'app

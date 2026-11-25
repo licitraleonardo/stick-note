@@ -23,6 +23,23 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+def pytest_server():
+    """I test del backend (server/tests). Saltati se le sue dipendenze non ci sono."""
+    import importlib.util
+    manca = [m for m in ("pytest", "fastapi", "langgraph", "anthropic") if importlib.util.find_spec(m) is None]
+    if manca:
+        print("server: saltato, manca " + ", ".join(manca) + " (pip install -r server/requirements-dev.txt)")
+        return 0
+    out = subprocess.run([sys.executable, "-m", "pytest", os.path.join(R, "server", "tests"), "-q"],
+                         capture_output=True, text=True, encoding="utf-8", timeout=600, env=ENV, cwd=R)
+    righe = [l for l in (out.stdout or "").strip().splitlines() if l.strip()]
+    print("server:", righe[-1] if righe else "nessun esito")
+    if out.returncode:
+        for l in righe[-25:]:
+            print("   ", l)
+    return 1 if out.returncode else 0
+
+
 def main():
     if "--no-build" not in sys.argv:
         print("Ricostruisco dist/ ...")
@@ -46,6 +63,7 @@ def main():
             print("   ", (out.stderr.strip().splitlines() or [""])[-1])
         bad += len(fails) + len(errs) + (1 if crashed else 0)
     srv.shutdown()
+    bad += pytest_server()
     sys.exit(1 if bad else 0)
 
 

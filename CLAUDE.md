@@ -16,6 +16,7 @@ dist/                    file finali generati da demo/make_demo.py: NON modifica
   Stick Note esempio.json  l'esempio come salvataggio da caricare
 schema/                  stick-note-v7.schema.json (salvataggio), bozza.schema.json (output dell'agente)
 tools/valida.py          valida salvataggi e bozze (schema + regole)
+server/                  il backend: FastAPI + LangGraph, onboarding e quota. Ha il suo README
 tests/                   test Playwright + run_all.py; fixtures/ con le bozze di prova e una versione vecchia
 docs/                    SPEC-agenti, CONTRATTO-DATI, DECISIONI-UX, PIANO
 prompts/                 bozze dei prompt per l'agente
@@ -25,10 +26,11 @@ prompts/                 bozze dei prompt per l'agente
 
 ```
 pip install -r requirements-dev.txt && playwright install chromium
-python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 170 controlli)
+python tests/run_all.py              # ricostruisce dist/ e lancia tutti i test (circa 190 controlli, backend compreso)
 python tests/run_all.py --no-build   # solo i test
 python demo/make_demo.py             # solo la ricostruzione di dist/
 python tools/valida.py FILE.json     # valida un salvataggio o una bozza
+python -m pytest server/tests -q     # solo i test del backend
 ```
 Con un Chrome già installato: `CHROME=/percorso/chrome python tests/run_all.py`.
 Su Windows, in PowerShell: `$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"`.

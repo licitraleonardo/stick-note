@@ -1,0 +1,104 @@
+# server — il backend di Stick Note
+
+FastAPI + LangGraph. Tiene la chiave dell'API di Claude, che non deve mai finire
+nell'HTML pubblicato, e offre la prova gratuita con una quota e un tetto di spesa.
+Le decisioni che lo riguardano stanno in `docs/SPEC-agenti.md` §8.
+
+Oggi fa l'onboarding (Fase 2). Il "carica e riassumi" è la Fase 3.
+
+## Provarlo in locale
+
+```
+pip install -r server/requirements-dev.txt
+cp server/.env.example server/.env        # e riempi ANTHROPIC_API_KEY
+uvicorn server.app.main:app --reload --port 8080
+```
+
+Dalla radice del repo, non da `server/`: il codice legge `schema/`, `tools/` e
+`prompts/`, che stanno un livello sopra.
+
+Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
+`/api/onboarding` dà 503. Comodo per lavorare sull'app senza spendere.
+
+## Endpoint
+
+| | |
+|---|---|
+| `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → `{bozza, rimaste}` |
+| `GET /api/quota?tipo=onboarding\|ingest` | `{tipo, rimaste, totale}` |
+| `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |
+
+L'app manda il suo id anonimo (`postit-cliente`) nell'intestazione
+`X-Stick-Note-Cliente`; la quota è su quell'id più l'IP.
+
+Errori: `429` con `{rimaste: 0}` se le prove sono finite o se il tetto di spesa
+del giorno è pieno, `413` se la descrizione è troppo lunga, `503` se manca la
+chiave, `502` se il modello non ha prodotto una bozza valida. **Quando qualcosa
+va storto la prova non si consuma**: chi sta provando non ci può fare niente, e
+contro gli abusi c'è il tetto di spesa.
+
+## Il grafo
+
+```
+profilo ─▶ genera ─▶ valida ─┐
+             ▲               │ errori (al massimo GIRI_VALIDA giri)
+             └───────────────┘
+```
+
+- **profilo** tiene solo gli ambiti che esistono, taglia la descrizione e monta i
+  due messaggi dal prompt in `prompts/onboarding.md`.
+- **genera** chiama `MODEL_FAST` con l'output strutturato di
+  `schema/bozza.schema.json`. Al secondo giro gli rimanda la bozza di prima con
+  l'elenco preciso degli errori.
+- **valida** usa `tools/valida.py`, le stesse regole dei test e dell'app. Dopo
+  l'ultimo giro, invece di fallire, **pota** la bozza e tiene solo le parti
+  valide: meglio una bacheca più piccola che un errore in faccia.
+
+Un rifiuto del modello, o una risposta troncata, fermano il grafo subito: non
+cambiano riprovando e riprovare costerebbe un'altra volta.
+
+Chi parla con l'API è una funzione sola (`grafo.chiamata_vera`): i test le
+passano al posto suo una risposta registrata, quindi **la suite non chiama mai
+l'API vera e non costa niente**.
+
+## Test
+
+```
+python -m pytest server/tests -q
+```
+
+Li lancia anche `python tests/run_all.py` insieme al resto, se le dipendenze
+sono installate.
+
+## Variabili d'ambiente
+
+Tutte in `server/.env.example`. Le due che cambiano i soldi: `QUOTA_ONBOARDING`
+(prove gratis a testa) e `DAILY_BUDGET_EUR` (tetto al giorno, per tutti).
+Il costo è una stima fatta sui token spesi e sui prezzi in `app/costi.py`:
+serve a non spendere troppo, non a tenere la contabilità. Se cambiano i
+prezzi, si aggiorna quella tabella.
+
+## Metterlo online (Cloud Run)
+
+L'immagine si costruisce dalla **radice del repo**, perché le servono anche
+`schema/`, `tools/` e `prompts/`:
+
+```
+gcloud run deploy stick-note \
+  --source . --region europe-west1 \
+  --set-env-vars MODEL_FAST=claude-haiku-5-5,ALLOWED_ORIGINS=https://TUONOME.github.io,DAILY_BUDGET_EUR=10 \
+  --set-secrets ANTHROPIC_API_KEY=anthropic-key:latest \
+  --min-instances 0 --max-instances 1 --allow-unauthenticated
+```
+
+Due cose da sapere:
+
+- **`--max-instances 1` non è un dettaglio.** La quota sta in memoria: con più
+  istanze ognuna avrebbe la sua, e le prove gratis si moltiplicherebbero. Se un
+  giorno servisse scalare, va messo un archivio condiviso — il resto del codice
+  parla solo con la classe `Quota`, quindi si cambia lì.
+- **Il tetto di spesa di Google non ferma la spesa**, avvisa e basta. Quello che
+  la ferma davvero è `DAILY_BUDGET_EUR` qui dentro. Mettere comunque un avviso
+  di budget sul progetto, come seconda rete.
+
+La chiave va in Secret Manager, mai in `--set-env-vars` e mai nel repo.
