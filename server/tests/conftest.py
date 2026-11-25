@@ -32,3 +32,43 @@ def registrate():
         chiama.chiamate = chiamate
         return chiama
     return fabbrica
+
+
+@pytest.fixture
+def chiedi_finto(bozza_buona):
+    """Un `chiedi` registrato che risponde in base allo schema che gli chiedono.
+
+    Tiene il conto delle chiamate, così i test guardano quale modello è stato
+    usato per quale file.
+    """
+    import re
+
+    from app import schemi
+
+    def fabbrica(appunti=None, piano=None, bozze=None, costo=0.002, guai=None):
+        chiamate = []
+        giri_componi = [0]
+        def chiedi(modello, system, messaggi, schema, max_tokens=None):
+            # estrai gira in parallelo: l'ordine di questa lista non è garantito,
+            # quindi il file si riconosce dal numero che sta nel prompt
+            dentro = re.search(r"file n\. (\d+)", system)
+            indice = int(dentro.group(1)) if dentro else -1
+            chiamate.append({"modello": modello, "system": system, "messaggi": messaggi,
+                             "schema": schema, "indice": indice})
+            if schema is schemi.APPUNTI:
+                if guai and indice in guai: raise guai[indice]
+                return {"appunti": appunti if appunti is not None else [{
+                    "titolo": "Prova", "descrizione": "una riga", "punti": ["primo", "secondo"],
+                    "codice": "", "argomento": "prove", "immagine_utile": False}]}, costo
+            if schema is schemi.RAGGRUPPA:
+                return piano if piano is not None else {"gruppi": [{
+                    "nome": "Prove", "categorie": [{"nome": "Uno", "colore": "#CFF0D8"}],
+                    "appunti": [{"indici": [0], "categoria": "Uno"}]}]}, costo
+            scelte = bozze if bozze is not None else [bozza_buona]
+            r = scelte[min(giri_componi[0], len(scelte) - 1)]
+            giri_componi[0] += 1
+            if isinstance(r, Exception): raise r
+            return r, costo
+        chiedi.chiamate = chiamate
+        return chiedi
+    return fabbrica

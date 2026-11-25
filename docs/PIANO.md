@@ -24,11 +24,12 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 - [ ] Deploy del backend su Cloud Run, e `data-api` messo nella build pubblicata.
 
 ## Fase 3 — Carica e riassumi
-- [ ] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.
+- [x] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.
 - [ ] Pannello di caricamento: trascina / scegli / incolla, elenco file, casella di consenso, "Metti in", prove rimaste, fasi in diretta, Annulla.
-- [ ] Immagini: allegare alle sezioni `immagine` i file giusti (indici), compressione come per gli upload attuali.
-- [ ] Contesto: inviare nomi dei gruppi, categorie e titoli esistenti per evitare doppioni.
-- [ ] Test: Playwright con SSE finto (successo, quota finita, errore a metà, Annulla); pytest sui nodi.
+- [ ] Immagini: il backend mette gli indici giusti e `bozzaToBackup` li trasforma già in immagini compresse (Fase 1); manca che il pannello gli passi i file veri.
+- [ ] Contesto: il backend lo riceve e lo passa a `raggruppa`; manca che il pannello lo mandi.
+- [x] pytest sui nodi e sull'endpoint (`server/tests/test_ingest.py`).
+- [ ] Playwright con SSE finto (successo, quota finita, errore a metà, Annulla): viene col pannello.
 
 ## Fase 4 — Rifiniture per LinkedIn
 - [ ] Stati d'errore brevi e chiari; nessun testo d'aiuto grigio.

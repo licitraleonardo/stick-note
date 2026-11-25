@@ -3,14 +3,15 @@
 Non conserva niente di quello che arriva: elabora in memoria e risponde.
 Nei log finiscono solo numeri (token, durata, costo), mai i testi.
 """
-import logging, time
+import asyncio, json, logging, queue, threading, time
 from typing import List
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import config, grafo as G
+from . import claude, config, grafo as G, ingest as I
 from .quota import Quota
 
 log = logging.getLogger("stick-note")
@@ -31,12 +32,13 @@ def chi(request: Request, cliente: str) -> str:
     ip = (avanti.split(",")[0].strip() if avanti else "") or (request.client.host if request.client else "?")
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
-def crea_app(chiama=None) -> FastAPI:
+def crea_app(chiama=None, chiedi=None) -> FastAPI:
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
                        allow_methods=["GET", "POST"], allow_headers=["*"])
     app.state.quota = Quota()
     app.state.grafo = G.crea_grafo(chiama)
+    app.state.chiedi = chiedi or claude.chiedi
 
     @app.get("/api/salute")
     def salute():
@@ -92,6 +94,99 @@ def crea_app(chiama=None) -> FastAPI:
                  out.get("costo", 0.0), out.get("giri", 0), len(b["gruppi"]),
                  sum(len(g["postit"]) for g in b["gruppi"]), ", potata" if out.get("potata") else "")
         return {"bozza": b, "rimaste": q.rimaste(id_cliente, "onboarding")}
+
+    @app.post("/api/ingest")
+    async def ingest(request: Request,
+                     file: List[UploadFile] = File(default=[]),
+                     testo: str = Form(""),
+                     contesto: str = Form(""),
+                     vista: str = Form(""),
+                     cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
+        if not config.CHIAVE:
+            raise HTTPException(503, "il server non ha una chiave API")
+        if len(file) > config.MAX_FILE:
+            raise HTTPException(413, "al massimo %d file" % config.MAX_FILE)
+        if len(testo) > config.MAX_TESTO:
+            raise HTTPException(413, "testo oltre %d caratteri" % config.MAX_TESTO)
+
+        arrivati, totale = [], 0
+        for f in file:
+            dati = await f.read()
+            totale += len(dati)
+            if totale > config.MAX_BYTE:
+                raise HTTPException(413, "oltre %d MB in tutto" % (config.MAX_BYTE // 1024 // 1024))
+            arrivati.append({"nome": f.filename or "", "media": f.content_type or "", "dati": dati})
+        for a in arrivati:
+            if I.tipo_di(a["media"], a["nome"]) == "pdf":
+                n = I.pagine_pdf(a["dati"])
+                if n > config.MAX_PAGINE:
+                    raise HTTPException(413, "«%s»: %d pagine, il massimo è %d" % (a["nome"], n, config.MAX_PAGINE))
+        if not arrivati and not testo.strip():
+            raise HTTPException(400, "niente da leggere")
+        try:
+            fuori = json.loads(contesto) if contesto.strip() else []
+            if not isinstance(fuori, list): fuori = []
+        except ValueError:
+            fuori = []
+
+        q, id_cliente = app.state.quota, chi(request, cliente)
+        if q.spesa_finita():
+            raise HTTPException(429, detail={"rimaste": 0, "motivo": "tetto giornaliero"})
+        if not q.prendi(id_cliente, "ingest"):
+            raise HTTPException(429, detail={"rimaste": 0, "motivo": "prove finite"})
+
+        fermo, speso, coda = {"si": False}, {"euro": 0.0}, queue.Queue()
+
+        def chiedi_contando(modello, system, messaggi, schema, max_tokens=None):
+            try:
+                d, c = app.state.chiedi(modello, system, messaggi, schema, max_tokens)
+            except claude.ErroreModello as e:
+                speso["euro"] += e.costo
+                raise
+            speso["euro"] += c
+            return d, c
+
+        def lavora():
+            partito = time.monotonic()
+            try:
+                grafo = I.crea_grafo(chiedi_contando,
+                                     lambda nome, dati=None: coda.put(("fase", dict(dati or {}, nome=nome))),
+                                     lambda: fermo["si"])
+                out = grafo.invoke({"arrivati": arrivati, "testo": testo, "contesto": fuori, "vista": vista})
+                errore = out.get("errore")
+                if errore is not None or out.get("errori"):
+                    raise claude.ErroreModello(str(errore or out.get("errori")), 0.0,
+                                               getattr(errore, "codice", None) or "bozza")
+                b = out["bozza"]
+                log.info("ingest: %.1fs, %.4f euro, %d file, %d appunti, %d post-it%s",
+                         time.monotonic() - partito, speso["euro"], len(arrivati), len(out.get("appunti") or []),
+                         sum(len(g["postit"]) for g in b["gruppi"]), ", potata" if out.get("potata") else "")
+                coda.put(("bozza", {"bozza": b}))
+            except I.Annullato:
+                log.info("ingest annullato dopo %.1fs, %.4f euro", time.monotonic() - partito, speso["euro"])
+            except Exception as e:
+                q.rendi(id_cliente, "ingest")              # niente bozza, niente prova consumata
+                log.warning("ingest non riuscito in %.1fs, %.4f euro: %s",
+                            time.monotonic() - partito, speso["euro"], getattr(e, "codice", None) or e)
+                coda.put(("errore", {"codice": getattr(e, "codice", "modello")}))
+            finally:
+                q.segna_spesa(speso["euro"])               # i token spesi si pagano comunque
+                coda.put(None)
+
+        async def manda():
+            threading.Thread(target=lavora, daemon=True).start()
+            try:
+                while True:
+                    voce = await asyncio.to_thread(coda.get)
+                    if voce is None: break
+                    dati = voce[1]
+                    if voce[0] == "bozza": dati = dict(dati, rimaste=q.rimaste(id_cliente, "ingest"))
+                    yield ("event: %s\ndata: %s\n\n" % (voce[0], json.dumps(dati, ensure_ascii=False)))
+            finally:
+                fermo["si"] = True                         # se ne è andato: il grafo si ferma al prossimo nodo
+
+        return StreamingResponse(manda(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     return app
 

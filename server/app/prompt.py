@@ -2,17 +2,27 @@
 import re
 from .bozza import RADICE
 
+def sezioni(nome):
+    """Le sezioni '## ...' di un file di prompt.
+
+    La chiave è il nome fra backtick quando c'è ('## Nodo `estrai` (...)' -> 'estrai'),
+    altrimenti la prima parola del titolo ('## User (modello)' -> 'user').
+    """
+    testo = (RADICE / "prompts" / (nome + ".md")).read_text(encoding="utf-8")
+    fuori = {}
+    for pezzo in re.split(r"^## +", testo, flags=re.M)[1:]:
+        titolo, _, corpo = pezzo.partition("\n")
+        dentro = re.search(r"`([^`]+)`", titolo)
+        chiave = (dentro.group(1) if dentro else titolo.strip().split()[0]).strip().lower()
+        fuori[chiave] = corpo.strip()
+    return fuori
+
 def carica(nome):
-    """Torna (system, modello_utente) leggendo le sezioni '## System' e '## User' del file."""
-    testo = (RADICE / "prompts" / f"{nome}.md").read_text(encoding="utf-8")
-    pezzi = re.split(r"^## +", testo, flags=re.M)
-    sezioni = {}
-    for p in pezzi[1:]:
-        titolo, _, corpo = p.partition("\n")
-        sezioni[titolo.strip().split()[0].lower()] = corpo.strip()
-    if "system" not in sezioni or "user" not in sezioni:
-        raise ValueError(f"prompts/{nome}.md: servono le sezioni '## System' e '## User'")
-    return sezioni["system"], sezioni["user"]
+    """Torna (system, modello_utente) leggendo le sezioni '## System' e '## User'."""
+    s = sezioni(nome)
+    if "system" not in s or "user" not in s:
+        raise ValueError("prompts/" + nome + ".md: servono le sezioni '## System' e '## User'")
+    return s["system"], s["user"]
 
 def riempi(modello, valori):
     for k, v in valori.items():
@@ -28,8 +38,8 @@ def contesto_a_testo(esistenti):
         if not nome: continue
         cat = ", ".join(str(c) for c in (g.get("categorie") or []) if str(c).strip())
         tit = ", ".join(str(t) for t in (g.get("titoli") or []) if str(t).strip())
-        riga = f"- {nome}"
-        if cat: riga += f" (categorie: {cat})"
-        if tit: riga += f" — post-it: {tit}"
+        riga = "- " + nome
+        if cat: riga += " (categorie: " + cat + ")"
+        if tit: riga += " — post-it: " + tit
         righe.append(riga)
     return "\n".join(righe) if righe else "nessuno"

@@ -8,14 +8,10 @@ from typing import Any, Callable, Dict, List, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import bozza, config, costi, prompt
+from . import bozza, claude, config, prompt
+from .claude import ErroreModello                          # per chi importa da qui
 
 AMBITI = ["casa", "lavoro", "studio", "sport", "vita quotidiana", "altro"]
-
-class ErroreModello(Exception):
-    def __init__(self, messaggio, costo=0.0, codice="modello"):
-        super().__init__(messaggio)
-        self.costo, self.codice = costo, codice
 
 class Stato(TypedDict, total=False):
     ambiti: List[str]
@@ -85,27 +81,5 @@ def crea_grafo(chiama: Callable = None):
     g.add_conditional_edges("valida", dopo_valida, {"genera": "genera", "fine": END})
     return g.compile()
 
-_client = None
-
 def chiamata_vera(modello, system, messaggi):
-    """L'unico punto che parla con l'API di Claude. Torna (bozza, costo in euro)."""
-    global _client
-    import anthropic
-    if _client is None:
-        _client = anthropic.Anthropic(api_key=config.CHIAVE)
-    r = _client.messages.create(
-        model=modello, max_tokens=config.MAX_TOKENS, system=system, messages=messaggi,
-        output_config={"format": {"type": "json_schema", "schema": bozza.schema_per_api()},
-                       "effort": config.EFFORT},
-    )
-    costo = costi.euro(modello, r.usage)
-    if r.stop_reason == "refusal":
-        quale = getattr(getattr(r, "stop_details", None), "category", None)
-        raise ErroreModello(f"richiesta rifiutata dal modello ({quale or 'senza categoria'})", costo, "rifiuto")
-    if r.stop_reason == "max_tokens":
-        raise ErroreModello("risposta troncata: alza MAX_TOKENS", costo, "troncata")
-    testo = next((b.text for b in r.content if getattr(b, "type", "") == "text"), "")
-    try:
-        return json.loads(testo), costo
-    except ValueError:
-        raise ErroreModello("il modello non ha risposto con JSON valido", costo, "json")
+    return claude.chiedi(modello, system, messaggi, bozza.schema_per_api())

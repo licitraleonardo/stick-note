@@ -2,4 +2,6 @@ anthropic>=2.14
 fastapi>=0.141
 langgraph>=1.2
 jsonschema>=4.20
+pypdf>=5
+python-multipart>=0.0.9
 uvicorn[standard]>=0.52

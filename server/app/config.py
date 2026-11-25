@@ -11,7 +11,10 @@ def _float(nome, prede):
 
 CHIAVE = os.environ.get("ANTHROPIC_API_KEY", "")
 MODEL_FAST = os.environ.get("MODEL_FAST", "claude-haiku-5-5")      # estrazione per file, onboarding
-MODEL_MAIN = os.environ.get("MODEL_MAIN", "claude-sonnet-5-5")     # raggruppamento e stesura (fase 3)
+MODEL_MAIN = os.environ.get("MODEL_MAIN", "claude-sonnet-5-5")     # raggruppamento e stesura
+# PDF e immagini li legge il modello veloce: costa un quarto e dopo passano comunque
+# da MODEL_MAIN in raggruppa e componi. Se su una scansione fitta delude, qui si mette MODEL_MAIN.
+MODEL_VISION = os.environ.get("MODEL_VISION", "") or MODEL_FAST
 
 # CORS: solo il dominio di GitHub Pages e localhost. Vuoto = solo localhost.
 ORIGINI = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()] or [
@@ -26,6 +29,12 @@ USD_EUR = _float("USD_EUR", 0.92)        # i prezzi dell'API sono in dollari, il
 GIRI_VALIDA = _int("GIRI_VALIDA", 2)     # quante volte si rimanda indietro una bozza con errori
 MAX_DESCRIZIONE = _int("MAX_DESCRIZIONE", 2000)
 MAX_TOKENS = _int("MAX_TOKENS", 16000)
+
+# limiti in ingresso per "carica e riassumi" (docs/SPEC-agenti.md §4)
+MAX_FILE = _int("MAX_FILE", 10)
+MAX_BYTE = _int("MAX_BYTE", 20 * 1024 * 1024)
+MAX_TESTO = _int("MAX_TESTO", 50_000)
+MAX_PAGINE = _int("MAX_PAGINE", 100)
 EFFORT = os.environ.get("EFFORT", "medium")
 
 INTESTAZIONE_CLIENTE = "X-Stick-Note-Cliente"   # l'id anonimo che genera l'app

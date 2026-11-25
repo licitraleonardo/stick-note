@@ -4,7 +4,7 @@ FastAPI + LangGraph. Tiene la chiave dell'API di Claude, che non deve mai finire
 nell'HTML pubblicato, e offre la prova gratuita con una quota e un tetto di spesa.
 Le decisioni che lo riguardano stanno in `docs/SPEC-agenti.md` §8.
 
-Oggi fa l'onboarding (Fase 2). Il "carica e riassumi" è la Fase 3.
+Fa l'onboarding e il "carica e riassumi". Manca il pannello di caricamento nell'app.
 
 ## Provarlo in locale
 
@@ -25,6 +25,7 @@ Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 | | |
 |---|---|
 | `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → `{bozza, rimaste}` |
+| `POST /api/ingest` | multipart (`file` ripetuto, `testo`, `contesto`, `vista`) → SSE |
 | `GET /api/quota?tipo=onboarding\|ingest` | `{tipo, rimaste, totale}` |
 | `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |
 
@@ -37,7 +38,9 @@ chiave, `502` se il modello non ha prodotto una bozza valida. **Quando qualcosa
 va storto la prova non si consuma**: chi sta provando non ci può fare niente, e
 contro gli abusi c'è il tetto di spesa.
 
-## Il grafo
+## I due grafi
+
+### onboarding
 
 ```
 profilo ─▶ genera ─▶ valida ─┐
@@ -57,9 +60,33 @@ profilo ─▶ genera ─▶ valida ─┐
 Un rifiuto del modello, o una risposta troncata, fermano il grafo subito: non
 cambiano riprovando e riprovare costerebbe un'altra volta.
 
-Chi parla con l'API è una funzione sola (`grafo.chiamata_vera`): i test le
-passano al posto suo una risposta registrata, quindi **la suite non chiama mai
-l'API vera e non costa niente**.
+### carica e riassumi
+
+```
+prepara ─▶ estrai (un file alla volta, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
+                                                                       ▲                 │ errori
+                                                                       └─────────────────┘
+```
+
+I file sono numerati 0, 1, 2… nell'ordine in cui arrivano: sono gli stessi
+indici che la bozza usa in `fonti` e `immagine`, e che l'app ritrova nella sua
+lista di file. Il testo incollato, se c'è, prende il numero **dopo** l'ultimo
+file, così non ruba un indice a nessuno.
+
+- **estrai** legge un file alla volta, in parallelo, con `MODEL_VISION` per PDF
+  e immagini (vuoto = `MODEL_FAST`). Un file che il modello rifiuta non ferma
+  gli altri. Se da nessun file esce niente, si chiude lì senza pagare
+  `raggruppa` e `componi`.
+- **raggruppa** e **componi** usano `MODEL_MAIN`.
+
+`/api/ingest` risponde in SSE: eventi `fase` con `{nome, fatto, totale}`, poi un
+evento `bozza` oppure `errore`. Se chi ha caricato se ne va o annulla, il grafo
+si ferma al nodo successivo: la chiamata già partita finisce (e si paga), le
+altre no.
+
+Chi parla con l'API è una funzione sola (`claude.chiedi`): i test le passano al
+posto suo una risposta registrata, quindi **la suite non chiama mai l'API vera e
+non costa niente**.
 
 ## Test
 
@@ -72,8 +99,10 @@ sono installate.
 
 ## Variabili d'ambiente
 
-Tutte in `server/.env.example`. Le due che cambiano i soldi: `QUOTA_ONBOARDING`
-(prove gratis a testa) e `DAILY_BUDGET_EUR` (tetto al giorno, per tutti).
+Tutte in `server/.env.example`. Quelle che cambiano i soldi: `QUOTA_ONBOARDING` e
+`QUOTA_INGEST` (prove gratis a testa), `DAILY_BUDGET_EUR` (tetto al giorno, per
+tutti) e `MODEL_VISION`. Limiti in ingresso: `MAX_FILE`, `MAX_BYTE`,
+`MAX_TESTO`, `MAX_PAGINE`; oltre, l'endpoint risponde 413 con il motivo.
 Il costo è una stima fatta sui token spesi e sui prezzi in `app/costi.py`:
 serve a non spendere troppo, non a tenere la contabilità. Se cambiano i
 prezzi, si aggiorna quella tabella.

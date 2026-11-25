@@ -43,7 +43,8 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 ### Modelli (configurabili da variabili d'ambiente)
 
 - `MODEL_FAST=claude-haiku-5-5` — estrazione per singolo file, onboarding.
-- `MODEL_MAIN=claude-sonnet-5-5` — raggruppamento e stesura finale, immagini e PDF complessi.
+- `MODEL_MAIN=claude-sonnet-5-5` — raggruppamento e stesura finale.
+- `MODEL_VISION` — chi legge PDF e immagini in `estrai`; vuoto significa `MODEL_FAST`. Scelto così perché costa un quarto (circa 24 centesimi a riassunto invece di 62) e quello che esce passa comunque da `MODEL_MAIN` in `raggruppa` e `componi`. Se su una scansione fitta delude, qui si mette `MODEL_MAIN`.
 - Prezzi a novembre 2026: Haiku 5.5 $0,10 / $0,50 per milione di token (oltre i 100.000 token di richiesta: $0,50 / $2,50), Sonnet 5.5 $2 / $10. Controllare qui: https://platform.claude.com/docs/en/models/overview
 
 ### Cosa accetta l'API (verificato sulla documentazione)
