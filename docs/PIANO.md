@@ -39,5 +39,6 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 - [x] README pubblico: cos'è, com'è fatta, come si prova. Nessun nome di cliente, azienda o progetto.
 
 ## Fase 5 — Dopo
-- [ ] Audio: trascrizione con un servizio esterno, poi lo stesso grafo (l'API di Claude non accetta audio).
-- [ ] Modalità "chiave tua" (A) per chi vuole usarla senza limiti.
+- [ ] Audio: trascrizione con Whisper di OpenAI (scelto in `docs/SPEC-agenti.md` §8), poi lo stesso grafo di "carica e riassumi".
+- [x] Modalità "chiave tua" per l'onboarding: la chiave si mette dal menu "⋯", e l'app chiama l'API da sola con l'intestazione `anthropic-dangerous-direct-browser-access`. Prompt e schema li incorpora `demo/make_demo.py`, così restano scritti in un posto solo.
+- [ ] "Chiave tua" anche per il "carica e riassumi": vuole il grafo a tre stadi riscritto in JavaScript (§8, decisione 7).

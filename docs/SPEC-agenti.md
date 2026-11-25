@@ -30,7 +30,7 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 | Chi può provarla da LinkedIn | Solo chi ha una chiave | Tutti, con la quota di prova |
 | "In prova per le prime volte" | Non serve | Sì, quota per utente anonimo + tetto di spesa giornaliero |
 | Costi | Pagati dall'utente | Pagati da te: servono quota e tetto |
-| Da verificare | Se l'API ammette chiamate dirette dal browser (CORS) e come; la chiave resta in localStorage | Hosting, CORS solo per il dominio di GitHub Pages |
+| Verificato | Sì: serve l'intestazione `anthropic-dangerous-direct-browser-access: true`. Le organizzazioni con zero data retention ricevono 401 lo stesso. La chiave resta in localStorage | Hosting, CORS solo per il dominio di GitHub Pages |
 
 **Scelta: B**, con LangGraph in Python (§8). È lo stack che già conosci, e il grafo si racconta bene su LinkedIn. A resta per la Fase 5.
 
@@ -131,3 +131,5 @@ Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-
 3. **Prova: `QUOTA_INGEST=3`, `QUOTA_ONBOARDING=2`, `DAILY_BUDGET_EUR=10`.** Conti sui prezzi di novembre 2026 (Haiku 5.5 $0,10 / $0,50 per milione di token, Sonnet 5.5 $2 / $10): un onboarding sta sotto il centesimo, un "carica e riassumi" con qualche file sta fra 5 e 25 centesimi. Nel caso peggiore una persona costa circa 80 centesimi, quindi €10 coprono una giornata normale. Superato il tetto: 429, l'app lo dice e offre l'esempio.
 4. **Primo avvio: la schermata di onboarding**, con "Guarda un esempio" come pulsante secondario (§5). La schermata di per sé non costa niente: si spende solo premendo "Crea la mia bacheca". `docs/DECISIONI-UX.md` aggiornato di conseguenza.
 5. **Pulsante: icona a scintilla, etichetta «Carica e riassumi»** (in `TXT`, applicata con `data-ta`). La scintilla si legge come "ci pensa l'AI" e non si confonde con la freccia di Carica, che sta lì accanto.
+6. **Audio (Fase 5): Whisper di OpenAI**, circa $0,006 al minuto, il più collaudato sulle lingue diverse dall'inglese. Mezz'ora di registrazione costa quanto un "carica e riassumi". Significa un secondo fornitore e una seconda chiave nel backend: da mettere in conto quando ci si arriva.
+7. **"Chiave tua" (Fase 5): solo per l'onboarding.** È una chiamata sola, quindi l'app se la fa da sé senza riscrivere niente. Il "carica e riassumi" resta sul backend: rifare in JavaScript `estrai → raggruppa → componi` vorrebbe dire due strade da tenere allineate, una in Python e una in JS, per una modalità che usano in pochi.

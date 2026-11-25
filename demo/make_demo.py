@@ -1,10 +1,22 @@
-import json, re, copy
+import json, re, copy, sys
 from playwright.sync_api import sync_playwright
 import os
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + "/"
 SRC = open(H + "app/stick-note.html", encoding="utf-8").read()
 PACKRX = r'<script type="text/plain" class="pack"[\s\S]*?</script>\n*'
 IMGS = json.load(open(H + "demo/imgs.json", encoding="utf-8"))
+sys.path.insert(0, H + "tools")
+import prompts as PR
+
+def agente():
+    """Prompt e schema per la modalita' "chiave tua".
+
+    Il browser non puo' leggere prompts/ e schema/, quindi la build glieli porta
+    dietro: restano scritti in un posto solo e non si sfasano.
+    """
+    schema = json.load(open(H + "schema/bozza.schema.json", encoding="utf-8"))
+    return {"onboarding": PR.sezioni(H + "prompts/onboarding.md"),
+            "bozza": {k: v for k, v in schema.items() if k not in ("$schema", "$id", "title")}}
 
 def with_packs(packs):
     blocks = list(re.finditer(PACKRX, SRC)); assert len(blocks) == 3
@@ -54,7 +66,11 @@ EX = {"views": [
 def embed(src, demo, spazio=None):
     blocks = list(re.finditer(PACKRX, src)); assert len(blocks) == 3
     j = json.dumps(demo, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    out = src[:blocks[0].start()] + '<script type="application/json" id="demo">' + j + '</script>\n\n' + src[blocks[-1].end():]
+    a = json.dumps(agente(), ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    out = (src[:blocks[0].start()]
+           + '<script type="application/json" id="demo">' + j + '</script>\n'
+           + '<script type="application/json" id="agente">' + a + '</script>\n\n'
+           + src[blocks[-1].end():])
     if spazio: out = out.replace('<html lang="it" data-theme="light">', '<html lang="it" data-theme="light" data-spazio="' + spazio + '">', 1)
     return out
 

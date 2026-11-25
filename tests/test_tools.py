@@ -18,17 +18,17 @@ check(f"dist/ appena ricostruito risulta aggiornato: {guai or 'nessun problema'}
 
 sorgente = F.leggi("app/stick-note.html")
 costruito = F.leggi("dist/stick-note.html")
-check("i pacchetti di esempio e l'esempio incorporato spariscono nel confronto",
-      F.nudo(sorgente, F.PACK) == F.nudo(costruito, F.DEMO))
+check("pacchetti, esempio incorporato e prompt spariscono nel confronto",
+      F.nudo(sorgente, F.PACK) == F.nudo(costruito, F.DEMO, F.AGENTE))
 check("una modifica ad app/ si vede",
       F.nudo(sorgente.replace("<title>Stick Note</title>", "<title>Altro</title>", 1), F.PACK)
-      != F.nudo(costruito, F.DEMO))
+      != F.nudo(costruito, F.DEMO, F.AGENTE))
 
 # data-spazio compare anche in un commento del codice: solo quello sul tag <html> va tolto
 giur = F.leggi("dist/stick-note-giurisprudenza.html")
 check("data-spazio sul tag <html> viene tolto", 'data-spazio="giurisprudenza:"' not in F.senza_spazio(giur).splitlines()[1])
 check("ma quello nel commento resta", "data-spazio" in F.senza_spazio(giur))
-check("e le due copie di dist/ risultano uguali fra loro", F.nudo(giur, F.DEMO) == F.nudo(costruito, F.DEMO))
+check("e le due copie di dist/ risultano uguali fra loro", F.nudo(giur, F.DEMO, F.AGENTE) == F.nudo(costruito, F.DEMO, F.AGENTE))
 
 # ---- pubblica ----
 tag = '<!DOCTYPE html>\n<html lang="it" data-theme="light">\n<head>'

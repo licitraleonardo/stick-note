@@ -4,8 +4,9 @@ Serve a non pubblicare una versione vecchia: basta dimenticare
 `python demo/make_demo.py` una volta e il sito mostra l'app di ieri.
 
 Non apre nessun browser. Funziona perché make_demo.py prende il file di app/ e
-sostituisce solo i pacchetti di esempio con l'esempio incorporato: tutto il
-resto — CSS, HTML, JavaScript — resta identico byte per byte.
+sostituisce i pacchetti di esempio con l'esempio incorporato e i prompt
+dell'agente: tutto il resto — CSS, HTML, JavaScript — resta identico byte per
+byte.
 
 Uso: python tools/dist_fresco.py     (esce 1 se dist/ è da rifare)
 """
@@ -14,6 +15,7 @@ import os, re, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK = r'<script type="text/plain" class="pack"[\s\S]*?</script>\s*'
 DEMO = r'<script type="application/json" id="demo">[\s\S]*?</script>\s*'
+AGENTE = r'<script type="application/json" id="agente">[\s\S]*?</script>\s*'
 COSTRUITI = ("dist/stick-note.html", "dist/stick-note-giurisprudenza.html")
 
 def leggi(p):
@@ -39,7 +41,7 @@ def controlla():
     sorgente, guai = nudo(leggi("app/stick-note.html"), PACK), []
     for costruito in COSTRUITI:
         try:
-            fatto = nudo(leggi(costruito), DEMO)
+            fatto = nudo(leggi(costruito), DEMO, AGENTE)
         except FileNotFoundError:
             guai.append(costruito + ": non c'è")
             continue

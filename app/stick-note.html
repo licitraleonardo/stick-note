@@ -93,6 +93,10 @@ button{-webkit-tap-highlight-color:transparent}
 .sck input{flex:none;margin:2px 0 0;accent-color:var(--fg)}
 .smetti{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
 .srim{margin-right:auto;align-self:center;font-size:13px;opacity:.75}
+.chbox{display:flex;flex-direction:column;gap:12px}
+.chbox .mtxt{margin:0}
+.chi{min-height:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+.chnota{margin:0;font-size:13px;line-height:1.4}
 .grpbtn{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:19px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
@@ -366,6 +370,17 @@ body.lb-open{overflow:hidden}
     <span class="srim" id="sRim"></span>
     <button type="button" id="sChiudi" data-t="annulla"></button>
     <button type="button" class="strong" id="sVai" data-t="sumVai"></button>
+  </div>
+</div></div>
+
+<div class="modal" id="chiave" hidden role="dialog" aria-modal="true" aria-labelledby="chTxt"><div class="mbox chbox">
+  <p class="mtxt" id="chTxt" data-t="chiaveTitolo"></p>
+  <input class="obt chi" id="chVal" type="password" autocomplete="off" spellcheck="false" data-tp="chiavePh" data-ta="chiaveTitolo">
+  <p class="chnota" data-t="chiaveDove"></p>
+  <div class="mbtns">
+    <button type="button" id="chVia" data-t="chiaveVia"></button>
+    <button type="button" id="chChiudi" data-t="annulla"></button>
+    <button type="button" class="strong" id="chSalva" data-t="chiaveSalva"></button>
   </div>
 </div></div>
 
@@ -755,6 +770,15 @@ var TXT = {
   sumRaggruppa: "Metto insieme",
   sumComponi: "Scrivo i post-it",
   sumValida: "Controllo",
+  chiaveTitolo: "Chiave tua",
+  chiavePh: "sk-ant-…",
+  chiaveDove: "Resta nel tuo browser e va solo a api.anthropic.com",
+  chiaveSalva: "Salva",
+  chiaveVia: "Togli",
+  chiaveOk: "Chiave salvata",
+  chiaveTolta: "Chiave tolta",
+  chiaveNo: "Chiave non valida",
+  creaBacheca: "Crea una bacheca",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1136,7 +1160,7 @@ function seedExamples(){
   if (getS(EKEY) === "2" || getS(EKEY) === "3" || getS(EKEY) === "4") return;
   var fresh = !groups().length && !mineAll().length, first = null, demo = document.getElementById("demo"), o = null;
   if (demo && fresh){ try { o = JSON.parse(demo.textContent); } catch(e){} }
-  if (o && API){ obDemo = o; return; }                 /* ci pensa l'onboarding, con "Guarda un esempio" */
+  if (o && (API || chiaveTua())){ obDemo = o; return; } /* ci pensa l'onboarding, con "Guarda un esempio" */
   if (o && importJSON(o, true, false)){ setS(EKEY, "4"); return; }
   if (fresh) createGroup(TXT.generale);
   EXAMPLES.forEach(function(p){
@@ -1502,11 +1526,14 @@ function renderMenu(){
   if (h) h += '<hr class="m-only">';
   menu.innerHTML = h +
     (API ? '<button type="button" class="it m-only" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
+    ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
+    '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' +
     '<button type="button" class="it m-only" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
     '<button type="button" class="it m-only" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>';
 }
-/* sul computer i tre puntini compaiono solo quando c'è qualcosa da fare */
-function updMenuBtn(){ var L = getLay(); menuBtn.classList.toggle("nomenu", !(L.manual || L.open.filter(function(id){ return byId[id]; }).length > 1)); }
+/* sul computer i tre puntini compaiono solo quando c'è qualcosa da fare: da quando
+   c'è "Chiave tua" nel menu, qualcosa da fare c'è sempre */
+function updMenuBtn(){ menuBtn.classList.remove("nomenu"); }
 $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); impFile.value = ""; impFile.click(); });
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
 function closePops(){
@@ -1529,6 +1556,8 @@ menu.addEventListener("click", function(e){
   if (m === "closeall"){ var L2 = getLay(); L2.open = []; setLay(L2); render(); }
   if (m === "export") exportJSON();
   if (m === "riassumi") apriSum();
+  if (m === "onboarding") apriOnboarding();
+  if (m === "chiave") apriChiave();
 });
 document.addEventListener("click", function(){ closePops(); });
 
@@ -2002,6 +2031,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
   if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
+  if (!chiave.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiChiave(); } return; }
   if (!ob.hidden){ if (e.key === "Escape" && obCorsa){ e.preventDefault(); obFerma(); } return; }
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
@@ -2531,6 +2561,103 @@ impFile.addEventListener("change", function(){
   r.readAsText(f);
 });
 
+/* ============ CHIAVE TUA: l'app chiama l'API da sola, senza quota ============ */
+var CHKEY = "postit-chiave", chiave = $("chiave"), chVal = $("chVal"),
+    chSalva = $("chSalva"), chVia = $("chVia"), chChiudi = $("chChiudi");
+var MODELLO = "claude-haiku-5-5";                          /* lo stesso di MODEL_FAST sul server */
+/* prompt e schema li incorpora demo/make_demo.py: il browser non può leggere prompts/ e schema/ */
+var AG = (function(){
+  var el = document.getElementById("agente");
+  if (!el) return null;
+  try { return JSON.parse(el.textContent); } catch(e){ return null; }
+})();
+function chiaveTua(){ return (getS(CHKEY) || "").trim(); }
+function suaChiave(){ return !!(chiaveTua() && AG); }
+function apriChiave(){
+  closePops();
+  chVal.value = chiaveTua();
+  chVia.hidden = !chiaveTua();
+  chiave.hidden = false; chVal.focus();
+}
+function chiudiChiave(){ chiave.hidden = true; chVal.value = ""; }
+chSalva.addEventListener("click", function(){
+  var v = chVal.value.trim();
+  if (v) setS(CHKEY, v);
+  chiudiChiave();
+  if (v) toast(TXT.chiaveOk);
+});
+chVia.addEventListener("click", function(){ delS(CHKEY); chiudiChiave(); toast(TXT.chiaveTolta); });
+chChiudi.addEventListener("click", chiudiChiave);
+chiave.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === chiave) chiudiChiave(); });
+
+function riempiModello(t, valori){
+  for (var k in valori){ if (valori.hasOwnProperty(k)) t = t.split("{{" + k + "}}").join(valori[k]); }
+  return t;
+}
+/* i gruppi che l'utente ha già, nelle righe che si aspetta il prompt */
+function contestoTesto(){
+  var righe = obContesto().map(function(g){
+    var r = "- " + g.nome;
+    if (g.categorie.length) r += " (categorie: " + g.categorie.join(", ") + ")";
+    if (g.titoli.length) r += " — post-it: " + g.titoli.join(", ");
+    return r;
+  });
+  return righe.length ? righe.join("\n") : "nessuno";
+}
+/* la chiamata diretta: serve l'intestazione dangerous-direct-browser-access,
+   altrimenti il browser si ferma sul CORS */
+function creaConChiaveTua(ambiti, descrizione){
+  var o = AG.onboarding;
+  var opzioni = {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": chiaveTua(),
+      "anthropic-version": "2026-10-21",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: MODELLO, max_tokens: 16000, system: o.system,
+      messages: [{ role: "user", content: riempiModello(o.user, {
+        ambiti: ambiti.length ? ambiti.join(", ") : "non detto",
+        descrizione: descrizione || "non detta",
+        contesto: contestoTesto()
+      }) }],
+      output_config: { format: { type: "json_schema", schema: AG.bozza }, effort: "medium" }
+    })
+  };
+  if (obCorsa) opzioni.signal = obCorsa.signal;
+  return fetch("https://api.anthropic.com/v1/messages", opzioni).then(function(r){
+    return r.json().then(function(d){ return { stato: r.status, dati: d }; },
+                         function(){ return { stato: r.status, dati: null }; });
+  }).then(function(r){
+    if (r.stato === 401 || r.stato === 403) return { guaio: TXT.chiaveNo };
+    var d = r.dati;
+    if (r.stato !== 200 || !d || d.stop_reason === "refusal") return { guaio: TXT.obRiprova };
+    var testo = "";
+    (d.content || []).forEach(function(b){ if (b && b.type === "text" && !testo) testo = b.text; });
+    try { return { bozza: JSON.parse(testo) }; } catch(e){ return { guaio: TXT.obRiprova }; }
+  });
+}
+/* la stessa cosa passando dal backend, che ci mette quota e tetto di spesa */
+function creaDalServer(ambiti, descrizione){
+  var opzioni = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Stick-Note-Cliente": cliente() },
+    body: JSON.stringify({ ambiti: ambiti, descrizione: descrizione, esistenti: obContesto() })
+  };
+  if (obCorsa) opzioni.signal = obCorsa.signal;
+  return fetch(API.replace(/\/+$/, "") + "/api/onboarding", opzioni).then(function(r){
+    return r.json().then(function(d){ return { ok: r.ok, stato: r.status, dati: d }; },
+                         function(){ return { ok: false, stato: r.status, dati: null }; });
+  }).then(function(r){
+    if (r.stato === 429) return { guaio: TXT.obFinite };
+    /* ha risposto, ma male: dire "non risponde" sarebbe falso, e la prova non si è consumata */
+    if (!r.ok || !r.dati || !r.dati.bozza) return { guaio: TXT.obRiprova };
+    return { bozza: r.dati.bozza };
+  });
+}
+
 /* ============ ONBOARDING: la prima bacheca, fatta dall'agente ============ */
 var ob = $("ob"), obAmbiti = $("obAmbiti"), obTesto = $("obTesto"), obStato = $("obStato"),
     obCrea = $("obCrea"), obEsempio = $("obEsempio"), obAnnulla = $("obAnnulla");
@@ -2561,12 +2688,13 @@ function obChips(){
 function obPronto(){
   var qualcosa = false;
   for (var k in obScelti){ if (obScelti.hasOwnProperty(k)) qualcosa = true; }
-  obCrea.disabled = !qualcosa && !obTesto.value.trim();
+  obCrea.disabled = (!qualcosa && !obTesto.value.trim()) || !(API || suaChiave());
 }
 /* si: sta generando. testo: il messaggio di stato, "" per toglierlo */
 function obLavora(si, testo){
   obStato.hidden = !testo; obStato.textContent = testo || "";
-  obCrea.hidden = si; obEsempio.hidden = si; obAnnulla.hidden = !si;
+  obCrea.hidden = si; obAnnulla.hidden = !si;
+  obEsempio.hidden = si || !obDemo;                       /* se l'esempio c'è già, non c'è niente da guardare */
   obTesto.disabled = si;
   [].forEach.call(obAmbiti.children, function(b){ b.disabled = si; });
 }
@@ -2595,26 +2723,17 @@ function obContesto(){
   });
 }
 function obCreaOra(){
-  var ambiti = [];
+  var ambiti = [], descrizione = obTesto.value.trim();
   AMBITI.forEach(function(a){ if (obScelti[a[0]]) ambiti.push(a[0]); });
   obCorsa = typeof AbortController === "function" ? new AbortController() : null;
   obLavora(true, TXT.obAttesa);
-  var opzioni = {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-Stick-Note-Cliente": cliente() },
-    body: JSON.stringify({ ambiti: ambiti, descrizione: obTesto.value.trim(), esistenti: obContesto() })
-  };
-  if (obCorsa) opzioni.signal = obCorsa.signal;
-  fetch(API.replace(/\/+$/, "") + "/api/onboarding", opzioni).then(function(r){
-    return r.json().then(function(d){ return { ok: r.ok, stato: r.status, dati: d }; },
-                         function(){ return { ok: false, stato: r.status, dati: null }; });
-  }).then(function(r){
+  /* con una chiave sua si va diritti all'API: niente quota, niente tetto di spesa */
+  (suaChiave() ? creaConChiaveTua(ambiti, descrizione) : creaDalServer(ambiti, descrizione))
+  .then(function(esito){
     obCorsa = null;
     if (ob.hidden) return;                                /* ha già scelto l'esempio mentre aspettava */
-    if (r.stato === 429){ obLavora(false, TXT.obFinite); return; }
-    /* ha risposto, ma male: dire "non risponde" sarebbe falso, e la prova non si è consumata */
-    if (!r.ok || !r.dati || !r.dati.bozza){ obLavora(false, TXT.obRiprova); return; }
-    return bozzaToBackup(r.dati.bozza, []).then(function(bk){
+    if (esito.guaio){ obLavora(false, esito.guaio); return; }
+    return bozzaToBackup(esito.bozza, []).then(function(bk){
       if (!bk.miei.length){ obLavora(false, TXT.obNiente); return; }
       ob.hidden = true; obDemo = null; setS(EKEY, "4");
       anteprima(bk, TXT.obCrea, { soloSostituisci: true, suAnnulla: function(){ apriOnboarding(); } });

@@ -37,11 +37,13 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - La modifica si apre al posto del post-it, con la stessa misura.
 
 ## Barra in alto
-- Cerca, "⋯" (compare solo con Ordine alfabetico / Chiudi tutti), Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema, "+ Post-it".
+- Cerca, "⋯", Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema, "+ Post-it".
+- I "⋯" prima sul computer comparivano solo con Ordine alfabetico / Chiudi tutti. Da quando il menu contiene "Chiave tua", qualcosa da fare c'è sempre, quindi si vedono sempre: la regola era "compare quando serve", e non è cambiata.
 - La scintilla c'è solo con un backend configurato (`data-api`), come l'onboarding: senza, sarebbe un pulsante che non fa niente. Sul telefono sta nel "⋯", insieme a Carica e Salva.
 - Sul telefono Carica e Salva stanno nel "⋯".
 - Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
 - Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
+- Nel menu "⋯": "Crea una bacheca" (solo con un backend o una chiave propria) e "Chiave tua". La finestra della chiave dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
 
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).

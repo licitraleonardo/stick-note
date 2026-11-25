@@ -1,21 +1,11 @@
 """I prompt stanno in prompts/, non qui: così si cambiano senza toccare il codice."""
-import re
+import os
+
 from .bozza import RADICE
+import prompts as PR                                       # tools/prompts.py
 
 def sezioni(nome):
-    """Le sezioni '## ...' di un file di prompt.
-
-    La chiave è il nome fra backtick quando c'è ('## Nodo `estrai` (...)' -> 'estrai'),
-    altrimenti la prima parola del titolo ('## User (modello)' -> 'user').
-    """
-    testo = (RADICE / "prompts" / (nome + ".md")).read_text(encoding="utf-8")
-    fuori = {}
-    for pezzo in re.split(r"^## +", testo, flags=re.M)[1:]:
-        titolo, _, corpo = pezzo.partition("\n")
-        dentro = re.search(r"`([^`]+)`", titolo)
-        chiave = (dentro.group(1) if dentro else titolo.strip().split()[0]).strip().lower()
-        fuori[chiave] = corpo.strip()
-    return fuori
+    return PR.sezioni(os.path.join(str(RADICE), "prompts", nome + ".md"))
 
 def carica(nome):
     """Torna (system, modello_utente) leggendo le sezioni '## System' e '## User'."""
@@ -24,10 +14,7 @@ def carica(nome):
         raise ValueError("prompts/" + nome + ".md: servono le sezioni '## System' e '## User'")
     return s["system"], s["user"]
 
-def riempi(modello, valori):
-    for k, v in valori.items():
-        modello = modello.replace("{{" + k + "}}", v)
-    return modello
+riempi = PR.riempi
 
 def contesto_a_testo(esistenti):
     """I gruppi che l'utente ha già, come righe leggibili per il modello."""

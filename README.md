@@ -66,6 +66,17 @@ Lancia anche i test del backend, se le sue dipendenze sono installate
 vera**: le risposte del modello sono registrate, quindi la suite non costa
 niente.
 
+## Usarla con la tua chiave
+
+Dal menu "⋯" → **Chiave tua** si incolla una chiave dell'API di Claude: da quel
+momento "Crea una bacheca" chiama l'API direttamente, senza backend e senza
+limiti di prova. La chiave resta in `localStorage` del tuo browser e va solo a
+`api.anthropic.com`.
+
+Due cose da sapere: Anthropic consiglia comunque di passare da un backend, e le
+organizzazioni con zero data retention ricevono 401 anche così. Il "carica e
+riassumi" resta sul backend.
+
 ## Pubblicarla
 
 C'è un workflow (`.github/workflows/pages.yml`) che a ogni push su `main`
