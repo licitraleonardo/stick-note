@@ -226,6 +226,9 @@ main{padding:18px 20px 40px}
 .rz-xy::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;opacity:0;transition:opacity .15s}
 .card:hover .rz-xy::after,.card.resizing .rz-xy::after{opacity:.4}
 .card.dragging{opacity:.6;outline:2px dashed var(--ink);outline-offset:2px;z-index:3}
+@keyframes nato{0%{box-shadow:0 0 0 3px var(--fg)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
+.card.nato{animation:nato 1.8s ease-out}
+@media (prefers-reduced-motion:reduce){.card.nato{animation:none}}
 .card.resizing{outline:2px dashed var(--ink);outline-offset:2px;z-index:3}
 body.is-dragging{user-select:none;-webkit-user-select:none}
 .mv{position:absolute;z-index:4;width:22px;height:22px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--chip);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.18);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .12s}
@@ -728,6 +731,7 @@ var TXT = {
   obEsempio: "Guarda un esempio",
   obAttesa: "Sto preparando la tua bacheca…",
   obGiu: "Il server non risponde",
+  obRiprova: "Non è riuscito, puoi riprovare",
   obFinite: "Le prove gratuite sono finite",
   obNiente: "Non è venuto fuori niente",
   obCasa: "Casa",
@@ -1234,6 +1238,16 @@ function ask(text, btns){
 function closeAsk(){ modal.hidden = true; }
 modal.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === modal) closeAsk(); });
 
+/* i post-it appena arrivati si accendono per un attimo, così si vede cos'è cambiato */
+var nati = null, natiT = 0;
+function segnaNuovi(ids){
+  if (!ids || !ids.length) return;
+  nati = {};
+  ids.forEach(function(id){ nati[id] = 1; });
+  clearTimeout(natiT);
+  natiT = setTimeout(function(){ nati = null; render(); }, 2200);
+}
+
 /* ============ ANTEPRIMA DELL'IMPORT ============ */
 var prev = $("prev"), pTxt = $("pTxt"), pList = $("pList"), pBtns = $("pBtns"), prevAnnulla = null;
 function closePrev(){
@@ -1287,6 +1301,7 @@ function anteprima(bk, label, opz){
       if (!bt.imp){ closePrev(); return; }
       prevAnnulla = null; closePrev();
       var fuori = potaBackup(bk, tieni, opz), nuova = (fuori.viste[0] || {}).id;
+      segnaNuovi(fuori.miei.map(function(m){ return m.id; }));
       importJSON(fuori, !!bt.rep, bt.rep ? fmt(TXT.caricato, label) : undefined);
       /* con Sostituisci tutto ci pensa importJSON; con Aggiungi no, ma la vista appena
          fatta è quella che l'utente si aspetta di vedere */
@@ -1705,7 +1720,7 @@ function renderGrid(){
   shown.forEach(function(i){
     var c = document.createElement("article"), open = L.open.indexOf(i.id) > -1, z = L.size[i.id],
         hh = big && open ? (z && z.h ? z.h : squarePx(cols)) : 0;
-    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "");
+    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "") + (nati && nati[i.id] ? " nato" : "");
     c.tabIndex = 0;
     c.setAttribute("data-id", i.id);
     c.style.gridColumn = "span " + spanOf(z, open, cols);
@@ -2597,7 +2612,8 @@ function obCreaOra(){
     obCorsa = null;
     if (ob.hidden) return;                                /* ha già scelto l'esempio mentre aspettava */
     if (r.stato === 429){ obLavora(false, TXT.obFinite); return; }
-    if (!r.ok || !r.dati || !r.dati.bozza){ obLavora(false, TXT.obGiu); return; }
+    /* ha risposto, ma male: dire "non risponde" sarebbe falso, e la prova non si è consumata */
+    if (!r.ok || !r.dati || !r.dati.bozza){ obLavora(false, TXT.obRiprova); return; }
     return bozzaToBackup(r.dati.bozza, []).then(function(bk){
       if (!bk.miei.length){ obLavora(false, TXT.obNiente); return; }
       ob.hidden = true; obDemo = null; setS(EKEY, "4");
@@ -2723,13 +2739,13 @@ function sumInvia(){
     if (r.status === 429){ sumFinite = true; guaio = TXT.obFinite; return; }
     if (!r.ok || !r.body){
       return r.json().then(function(d){                      /* il server dice lui cosa non andava */
-        guaio = d && typeof d.detail === "string" ? d.detail : TXT.obGiu;
-      }, function(){ guaio = TXT.obGiu; });
+        guaio = d && typeof d.detail === "string" ? d.detail : TXT.obRiprova;
+      }, function(){ guaio = TXT.obRiprova; });
     }
     return leggiSSE(r.body, function(nome, d){
       if (nome === "fase"){ if (!sum.hidden) sStato.textContent = sumFase(d); }
       else if (nome === "bozza") arrivata = d;
-      else if (nome === "errore") guaio = TXT.obNiente;
+      else if (nome === "errore") guaio = d.codice === "vuoto" ? TXT.obNiente : TXT.obRiprova;
     });
   }).then(function(){
     sumCorsa = null;

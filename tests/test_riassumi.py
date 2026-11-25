@@ -46,12 +46,14 @@ class Finto(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"detail": {"rimaste": 0, "motivo": "prove finite"}}).encode())
             return
         self._testa(200, "text/event-stream")
-        quante = len(FASI) if MODO["come"] != "meta" else 3
+        quante = len(FASI) if MODO["come"] not in ("meta", "rotto") else 3
         for nome, extra in FASI[:quante]:
             self._evento("fase", dict(extra, nome=nome))
             time.sleep(0.12)                               # a pezzi, come il server vero
         if MODO["come"] == "meta":
             self._evento("errore", {"codice": "vuoto"})
+        elif MODO["come"] == "rotto":
+            self._evento("errore", {"codice": "rifiuto"})
         elif MODO["come"] == "lento":
             time.sleep(6)                                  # resta appeso: serve per provare Annulla
         else:
@@ -146,6 +148,11 @@ with sync_playwright() as p:
           all(v in viste(pg) for v in viste_prima) and len(viste(pg)) == len(viste_prima) + 2)
     check(f"e porta sulla vista nuova «{attiva(pg)}», con {carte(pg)} post-it",
           attiva(pg) not in viste_prima and carte(pg) > 0 and carte(pg) != prima)
+    accesi = pg.locator("#grid > .card.nato").count()
+    # si accendono solo i 20 appena arrivati, non quelli che la vista mostrava già
+    check(f"si accendono solo i post-it nuovi ({accesi} su {carte(pg)})", accesi == 20 and accesi < carte(pg))
+    pg.wait_for_timeout(2600)
+    check("e dopo un attimo si spengono", pg.locator("#grid > .card.nato").count() == 0)
     ctx.close()
 
     # ---- "Metti in: vista attuale" ----
@@ -182,6 +189,14 @@ with sync_playwright() as p:
     check(f"errore a metà: '{pg.locator('#sStato').inner_text()}'",
           pg.locator("#sStato").inner_text() == "Non è venuto fuori niente"
           and pg.locator("#sVai").is_visible() and not pg.locator("#prev").is_visible())
+    ctx.close()
+
+    # ---- un errore che non è "non c'era niente" ----
+    ctx, pg = apri(modo="rotto")
+    metti_un_file(pg); pg.check("#sOk")
+    pg.click("#sVai"); pg.wait_for_timeout(1800)
+    check(f"errore vero: '{pg.locator('#sStato').inner_text()}'",
+          pg.locator("#sStato").inner_text() == "Non è riuscito, puoi riprovare")
     ctx.close()
 
     # ---- Annulla mentre lavora ----

@@ -1,17 +1,44 @@
 # Stick Note
 
-Bacheca di post-it in un solo file HTML: viste, gruppi, categorie colorate, post-it a sezioni (testo, codice, immagini), disposizione libera, salvataggi in JSON. Niente server per l'app di base.
+Bacheca di post-it in **un solo file HTML**: niente librerie, niente build, niente
+server per l'app di base. Viste, gruppi, categorie colorate, post-it a sezioni
+(testo, codice, immagini), disposizione libera, salvataggi in JSON.
 
-Prossimo passo: **onboarding** e **carica e riassumi** con un agente LLM. Vedi `docs/SPEC-agenti.md`.
+Con un backend acceso si aggiungono due cose fatte da un agente LLM:
+
+- **Onboarding** — al primo avvio dici per cosa la userai e ti prepara la prima
+  bacheca.
+- **Carica e riassumi** — carichi testo, PDF, immagini o trascrizioni e te li
+  trasforma in post-it, raggruppati per argomento.
+
+In mezzo c'è sempre un'anteprima: scegli cosa tenere, e niente entra senza che
+tu l'abbia visto.
 
 ## Provarla
 
-Apri `dist/stick-note.html` nel browser (meglio in una finestra in incognito per vedere il primo avvio con l'esempio).
+Apri `dist/stick-note.html` nel browser (meglio in una finestra in incognito,
+per vedere il primo avvio con l'esempio). Senza backend configurato l'app
+funziona tutta, meno le due funzioni con l'agente.
 
-## Lavorarci con Claude Code
+## Com'è fatta
 
-Avvia Claude Code in questa cartella: legge `CLAUDE.md` da solo. Il piano a fasi
-è in `docs/PIANO.md`; la prossima è la Fase 1.
+| | |
+|---|---|
+| `app/stick-note.html` | l'app: HTML, CSS e JS in un file solo |
+| `dist/` | i file pubblicati, generati da `demo/make_demo.py`: non si toccano a mano |
+| `schema/` | il contratto dei dati: il salvataggio e la bozza che produce l'agente |
+| `tools/valida.py` | le regole, usate dall'app, dai test e dal backend |
+| `server/` | il backend (FastAPI + LangGraph), con il suo [README](server/README.md) |
+| `docs/` | specifiche, decisioni di interfaccia, contratto dati, piano a fasi |
+
+L'agente non scrive mai il formato interno: produce una **bozza** secondo
+`schema/bozza.schema.json`, e un convertitore dentro l'app la trasforma in un
+salvataggio vero. Così la parte che decide gli identificativi, le misure e le
+immagini è deterministica e si prova senza AI.
+
+Il backend serve solo a tenere la chiave dell'API fuori dall'HTML pubblicato e
+a offrire qualche prova gratuita con un tetto di spesa. L'indirizzo si mette in
+`data-api` sull'`<html>`: vuoto significa nessun backend.
 
 ## Test
 
@@ -34,6 +61,17 @@ $env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 python tests/run_all.py
 ```
 
+Lancia anche i test del backend, se le sue dipendenze sono installate
+(`pip install -r server/requirements-dev.txt`). **Nessun test chiama l'API
+vera**: le risposte del modello sono registrate, quindi la suite non costa
+niente.
+
 ## Ricostruire l'esempio
 
-`python demo/make_demo.py` riparte dai pacchetti di testo (`app/stick-note.html`, `app/giur_packs.html`, `demo/tirocinio_pack.html`), aggiunge viste, disposizioni e diagrammi, e rigenera `dist/`.
+`python demo/make_demo.py` riparte dai pacchetti di testo, aggiunge viste,
+disposizioni e diagrammi, e rigenera `dist/`.
+
+## Lavorarci con Claude Code
+
+Avvia Claude Code in questa cartella: legge `CLAUDE.md` da solo. Il piano a
+fasi è in `docs/PIANO.md`.

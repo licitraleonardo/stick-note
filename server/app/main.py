@@ -16,6 +16,13 @@ from .quota import Quota
 
 log = logging.getLogger("stick-note")
 
+def _log_acceso():
+    """Senza questo, sotto uvicorn le righe a livello INFO non si vedono:
+    la radice sta a WARNING e i nostri costi e tempi sparirebbero."""
+    if not logging.getLogger().handlers:
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    log.setLevel(logging.INFO)
+
 class GruppoEsistente(BaseModel):
     nome: str = ""
     categorie: List[str] = Field(default_factory=list)
@@ -33,6 +40,7 @@ def chi(request: Request, cliente: str) -> str:
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
 def crea_app(chiama=None, chiedi=None) -> FastAPI:
+    _log_acceso()
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
                        allow_methods=["GET", "POST"], allow_headers=["*"])

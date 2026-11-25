@@ -32,11 +32,11 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 - [x] Playwright con SSE vero da un server di prova (`tests/test_riassumi.py`): successo, quota finita, errore a metà, Annulla.
 
 ## Fase 4 — Rifiniture per LinkedIn
-- [ ] Stati d'errore brevi e chiari; nessun testo d'aiuto grigio.
-- [ ] I post-it appena importati si accendono brevemente (`docs/SPEC-agenti.md` §5.3): per ora la vista nuova diventa attiva, ma il lampeggio non c'è.
-- [ ] Telefono: onboarding e pannello senza scroll orizzontale.
-- [ ] Log di costi e tempi lato server; tetto di spesa verificato.
-- [ ] Breve README pubblico (senza nomi di clienti o progetti).
+- [x] Stati d'errore brevi e chiari; nessun testo d'aiuto grigio. Un server che risponde male non dice più «Il server non risponde»: dice che non è riuscito e che si può riprovare, visto che la prova non si consuma.
+- [x] I post-it appena importati si accendono brevemente (`docs/SPEC-agenti.md` §5.3), solo quelli nuovi; fermo con `prefers-reduced-motion`.
+- [x] Telefono: onboarding, anteprima e pannello senza scroll orizzontale, con un controllo a 375 px in ognuno dei tre test.
+- [x] Log di costi e tempi lato server (accesi a mano: sotto uvicorn la radice sta a WARNING e sparivano); tetto di spesa provato su onboarding e ingest.
+- [x] README pubblico: cos'è, com'è fatta, come si prova. Nessun nome di cliente, azienda o progetto.
 
 ## Fase 5 — Dopo
 - [ ] Audio: trascrizione con un servizio esterno, poi lo stesso grafo (l'API di Claude non accetta audio).

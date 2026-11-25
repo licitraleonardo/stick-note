@@ -231,3 +231,29 @@ def test_senza_chiave_503(monkeypatch, chiedi_finto):
     monkeypatch.setattr(config, "CHIAVE", "")
     c = TestClient(crea_app(chiedi=chiedi_finto()))
     assert c.post("/api/ingest", files=[TESTO], headers=CLIENTE).status_code == 503
+
+
+def test_tetto_di_spesa_ferma_anche_ingest(con_chiave, chiedi_finto):
+    app = crea_app(chiedi=chiedi_finto())
+    app.state.quota.segna_spesa(config.DAILY_BUDGET_EUR)
+    c = TestClient(app)
+    r = c.post("/api/ingest", files=[TESTO], headers=CLIENTE)
+    assert r.status_code == 429 and r.json()["detail"]["motivo"] == "tetto giornaliero"
+    assert c.get("/api/quota", params={"tipo": "ingest"}, headers=CLIENTE).json()["rimaste"] == 0
+
+
+def test_la_spesa_di_un_ingest_riuscito_si_somma(con_chiave, chiedi_finto):
+    app = crea_app(chiedi=chiedi_finto(costo=0.02))
+    TestClient(app).post("/api/ingest", files=[TESTO, IMG], headers=CLIENTE)
+    # due estrazioni, raggruppa, componi
+    assert round(app.state.quota.spesa_oggi(), 4) == 0.08
+
+
+def test_nel_log_finiscono_tempi_e_costi_e_non_i_contenuti(con_chiave, chiedi_finto, caplog):
+    import logging
+    with caplog.at_level(logging.INFO, logger="stick-note"):
+        TestClient(crea_app(chiedi=chiedi_finto(costo=0.01))).post(
+            "/api/ingest", files=[TESTO], data={"testo": "cose riservate scritte a mano"}, headers=CLIENTE)
+    righe = [r.getMessage() for r in caplog.records if r.name == "stick-note"]
+    assert righe and "euro" in righe[-1] and "post-it" in righe[-1]
+    assert "cose riservate" not in " ".join(righe)          # nei log solo numeri, mai i contenuti

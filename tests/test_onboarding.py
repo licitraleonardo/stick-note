@@ -111,6 +111,13 @@ with sync_playwright() as p:
     check("e l'esempio resta offerto", pg.locator("#obEsempio").is_visible() and pg.locator("#ob").is_visible())
     ctx.close()
 
+    # ---- il server risponde, ma male ----
+    ctx, pg, _ = apri({"detail": "generazione non riuscita"}, stato=502)
+    scegli_e_crea(pg)
+    check(f"502: '{pg.locator('#obStato').inner_text()}'",
+          pg.locator("#obStato").inner_text() == "Non è riuscito, puoi riprovare")
+    ctx.close()
+
     # ---- server irraggiungibile ----
     ctx, pg, _ = apri(rompi=True)
     scegli_e_crea(pg)
