@@ -4,7 +4,7 @@ import io, json
 import pytest
 from fastapi.testclient import TestClient
 
-from app import bozza, config, ingest as I, schemi
+from app import bozza, config, costi, ingest as I, schemi
 from app.claude import ErroreModello
 from app.main import crea_app
 
@@ -257,3 +257,98 @@ def test_nel_log_finiscono_tempi_e_costi_e_non_i_contenuti(con_chiave, chiedi_fi
     righe = [r.getMessage() for r in caplog.records if r.name == "stick-note"]
     assert righe and "euro" in righe[-1] and "post-it" in righe[-1]
     assert "cose riservate" not in " ".join(righe)          # nei log solo numeri, mai i contenuti
+
+
+# ---------------- audio: trascrizione prima del grafo ----------------
+
+AUDIO = ("file", ("riunione.mp3", b"\x00finto", "audio/mpeg"))
+
+
+@pytest.fixture
+def con_openai(monkeypatch):
+    monkeypatch.setattr(config, "OPENAI_KEY", "finta-per-i-test")
+
+
+def trascrittore(testo="quello che si sono detti", secondi=600, guai=()):
+    fatte = []
+    def trascrivi(nome, media, dati):
+        fatte.append(nome)
+        if nome in guai: raise I.AU.ErroreAudio("muta", "vuoto")
+        return testo, secondi
+    trascrivi.fatte = fatte
+    return trascrivi
+
+
+def test_riconosce_le_registrazioni():
+    assert I.tipo_di("audio/mpeg", "a.mp3") == "audio"
+    assert I.tipo_di("", "b.m4a") == "audio"               # anche solo dall'estensione
+    assert I.tipo_di("audio/webm", "c") == "audio"
+    assert I.tipo_di("", "d.vtt") == "trascrizione"        # una trascrizione già pronta resta testo
+
+
+def test_la_trascrizione_tiene_il_numero_del_file(chiedi_finto):
+    t = trascrittore()
+    g = I.crea_grafo(chiedi_finto(), lambda *a, **k: None, None, t)
+    out = g.invoke({"arrivati": [
+        {"nome": "note.txt", "media": "text/plain", "dati": b"ciao"},
+        {"nome": "riunione.mp3", "media": "audio/mpeg", "dati": b"x"}]})
+    pezzi = {p["indice"]: p for p in out["pezzi"]}
+    assert pezzi[1]["tipo"] == "trascrizione"              # non più audio
+    assert pezzi[1]["testo"] == "quello che si sono detti"
+    assert [p["indice"] for p in out["pezzi"]] == [0, 1]   # gli indici non si spostano
+
+
+def test_i_minuti_di_audio_si_pagano(chiedi_finto):
+    g = I.crea_grafo(chiedi_finto(costo=0.0), lambda *a, **k: None, None, trascrittore(secondi=600))
+    out = g.invoke({"arrivati": [{"nome": "a.mp3", "media": "audio/mpeg", "dati": b"x"}]})
+    atteso = 10 * costi.PREZZO_AUDIO_MIN * config.USD_EUR  # dieci minuti
+    assert round(out["costo"], 5) == round(atteso, 5)
+
+
+def test_una_registrazione_muta_non_ferma_gli_altri_file(chiedi_finto):
+    t = trascrittore(guai=("muta.mp3",))
+    g = I.crea_grafo(chiedi_finto(), lambda *a, **k: None, None, t)
+    out = g.invoke({"arrivati": [
+        {"nome": "muta.mp3", "media": "audio/mpeg", "dati": b"x"},
+        {"nome": "note.txt", "media": "text/plain", "dati": b"ciao"}]})
+    assert [p["indice"] for p in out["pezzi"]] == [1]      # la muta sparisce, il testo resta
+    assert not out.get("errori")
+
+
+def test_se_c_era_solo_audio_e_non_si_trascrive_ci_si_ferma(chiedi_finto):
+    chiedi = chiedi_finto()
+    g = I.crea_grafo(chiedi, lambda *a, **k: None, None, trascrittore(guai=("a.mp3",)))
+    out = g.invoke({"arrivati": [{"nome": "a.mp3", "media": "audio/mpeg", "dati": b"x"}]})
+    assert out["errore"] is not None
+    assert chiedi.chiamate == []                           # non si paga un modello per niente
+
+
+def test_senza_audio_la_fase_trascrivi_non_compare(chiedi_finto):
+    eventi = []
+    g = I.crea_grafo(chiedi_finto(), lambda n, d=None: eventi.append(n), None, trascrittore())
+    g.invoke({"arrivati": [{"nome": "a.txt", "media": "text/plain", "dati": b"ciao"}]})
+    assert "trascrivi" not in eventi
+
+
+def test_endpoint_senza_chiave_openai_rifiuta_l_audio(con_chiave, chiedi_finto):
+    c = TestClient(crea_app(chiedi=chiedi_finto(), trascrivi=trascrittore()))
+    r = c.post("/api/ingest", files=[AUDIO], headers=CLIENTE)
+    assert r.status_code == 503 and "trascrivere" in r.json()["detail"]
+
+
+def test_endpoint_manda_la_fase_trascrivi(con_chiave, con_openai, chiedi_finto):
+    c = TestClient(crea_app(chiedi=chiedi_finto(), trascrivi=trascrittore()))
+    r = c.post("/api/ingest", files=[AUDIO, TESTO], headers=CLIENTE)
+    ev = eventi_di(r.text)
+    fasi = [d["nome"] for n, d in ev if n == "fase"]
+    assert fasi[:2] == ["prepara", "trascrivi"]
+    assert [d for n, d in ev if n == "fase" and d["nome"] == "trascrivi"] == [
+        {"nome": "trascrivi", "fatto": 1, "totale": 1}]
+    assert ev[-1][0] == "bozza"
+
+
+def test_i_minuti_entrano_nel_tetto_di_spesa(con_chiave, con_openai, chiedi_finto):
+    app = crea_app(chiedi=chiedi_finto(costo=0.0), trascrivi=trascrittore(secondi=1800))
+    TestClient(app).post("/api/ingest", files=[AUDIO], headers=CLIENTE)
+    atteso = 30 * costi.PREZZO_AUDIO_MIN * config.USD_EUR  # mezz'ora
+    assert round(app.state.quota.spesa_oggi(), 4) == round(atteso, 4)

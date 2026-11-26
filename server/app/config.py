@@ -16,6 +16,12 @@ MODEL_MAIN = os.environ.get("MODEL_MAIN", "claude-sonnet-5-5")     # raggruppame
 # da MODEL_MAIN in raggruppa e componi. Se su una scansione fitta delude, qui si mette MODEL_MAIN.
 MODEL_VISION = os.environ.get("MODEL_VISION", "") or MODEL_FAST
 
+# L'API di Claude non accetta audio (docs/SPEC-agenti.md §3): le registrazioni
+# passano da Whisper di OpenAI. Senza questa chiave i file audio vengono rifiutati.
+OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
+MODEL_AUDIO = os.environ.get("MODEL_AUDIO", "whisper-1")
+TIMEOUT_AUDIO = _float("TIMEOUT_AUDIO", 300.0)
+
 # CORS: solo il dominio di GitHub Pages e localhost. Vuoto = solo localhost.
 ORIGINI = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()] or [
     "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:5173",

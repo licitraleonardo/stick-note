@@ -10,10 +10,13 @@ from typing import Any, Callable, Dict, List, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import bozza, claude, config, prompt, schemi
+from . import audio as AU, bozza, claude, config, costi, prompt, schemi
 from .claude import ErroreModello
 
 TIPI_IMG = ("image/jpeg", "image/png", "image/gif", "image/webp")
+TIPI_AUDIO = ("audio/mpeg", "audio/mp3", "audio/mp4", "audio/wav", "audio/x-wav", "audio/webm",
+              "audio/ogg", "audio/flac", "audio/x-m4a", "video/mp4", "video/webm")
+CODE_AUDIO = (".mp3", ".m4a", ".wav", ".webm", ".ogg", ".flac", ".mp4", ".mpga", ".mpeg")
 
 class Annullato(Exception):
     """L'ha fermata chi stava caricando."""
@@ -41,6 +44,7 @@ def tipo_di(media, nome):
     m, n = (media or "").lower(), (nome or "").lower()
     if m in TIPI_IMG: return "immagine"
     if m == "application/pdf" or n.endswith(".pdf"): return "pdf"
+    if m in TIPI_AUDIO or n.endswith(CODE_AUDIO): return "audio"
     if n.endswith((".vtt", ".srt")): return "trascrizione"
     return "testo"
 
@@ -69,7 +73,7 @@ def nodo_prepara(stato: StatoIngest) -> StatoIngest:
         if tipo in ("testo", "trascrizione"):
             p["testo"] = p["dati"].decode("utf-8", "replace")[:config.MAX_TESTO]
             if not p["testo"].strip(): continue           # un file vuoto non si manda a pagamento
-        p["blocchi"] = _blocchi(p)
+        p["blocchi"] = [] if tipo == "audio" else _blocchi(p)   # l'audio li prende da trascrivi
         pezzi.append(p)
     incollato = (stato.get("testo") or "").strip()[:config.MAX_TESTO]
     if incollato:
@@ -78,6 +82,45 @@ def nodo_prepara(stato: StatoIngest) -> StatoIngest:
                       "testo": incollato, "blocchi": [{"type": "text", "text": incollato}]})
     return {"pezzi": pezzi, "giri": 0, "costo": 0.0,
             "vista": (stato.get("vista") or "").strip()[:30] or vista_di_oggi()}
+
+def nodo_trascrivi(stato: StatoIngest, trascrivi: Callable, avvisa: Callable) -> StatoIngest:
+    """Le registrazioni diventano testo, poi proseguono come un file di testo qualsiasi.
+
+    Tengono il loro numero: `fonti` deve continuare a puntare alla registrazione.
+    """
+    pezzi = stato.get("pezzi") or []
+    da_fare = [p for p in pezzi if p["tipo"] == "audio"]
+    if not da_fare:
+        return {}
+    totale, costo, guaio = len(da_fare), 0.0, None
+    esiti = list(_pool(da_fare, lambda p: _prova(lambda x: trascrivi(x["nome"], x["media"], x["dati"]), p)))
+    fatto, riuscite = 0, {}
+    for p, esito in zip(da_fare, esiti):
+        fatto += 1
+        avvisa("trascrivi", {"fatto": fatto, "totale": totale})
+        if isinstance(esito, Exception):
+            guaio = guaio or esito                         # una registrazione muta non ferma gli altri file
+            continue
+        testo, secondi = esito
+        costo += costi.euro_audio(secondi)
+        riuscite[p["indice"]] = (str(testo)[:config.MAX_TESTO], secondi)
+    tenuti = []
+    for p in pezzi:
+        if p["tipo"] != "audio":
+            tenuti.append(p); continue
+        if p["indice"] not in riuscite: continue
+        p["tipo"] = "trascrizione"
+        p["testo"] = riuscite[p["indice"]][0]
+        p["blocchi"] = [{"type": "text", "text": p["testo"]}]
+        tenuti.append(p)
+    fuori = {"pezzi": tenuti, "costo": stato.get("costo", 0.0) + costo}
+    if not tenuti:
+        fuori["errore"] = guaio or ErroreModello("nessuna registrazione si è lasciata trascrivere", 0.0, "audio")
+    return fuori
+
+def _pool(roba, fn):
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, len(roba))) as pool:
+        return list(pool.map(fn, roba))
 
 def nodo_estrai(stato: StatoIngest, chiedi: Callable, avvisa: Callable) -> StatoIngest:
     pezzi, sez = stato.get("pezzi") or [], prompt.sezioni("ingest")
@@ -91,25 +134,25 @@ def nodo_estrai(stato: StatoIngest, chiedi: Callable, avvisa: Callable) -> Stato
         return chiedi(modello, system, [{"role": "user", "content": p["blocchi"]}], schemi.APPUNTI)
 
     fatti = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=min(4, totale)) as pool:
-        for p, esito in zip(pezzi, list(pool.map(lambda x: _prova(uno, x), pezzi))):
-            fatti += 1
-            avvisa("estrai", {"fatto": fatti, "totale": totale})
-            if isinstance(esito, Exception):
-                guaio = guaio or esito
-                costo += getattr(esito, "costo", 0.0)
-                continue                                   # un file illeggibile non ferma gli altri
-            d, c = esito
-            costo += c
-            for a in (d.get("appunti") or []):
-                if isinstance(a, dict) and str(a.get("titolo") or "").strip():
-                    a["fonte"] = p["indice"]
-                    a["e_immagine"] = p["tipo"] == "immagine"
-                    appunti.append(a)
+    for p, esito in zip(pezzi, _pool(pezzi, lambda x: _prova(uno, x))):
+        fatti += 1
+        avvisa("estrai", {"fatto": fatti, "totale": totale})
+        if isinstance(esito, Exception):
+            guaio = guaio or esito
+            costo += getattr(esito, "costo", 0.0)
+            continue                                       # un file illeggibile non ferma gli altri
+        d, c = esito
+        costo += c
+        for a in (d.get("appunti") or []):
+            if isinstance(a, dict) and str(a.get("titolo") or "").strip():
+                a["fonte"] = p["indice"]
+                a["e_immagine"] = p["tipo"] == "immagine"
+                appunti.append(a)
+    speso = stato.get("costo", 0.0) + costo                # trascrivi può aver già speso
     if not appunti:
-        return {"appunti": [], "costo": costo,
+        return {"appunti": [], "costo": speso,
                 "errore": guaio or ErroreModello("nei file non c'era niente da tenere", 0.0, "vuoto")}
-    return {"appunti": appunti, "costo": costo}
+    return {"appunti": appunti, "costo": speso}
 
 def _prova(fn, x):
     try: return fn(x)
@@ -175,8 +218,10 @@ def dopo(nome, annullato):
         return "avanti"
     return scegli
 
-def crea_grafo(chiedi: Callable = None, avvisa: Callable = None, annullato: Callable = None):
+def crea_grafo(chiedi: Callable = None, avvisa: Callable = None, annullato: Callable = None,
+               trascrivi: Callable = None):
     chiedi = chiedi or claude.chiedi
+    trascrivi = trascrivi or AU.trascrivi
     avvisa = avvisa or (lambda *a, **k: None)
 
     def fase(nome, fn):
@@ -188,12 +233,14 @@ def crea_grafo(chiedi: Callable = None, avvisa: Callable = None, annullato: Call
 
     g = StateGraph(StatoIngest)
     g.add_node("prepara", fase("prepara", nodo_prepara))
+    g.add_node("trascrivi", lambda s: nodo_trascrivi(s, trascrivi, avvisa))
     g.add_node("estrai", lambda s: nodo_estrai(s, chiedi, avvisa))
     g.add_node("raggruppa", fase("raggruppa", lambda s: nodo_raggruppa(s, chiedi)))
     g.add_node("componi", fase("componi", lambda s: nodo_componi(s, chiedi)))
     g.add_node("valida", fase("valida", nodo_valida))
     g.add_edge(START, "prepara")
-    g.add_edge("prepara", "estrai")
+    g.add_edge("prepara", "trascrivi")
+    g.add_conditional_edges("trascrivi", dopo("trascrivi", annullato), {"avanti": "estrai", "fine": END})
     g.add_conditional_edges("estrai", dopo("estrai", annullato), {"avanti": "raggruppa", "fine": END})
     g.add_conditional_edges("raggruppa", dopo("raggruppa", annullato), {"avanti": "componi", "fine": END})
     g.add_edge("componi", "valida")

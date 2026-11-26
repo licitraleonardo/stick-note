@@ -14,6 +14,16 @@ PREZZI = {
 }
 SCONOSCIUTO = {"base": (2.00, 10.00)}      # se il modello non è in tabella, stimo come Sonnet
 
+# la trascrizione si paga al minuto, non a token
+PREZZO_AUDIO_MIN = 0.006
+
+def euro_audio(secondi):
+    try:
+        s = float(secondi or 0)
+    except (TypeError, ValueError):
+        s = 0.0
+    return max(0.0, s) / 60.0 * PREZZO_AUDIO_MIN * config.USD_EUR
+
 def dollari(modello, entrata, uscita):
     p = PREZZI.get(modello, SCONOSCIUTO)
     ing, usc = p["oltre100k"] if entrata > 100_000 and "oltre100k" in p else p["base"]

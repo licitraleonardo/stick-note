@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import claude, config, grafo as G, ingest as I
+from . import audio as AU, claude, config, costi, grafo as G, ingest as I
 from .quota import Quota
 
 log = logging.getLogger("stick-note")
@@ -39,7 +39,7 @@ def chi(request: Request, cliente: str) -> str:
     ip = (avanti.split(",")[0].strip() if avanti else "") or (request.client.host if request.client else "?")
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
-def crea_app(chiama=None, chiedi=None) -> FastAPI:
+def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
     _log_acceso()
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
@@ -47,6 +47,7 @@ def crea_app(chiama=None, chiedi=None) -> FastAPI:
     app.state.quota = Quota()
     app.state.grafo = G.crea_grafo(chiama)
     app.state.chiedi = chiedi or claude.chiedi
+    app.state.trascrivi = trascrivi or AU.trascrivi
 
     @app.get("/api/salute")
     def salute():
@@ -124,6 +125,8 @@ def crea_app(chiama=None, chiedi=None) -> FastAPI:
             if totale > config.MAX_BYTE:
                 raise HTTPException(413, "oltre %d MB in tutto" % (config.MAX_BYTE // 1024 // 1024))
             arrivati.append({"nome": f.filename or "", "media": f.content_type or "", "dati": dati})
+        if not config.OPENAI_KEY and any(I.tipo_di(a["media"], a["nome"]) == "audio" for a in arrivati):
+            raise HTTPException(503, "questo server non sa trascrivere l'audio")
         for a in arrivati:
             if I.tipo_di(a["media"], a["nome"]) == "pdf":
                 n = I.pagine_pdf(a["dati"])
@@ -154,12 +157,18 @@ def crea_app(chiama=None, chiedi=None) -> FastAPI:
             speso["euro"] += c
             return d, c
 
+        def trascrivi_contando(nome, media, dati):
+            """Anche i minuti di trascrizione vanno nel tetto di spesa: li paghiamo noi."""
+            testo, secondi = app.state.trascrivi(nome, media, dati)
+            speso["euro"] += costi.euro_audio(secondi)
+            return testo, secondi
+
         def lavora():
             partito = time.monotonic()
             try:
                 grafo = I.crea_grafo(chiedi_contando,
                                      lambda nome, dati=None: coda.put(("fase", dict(dati or {}, nome=nome))),
-                                     lambda: fermo["si"])
+                                     lambda: fermo["si"], trascrivi_contando)
                 out = grafo.invoke({"arrivati": arrivati, "testo": testo, "contesto": fuori, "vista": vista})
                 errore = out.get("errore")
                 if errore is not None or out.get("errori"):

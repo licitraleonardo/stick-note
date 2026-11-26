@@ -63,9 +63,9 @@ cambiano riprovando e riprovare costerebbe un'altra volta.
 ### carica e riassumi
 
 ```
-prepara ─▶ estrai (un file alla volta, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
-                                                                       ▲                 │ errori
-                                                                       └─────────────────┘
+prepara ─▶ trascrivi ─▶ estrai (un file alla volta, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
+                                                                                   ▲                  │ errori
+                                                                                   └──────────────────┘
 ```
 
 I file sono numerati 0, 1, 2… nell'ordine in cui arrivano: sono gli stessi
@@ -73,6 +73,12 @@ indici che la bozza usa in `fonti` e `immagine`, e che l'app ritrova nella sua
 lista di file. Il testo incollato, se c'è, prende il numero **dopo** l'ultimo
 file, così non ruba un indice a nessuno.
 
+- **trascrivi** manda le registrazioni a Whisper di OpenAI, perché l'API di
+  Claude non accetta audio. La trascrizione **tiene il numero del file da cui
+  viene**, così `fonti` continua a puntare alla registrazione giusta. Senza
+  `OPENAI_API_KEY` i file audio sono rifiutati subito con un 503, invece di
+  essere scartati in silenzio. I minuti si pagano al minuto e finiscono nello
+  stesso tetto di spesa dei token.
 - **estrai** legge un file alla volta, in parallelo, con `MODEL_VISION` per PDF
   e immagini (vuoto = `MODEL_FAST`). Un file che il modello rifiuta non ferma
   gli altri. Se da nessun file esce niente, si chiude lì senza pagare

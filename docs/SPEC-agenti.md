@@ -52,7 +52,7 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 - **Immagini:** JPEG, PNG, GIF, WebP. Oltre 20 immagini in una richiesta vale un limite di dimensione più severo: tenere i lati entro 3000 px (l'app già comprime a WebP sotto i 2000 px). https://platform.claude.com/docs/en/build-with-claude/vision
 - **PDF:** legge testo, tabelle e grafici. Massimo 600 pagine per richiesta (100 sotto 1M di contesto), richiesta fino a 128 MB. https://platform.claude.com/docs/en/build-with-claude/pdf-support
 - **Output strutturato:** `output_config.format` con `type: "json_schema"`; in Python `client.messages.parse()` con un modello Pydantic. Niente `minLength`/`maximum`/`oneOf`/ricorsione: per questo i limiti sono nelle description e li controlla `tools/valida.py`. https://platform.claude.com/docs/en/build-with-claude/structured-outputs
-- **Audio:** non è tra gli input dell'API. Serve prima una trascrizione con un altro servizio: rimandato (vedi Piano, fase 5). Le trascrizioni testuali (.txt, .vtt, .srt) invece vanno bene da subito.
+- **Audio:** non è tra gli input dell'API, quindi passa prima da Whisper di OpenAI (§8, decisione 6) nel nodo `trascrivi`, e poi prosegue come un file di testo. Le trascrizioni già pronte (.txt, .vtt, .srt) entrano direttamente.
 
 ## 4. Backend (`server/`)
 
@@ -68,17 +68,18 @@ GET  /api/quota        → { rimaste, totale }
 - Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest e 2 onboarding per id; tetto di spesa globale di €10 al giorno. Superata: 429 con `{rimaste: 0}`.
 - CORS solo verso il dominio GitHub Pages e `localhost`.
 - Non salvare i file né i testi: elaborazione in memoria, log solo con metadati (tipo, dimensione, durata, token).
-- Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro.
+- Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro. Per l'audio non c'è un limite di durata a parte: lo tiene il limite di peso, e la spesa la ferma `DAILY_BUDGET_EUR`.
 
 ### Grafo "carica e riassumi" (LangGraph)
 
 ```
-prepara ─▶ estrai (per ogni file, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
+prepara ─▶ trascrivi ─▶ estrai (per ogni file, in parallelo) ─▶ raggruppa ─▶ componi ─▶ valida ─┐
                                                                 ▲                    │ errori (max 2 giri)
                                                                 └────────────────────┘
 ```
 
-1. **prepara** — riconosce il tipo di ogni file (immagine, PDF, testo, trascrizione), costruisce i blocchi di contenuto, numera i file (0, 1, …): sono gli indici di `fonti` e `immagine` nella bozza.
+1. **prepara** — riconosce il tipo di ogni file (immagine, PDF, testo, trascrizione, audio), costruisce i blocchi di contenuto, numera i file (0, 1, …): sono gli indici di `fonti` e `immagine` nella bozza.
+1-bis. **trascrivi** — le registrazioni vanno a Whisper e tornano testo, **tenendo il loro numero**, così `fonti` continua a puntare alla registrazione. Una che non si trascrive sparisce e le altre proseguono. Senza chiave OpenAI i file audio sono rifiutati in partenza (503). I minuti entrano nel tetto di spesa come i token.
 2. **estrai** (`MODEL_FAST`, uno per file) — appunti candidati: `{titolo, descrizione, punti, codice?, argomento, fonte, immagine_utile: bool}`.
 3. **raggruppa** (`MODEL_MAIN`) — mette insieme i doppioni, decide gruppi e categorie, riusa i gruppi del `Contesto` quando l'argomento combacia.
 4. **componi** (`MODEL_MAIN`, output strutturato con `bozza.schema.json`) — scrive la bozza finale. La vista proposta si chiama "Importati – GG/MM" se l'utente non sceglie altro.
@@ -113,7 +114,7 @@ Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `
 Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-esempio.json`.
 
 ## 6. Privacy e riservatezza
-- I file vanno all'API di Claude: va detto nella casella da spuntare, non in un testo d'aiuto.
+- I file vanno all'API di Claude e le registrazioni a OpenAI: la casella da spuntare li nomina tutti e due, sempre, anche quando non c'è audio. Dirlo solo quando serve avrebbe tenuto la frase più corta, ma fa scoprire a chi carica un audio una cosa che poteva sapere prima.
 - Il server non conserva contenuti. Niente analytics sui contenuti.
 - Prompt: non inventare persone, aziende o dati personali; niente nomi reali di clienti o progetti negli esempi.
 - Da tenere a mente per l'uso personale: niente documenti di lavoro riservati nella versione pubblica.

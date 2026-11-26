@@ -15,6 +15,8 @@ BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"
 MODO = {"come": "bene", "rimaste": 3, "ricevuto": None}
 FASI = [("prepara", {}), ("estrai", {"fatto": 1, "totale": 2}), ("estrai", {"fatto": 2, "totale": 2}),
         ("raggruppa", {}), ("componi", {}), ("valida", {})]
+# con una registrazione in mezzo il server manda anche la fase della trascrizione
+FASI_AUDIO = [FASI[0], ("trascrivi", {"fatto": 1, "totale": 1})] + FASI[1:]
 
 
 class Finto(BaseHTTPRequestHandler):
@@ -46,8 +48,9 @@ class Finto(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"detail": {"rimaste": 0, "motivo": "prove finite"}}).encode())
             return
         self._testa(200, "text/event-stream")
-        quante = len(FASI) if MODO["come"] not in ("meta", "rotto") else 3
-        for nome, extra in FASI[:quante]:
+        fasi = FASI_AUDIO if MODO["come"] == "audio" else FASI
+        quante = len(fasi) if MODO["come"] not in ("meta", "rotto") else 3
+        for nome, extra in fasi[:quante]:
             self._evento("fase", dict(extra, nome=nome))
             time.sleep(0.12)                               # a pezzi, come il server vero
         if MODO["come"] == "meta":
@@ -96,13 +99,13 @@ with sync_playwright() as p:
         pg.click("#sumBtn"); pg.wait_for_timeout(500)
         return ctx, pg
 
-    def metti_un_file(pg, nome="appunti.txt", corpo="due righe"):
-        pg.evaluate("""([nome, corpo]) => {
+    def metti_un_file(pg, nome="appunti.txt", corpo="due righe", tipo="text/plain"):
+        pg.evaluate("""([nome, corpo, tipo]) => {
           const dt = new DataTransfer();
-          dt.items.add(new File([corpo], nome, { type: 'text/plain' }));
+          dt.items.add(new File([corpo], nome, { type: tipo }));
           const el = document.getElementById('sFile');
           el.files = dt.files; el.dispatchEvent(new Event('change'));
-        }""", [nome, corpo])
+        }""", [nome, corpo, tipo])
         pg.wait_for_timeout(150)
 
     # ---- il pannello ----
@@ -124,6 +127,9 @@ with sync_playwright() as p:
           pg.locator("#sList .sf").count() == 0 and pg.locator("#sVai").is_disabled())
     pg.fill("#sTesto", "appunti incollati a mano")
     check("basta anche solo del testo incollato", not pg.locator("#sVai").is_disabled())
+    consenso = pg.locator(".sck").inner_text().strip()
+    check(f"il consenso nomina tutti e due i servizi: '{consenso}'",
+          "Claude" in consenso and "OpenAI" in consenso and "trascrizione" in consenso)
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
     sw, cw = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
     check(f"telefono: niente scroll orizzontale ({sw} su {cw})", sw <= cw)
@@ -189,6 +195,18 @@ with sync_playwright() as p:
     check(f"errore a metà: '{pg.locator('#sStato').inner_text()}'",
           pg.locator("#sStato").inner_text() == "Non è venuto fuori niente"
           and pg.locator("#sVai").is_visible() and not pg.locator("#prev").is_visible())
+    ctx.close()
+
+    # ---- con una registrazione si vede anche la trascrizione ----
+    ctx, pg = apri(modo="audio")
+    metti_un_file(pg, nome="riunione.mp3", corpo="finto", tipo="audio/mpeg")
+    pg.check("#sOk")
+    guarda_le_fasi(pg)
+    pg.click("#sVai")
+    pg.wait_for_selector("#prev:not([hidden])", timeout=15000)
+    fasi = pg.evaluate("window.__fasi")
+    check(f"la fase della trascrizione si vede: {fasi[:3]}",
+          fasi[:2] == ["Preparo i file", "Trascrivo l’audio (1 di 1)"])
     ctx.close()
 
     # ---- un errore che non è "non c'era niente" ----

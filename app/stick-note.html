@@ -759,13 +759,14 @@ var TXT = {
   sumTrascina: "Trascina i file qui",
   sumScegli: "Scegli",
   sumIncolla: "Oppure incolla del testo",
-  sumConsenso: "I file vengono inviati a Claude per essere letti",
+  sumConsenso: "I file vengono inviati a Claude per essere letti, e l’audio a OpenAI per la trascrizione",
   sumMettiIn: "Metti in",
   sumNuovaVista: "Nuova vista",
   sumVistaAttuale: "Vista attuale",
   sumVai: "Riassumi",
   sumRimaste: "Prove rimaste: %s",
   sumPrepara: "Preparo i file",
+  sumTrascrivi: "Trascrivo l’audio (%s di %g)",
   sumEstrai: "Leggo i file (%s di %g)",
   sumRaggruppa: "Metto insieme",
   sumComponi: "Scrivo i post-it",
@@ -2838,6 +2839,7 @@ function leggiSSE(corpo, suEvento){
 }
 function sumFase(d){
   if (d.nome === "prepara") return TXT.sumPrepara;
+  if (d.nome === "trascrivi") return fmt(TXT.sumTrascrivi, d.fatto, d.totale);
   if (d.nome === "estrai") return fmt(TXT.sumEstrai, d.fatto, d.totale);
   if (d.nome === "raggruppa") return TXT.sumRaggruppa;
   if (d.nome === "componi") return TXT.sumComponi;
