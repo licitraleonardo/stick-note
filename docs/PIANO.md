@@ -21,7 +21,7 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 in
 - [x] pytest sul grafo e sugli endpoint con risposte registrate (`server/tests`, 21 controlli): la suite non chiama mai l'API vera.
 - [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 23 controlli).
 - [x] URL del backend configurabile: `data-api` sull'`<html>`, letto dalla costante `API` in cima allo script.
-- [ ] Deploy del backend su Cloud Run. Poi basta mettere l'indirizzo nella variabile `API_URL` del repository: a `data-api` ci pensa il workflow.
+- [ ] Deploy del backend su Cloud Run: passo per passo in `server/README.md`. Poi basta mettere l'indirizzo nella variabile `API_URL` del repository: a `data-api` ci pensa il workflow.
 
 ## Fase 3 — Carica e riassumi
 - [x] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.

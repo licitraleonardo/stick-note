@@ -1,0 +1,23 @@
+# Cosa non sale su Cloud Build quando fai `gcloud run deploy --source .`.
+# Attenzione: se questo file c'è, .gitignore non viene più guardato, quindi qui
+# dentro va anche quello che git ignora già.
+.git/
+.github/
+.gitignore
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+*.zip
+
+# l'app e quello che le gira attorno: il Dockerfile non li copia, e il backend
+# non li legge. Restano fuori anche server/tests/, per via di "tests/".
+app/
+demo/
+dist/
+docs/
+tests/
+CLAUDE.md
+README.md
+requirements-dev.txt
+sito/
