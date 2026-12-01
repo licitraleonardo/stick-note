@@ -14,14 +14,14 @@ Una fase alla volta. Alla fine di ognuna: `python tests/run_all.py` a 0 fail, nu
 - [x] Test: `tests/test_bozza.py`, con `fixtures/bozza-esempio.json` e `fixtures/bozza-rotta.json`.
 
 ## Fase 2 — Backend minimo + onboarding
-Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Cloud Run, quota 3 ingest e 2 onboarding, tetto €10 al giorno, onboarding al primo avvio, pulsante a scintilla «Carica e riassumi».
+Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Fly.io, quota 3 ingest e 2 onboarding, tetto €10 al giorno, onboarding al primo avvio, pulsante a scintilla «Carica e riassumi».
 - [x] `server/`: FastAPI, `POST /api/onboarding`, `GET /api/quota`, `GET /api/salute`, CORS, quota, tetto di spesa, variabili d'ambiente (più `USD_EUR`, perché i prezzi sono in dollari).
 - [x] Grafo LangGraph `profilo → genera → valida` con output strutturato (`schema/bozza.schema.json`) e prompt da `prompts/onboarding.md`.
 - [x] Schermata di onboarding al primo avvio con "Guarda un esempio".
 - [x] pytest sul grafo e sugli endpoint con risposte registrate (`server/tests`, 21 controlli): la suite non chiama mai l'API vera.
 - [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 23 controlli).
 - [x] URL del backend configurabile: `data-api` sull'`<html>`, letto dalla costante `API` in cima allo script.
-- [ ] Deploy del backend su Cloud Run: passo per passo in `server/README.md`. Poi basta mettere l'indirizzo nella variabile `API_URL` del repository: a `data-api` ci pensa il workflow.
+- [ ] Deploy del backend su Fly.io: passo per passo in `server/README.md`. Poi basta mettere l'indirizzo nella variabile `API_URL` del repository: a `data-api` ci pensa il workflow.
 
 ## Fase 3 — Carica e riassumi
 - [x] `POST /api/ingest` (multipart, SSE), grafo `prepara → estrai → raggruppa → componi → valida`, prompt da `prompts/ingest.md`.

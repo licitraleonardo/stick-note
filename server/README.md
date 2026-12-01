@@ -113,156 +113,143 @@ Il costo è una stima fatta sui token spesi e sui prezzi in `app/costi.py`:
 serve a non spendere troppo, non a tenere la contabilità. Se cambiano i
 prezzi, si aggiorna quella tabella.
 
-## Metterlo online (Cloud Run)
+## Metterlo online (Fly.io)
 
-Serve un account Google con una carta collegata, la chiave di Anthropic e, per
-l'audio, quella di OpenAI. I comandi qui sotto sono su una riga di proposito,
-così si copiano anche in PowerShell.
+Serve un account su fly.io con una carta collegata, la chiave di Anthropic e,
+per l'audio, quella di OpenAI. La configurazione sta in `fly.toml`.
 
-### 1. gcloud
+### 1. Il nome dell'app
 
-Si scarica da <https://cloud.google.com/sdk/docs/install> (su Windows è un
-installatore), poi:
+È unico su tutto Fly, quindi mettici qualcosa di tuo:
 
 ```
-gcloud init
+flyctl apps create stick-note-TUONOME
 ```
 
-Fa il login nel browser e chiede quale progetto usare.
+Poi scrivi quel nome in `fly.toml`, alla voce `app`.
 
-### 2. Il progetto
+Non `flyctl launch`: quello si riscriverebbe `fly.toml` a modo suo, e con esso
+la memoria e l'auto-stop che ci servono.
 
-```
-gcloud projects create stick-note-TUONOME --name="Stick Note"
-gcloud config set project stick-note-TUONOME
-gcloud config set run/region europe-west1
-```
-
-L'id del progetto è unico al mondo, quindi mettici qualcosa di tuo. Poi
-**collega la fatturazione** da <https://console.cloud.google.com/billing>: senza
-carta Cloud Run non parte, anche se per un uso come questo resta dentro il piano
-gratuito.
-
-### 3. Accendi le API
+### 2. Le chiavi nei segreti
 
 ```
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
+flyctl secrets import
 ```
 
-`run` è il servizio, `cloudbuild` e `artifactregistry` costruiscono e tengono
-l'immagine, `secretmanager` custodisce le chiavi.
-
-### 4. Le chiavi nei segreti
-
-Mai in `--set-env-vars`, mai nel repo. Il modo meno scomodo è dalla console,
-<https://console.cloud.google.com/security/secret-manager>: due segreti,
-`anthropic-key` e `openai-key`, col valore incollato nel campo. Da riga di
-comando, dove `printf` c'è:
+Incolli le righe e chiudi con Ctrl+Z e Invio (su Windows; altrove Ctrl+D):
 
 ```
-printf %s "LA-TUA-CHIAVE" | gcloud secrets create anthropic-key --data-file=-
+ANTHROPIC_API_KEY=la-tua-chiave
+OPENAI_API_KEY=la-tua-chiave
 ```
 
-`printf` e non `echo`, perché `echo` aggiunge un fine riga e il fine riga
-finirebbe dentro la chiave.
+`import` e non `flyctl secrets set K=valore`, perché quello lascerebbe la chiave
+nella cronologia di PowerShell, che è un file sul disco
+(`$env:APPDATA\Microsoft\Windows\PowerShell\PSReadLine\ConsoleHost_history.txt`).
+Chi preferisce il mouse: le stesse due voci si inseriscono dalla dashboard di
+Fly, in Secrets.
 
 La chiave di OpenAI serve solo per le registrazioni: senza, i file audio vengono
 rifiutati con un 503 e tutto il resto funziona.
 
-### 5. Un'identità solo per questo servizio
-
-```
-gcloud iam service-accounts create stick-note --display-name="Stick Note"
-gcloud secrets add-iam-policy-binding anthropic-key --member="serviceAccount:stick-note@TUOPROGETTO.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
-gcloud secrets add-iam-policy-binding openai-key --member="serviceAccount:stick-note@TUOPROGETTO.iam.gserviceaccount.com" --role="roles/secretmanager.secretAccessor"
-```
-
-Si potrebbe usare l'identità predefinita del progetto e risparmiare tre
-comandi, ma allora qualunque altra cosa finisca in quel progetto potrebbe
-leggere le chiavi. Visto che questo backend esiste proprio per custodirle, tanto
-vale dargli un'identità sua.
-
-### 6. Il deploy
+### 3. Il primo deploy
 
 Dalla radice del repo, non da `server/`:
 
 ```
-gcloud run deploy stick-note --source . --service-account stick-note@TUOPROGETTO.iam.gserviceaccount.com --set-secrets ANTHROPIC_API_KEY=anthropic-key:latest,OPENAI_API_KEY=openai-key:latest --set-env-vars DAILY_BUDGET_EUR=10,ALLOWED_ORIGINS=http://localhost:8000 --min-instances 0 --max-instances 1 --memory 1Gi --timeout 900 --allow-unauthenticated
+flyctl deploy --ha=false
 ```
 
-La prima volta ci mette qualche minuto: costruisce l'immagine su Cloud Build.
-Alla fine stampa l'indirizzo, tipo
-`https://stick-note-xxxxxxx.europe-west1.run.app`.
+**`--ha=false` non è un dettaglio.** Un'app con un servizio HTTP, per Fly, vuole
+due macchine; ma la quota sta in memoria, quindi ognuna avrebbe la sua e le
+prove gratis si raddoppierebbero. Se ti scappa, `flyctl scale count 1` rimedia.
 
-Perché quei numeri:
-
-| | |
-|---|---|
-| `--max-instances 1` | la quota sta in memoria: con due istanze ognuna avrebbe la sua e le prove gratis si raddoppierebbero. Per scalare servirebbe un archivio condiviso: il resto del codice parla solo con la classe `Quota`, quindi si cambia lì |
-| `--min-instances 0` | a riposo non costa niente; in cambio la prima chiamata dopo una pausa aspetta l'avvio |
-| `--memory 1Gi` | i file arrivano in memoria e diventano base64 prima di partire. Con `MAX_BYTE` a 20 MB, 512 MB basterebbero quasi sempre, e quel "quasi" si pagherebbe con un errore a caricamento iniziato |
-| `--timeout 900` | un caricamento con una registrazione lunga e dieci file può superare i 5 minuti del valore predefinito, e Cloud Run chiuderebbe la connessione a metà |
-| `--allow-unauthenticated` | è un servizio pubblico: a proteggerlo ci sono la quota e il tetto di spesa |
-
-### 7. Vedi se è vivo
+### 4. Vedi se è vivo
 
 ```
-curl https://IL-TUO-INDIRIZZO/api/salute
+flyctl status
+curl https://stick-note-TUONOME.fly.dev/api/salute
 ```
 
 Deve rispondere `{"ok": true, ..., "chiave": true, "spesa_oggi": 0.0, "tetto": 10.0}`.
 `chiave: true` dice che il segreto è arrivato; il valore non viene mai stampato.
 
-### 8. Provalo con l'app, senza pubblicare niente
+### 5. Provalo con l'app, senza pubblicare niente
 
-`ALLOWED_ORIGINS` al passo 6 dice `http://localhost:8000`, quindi l'app servita
-da lì parla già col servizio appena messo su:
+`ALLOWED_ORIGINS` in `fly.toml` dice `http://localhost:8000`, quindi l'app
+servita da lì parla già col servizio appena messo su:
 
 ```
-$env:API = "https://IL-TUO-INDIRIZZO"; python tools/pubblica.py sito; python -m http.server 8000 --directory sito
+$env:API = "https://stick-note-TUONOME.fly.dev"; python tools/pubblica.py sito; python -m http.server 8000 --directory sito
 ```
 
 Apri <http://localhost:8000>: alla prima apertura esce l'onboarding, e nel menu
 `⋯` c'è «Carica e riassumi». Questa è anche la prima volta che qualcuno chiama
 l'API davvero, quindi è il momento in cui si scopre se la forma delle richieste
-è giusta. Se qualcosa non va, i log stanno qui:
+è giusta. I log stanno qui:
 
 ```
-gcloud run services logs read stick-note --limit 50
+flyctl logs
 ```
 
-### 9. Collegalo al sito pubblicato
+### 6. Collegalo al sito pubblicato
 
-Questo passo ha bisogno del repo su GitHub, che ancora non c'è: finché non
-c'è, il passo 8 basta e avanza. Quando ci sarà, le due parti si rincorrono —
-l'app vuole l'indirizzo del servizio, il servizio vuole il dominio dell'app —
-quindi in ordine:
+Questo passo ha bisogno del repo su GitHub, che ancora non c'è: finché non c'è,
+il passo 5 basta e avanza. Quando ci sarà, le due parti si rincorrono — l'app
+vuole l'indirizzo del servizio, il servizio vuole il dominio dell'app — quindi
+in ordine:
 
 1. su GitHub, **Settings -> Secrets and variables -> Actions -> Variables**:
-   crea `API_URL` con l'indirizzo di Cloud Run. Al push successivo il sito
-   pubblicato nasce con `data-api` dentro;
-2. poi aggiorna il servizio col dominio vero, al posto di localhost:
-
-```
-gcloud run services update stick-note --update-env-vars ALLOWED_ORIGINS=https://TUONOME.github.io
-```
+   crea `API_URL` con `https://stick-note-TUONOME.fly.dev`. Al push successivo
+   il sito pubblicato nasce con `data-api` dentro;
+2. poi in `fly.toml` metti `ALLOWED_ORIGINS = "https://TUONOME.github.io"` e
+   rimanda su con `flyctl deploy`.
 
 Senza il secondo passo il browser blocca le chiamate dell'app pubblicata per
 CORS, e l'errore si vede solo nella console del browser.
 
-### 10. La seconda rete
+### Quanto costa
 
-Metti un **avviso di budget** sul progetto,
-<https://console.cloud.google.com/billing/budgets>. Serve a sapere, non a
-fermare: il tetto di Google avvisa e basta. Quello che ferma la spesa davvero è
-`DAILY_BUDGET_EUR` qui dentro, che conta token e minuti prima di spenderli.
+La macchina più piccola sta intorno a 2,19 $ al mese, più circa 6 $ al GB per la
+RAM in più: il nostro giga fa sui 7 $ al mese **se sta sempre accesa**. Ferma o
+sospesa si paga solo il disco, circa 0,15 $ al GB al mese, quindi con
+l'auto-stop un'app usata a tratti costa centesimi. I prezzi cambiano: la pagina
+di riferimento è <https://fly.io/docs/pricing/>.
+
+Quello che costa davvero sono le chiamate al modello, e lì il freno è
+`DAILY_BUDGET_EUR`. Che però va capito bene:
+
+### Il tetto di spesa è in memoria
+
+Quota e spesa del giorno vivono nella memoria del processo (`app/quota.py`). Si
+azzerano a mezzanotte UTC, come è giusto, ma anche **ogni volta che la macchina
+riparte**: un `flyctl deploy`, un `flyctl secrets set`, una manutenzione di Fly.
+`auto_stop_machines = "suspend"` aiuta — Fly fotografa la RAM e riprende dove
+era, senza riavviare il processo — ma la documentazione di Fly dice chiaro che
+l'istantanea non è garantita.
+
+Quindi il tetto di 10 € al giorno è un freno, non un muro: toglie la voglia a
+chi gioca, non ferma chi ci si mette d'impegno. **Il muro vero si mette fuori da
+qui**, e conviene metterlo prima di dare il link a qualcuno: un credito piccolo
+e senza ricarica automatica sulla console di Anthropic, e lo stesso su quella di
+OpenAI. È l'unico limite che un riavvio non può azzerare.
+
+Lo stesso valeva su Cloud Run con `--min-instances 0`: non è un difetto di Fly,
+è il prezzo di tenere la quota in memoria invece che in un archivio. Il resto
+del codice parla solo con la classe `Quota`, quindi il giorno che servisse
+davvero si cambia lì dentro.
 
 ### Spegnerlo
 
 ```
-gcloud run services delete stick-note
+flyctl apps destroy stick-note-TUONOME
 ```
 
-I segreti restano, e si cancellano a parte (`gcloud secrets delete
-anthropic-key`). Se togli anche `API_URL` da GitHub, l'app pubblicata torna
-quella di prima: funziona da sola, senza le funzioni con l'agente.
+Se togli anche `API_URL` da GitHub, l'app pubblicata torna quella di prima:
+funziona da sola, senza le funzioni con l'agente.
+
+### Se un giorno servisse Cloud Run
+
+Questa sezione era scritta per Google Cloud Run, con le chiavi su Secret
+Manager. Non è stata buttata: `git show e5b340d:server/README.md`.

@@ -1,0 +1,36 @@
+# Fly.io. Il nome dell'app è unico su tutto Fly: cambia `app` con quello che hai
+# creato con `flyctl apps create`.
+app = "stick-note"
+primary_region = "fra"
+
+[build]
+  # il Dockerfile sta nella radice perché all'immagine servono anche schema/,
+  # tools/ e prompts/: le regole e i prompt non si duplicano nel backend
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  # "suspend" invece di "stop": Fly fotografa la RAM e riprende dove era, quindi
+  # quota e spesa del giorno di solito sopravvivono a una pausa. Di solito, non
+  # sempre — vedi "Il tetto di spesa è in memoria" nel README.
+  auto_stop_machines = "suspend"
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  # i file arrivano in memoria e diventano base64 prima di partire: con MAX_BYTE
+  # a 20 MB, 512 MB basterebbero quasi sempre, e quel "quasi" si pagherebbe con
+  # un errore a caricamento iniziato. Oltre 2 GB il "suspend" qui sopra non si
+  # può più usare.
+  memory = "1gb"
+
+# Solo roba non segreta: le chiavi stanno nei segreti di Fly, mai qui.
+[env]
+  DAILY_BUDGET_EUR = "10"
+  QUOTA_ONBOARDING = "2"
+  QUOTA_INGEST = "3"
+  # per provare da locale. Quando il sito è pubblicato, qui va
+  # https://TUONOME.github.io e poi serve un `flyctl deploy`.
+  ALLOWED_ORIGINS = "http://localhost:8000"

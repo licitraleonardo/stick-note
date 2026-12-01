@@ -1,8 +1,10 @@
 """Quante prove restano a una persona, e quanto si è speso oggi.
 
-Sta in memoria: è pensata per girare in una sola istanza (vedi server/README.md,
-il deploy usa --max-instances 1). Se un giorno servisse di più, qui va messo
-un archivio condiviso: il resto del codice parla solo con questa classe.
+Sta in memoria: è pensata per girare in una sola macchina (il deploy usa
+`flyctl deploy --ha=false`). Si azzera a mezzanotte UTC, ma anche a ogni
+riavvio: vedi "Il tetto di spesa è in memoria" in server/README.md. Se un
+giorno servisse di più, qui va messo un archivio condiviso: il resto del
+codice parla solo con questa classe.
 """
 import datetime, threading
 from . import config

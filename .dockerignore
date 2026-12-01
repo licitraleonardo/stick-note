@@ -1,0 +1,24 @@
+# Cosa non sale nel contesto del build (Fly costruisce da remoto e legge questo
+# file). Attenzione: qui i percorsi partono dalla radice, quindi server/tests/
+# va scritto per intero: "tests/" da solo non lo prenderebbe.
+.git
+.github
+.gitignore
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.env
+*.zip
+
+# l'app e quello che le gira attorno: il Dockerfile non li copia e il backend
+# non li legge
+app/
+demo/
+dist/
+docs/
+tests/
+server/tests/
+sito/
+CLAUDE.md
+README.md
+requirements-dev.txt
