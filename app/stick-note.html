@@ -31,6 +31,9 @@
   --code:#101113;--chip:#222328;
 }
 *{box-sizing:border-box}
+/* hidden deve vincere: le classi dei pulsanti impostano display e lo scavalcherebbero
+   (succedeva gia' a #sumBtn, che senza backend si vedeva e non faceva niente) */
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
 button,input,select,textarea{font:inherit}
 button{-webkit-tap-highlight-color:transparent}
@@ -104,6 +107,17 @@ button{-webkit-tap-highlight-color:transparent}
 .chbox .mtxt{margin:0}
 .chi{min-height:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
 .chnota{margin:0;font-size:13px;line-height:1.4}
+/* il gruppo in basso a destra: il "+" c'e' sempre, appunto e dettatura solo col backend.
+   z-index 20: sopra i menu a tendina (10) e sotto la cornice del trascinamento (30). */
+.fab{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:10px}
+.fab .add{width:44px;height:44px;padding:0;font-size:24px;font-weight:500;line-height:1;border-radius:50%;box-shadow:var(--pop-shadow)}
+.fbtn{width:36px;height:36px;display:grid;grid-auto-flow:column;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--chip);color:var(--fg);cursor:pointer;box-shadow:var(--pop-shadow)}
+.fbtn svg{width:18px;height:18px;display:block}
+.fbtn .fstop,.fbtn .fsec{display:none}
+.fbtn.rec{width:auto;padding:0 11px;gap:7px;border-radius:999px;border-color:var(--mio-ink);background:var(--mio);color:var(--mio-ink)}
+.fbtn.rec .fmic{display:none}
+.fbtn.rec .fstop{display:block;width:14px;height:14px}
+.fbtn.rec .fsec{display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
 .grpbtn{display:inline-flex;align-items:center;gap:6px;min-width:0;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:19px;font-weight:700;letter-spacing:-.01em;cursor:pointer}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
@@ -207,7 +221,7 @@ button{-webkit-tap-highlight-color:transparent}
 .note .thb button:disabled{opacity:.3;cursor:default}
 
 /* bacheca */
-main{padding:18px 20px 40px}
+main{padding:18px 20px 96px}      /* in fondo ci sta il gruppo flottante */
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;align-items:start}
 .grid.lay{grid-auto-rows:6px;row-gap:0}
 .grid > .empty{grid-column:1/-1}
@@ -314,12 +328,11 @@ body.lb-open{overflow:hidden}
   #q{order:3;flex:1 1 100%;max-width:none;font-size:16px;padding:10px 12px}
   .icon{width:40px;height:40px}
   .add{width:40px;height:40px;padding:0;font-size:22px;font-weight:500;line-height:1}
-  .add .long{display:none}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin:10px -14px 0;padding:0 14px 2px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px}
   .pop .it{padding:11px 10px}
-  main{padding:14px 14px 40px}
+  main{padding:14px 14px 96px}
   .grid{gap:10px}
   .card{padding:12px 13px 14px;min-height:88px}
   .card.open{padding:16px 16px 14px}
@@ -356,7 +369,6 @@ body.lb-open{overflow:hidden}
       <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
       <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
       <button class="icon" id="themeBtn" type="button"></button>
-      <button class="add" id="addBtn" type="button" data-ta="nuovo"><span aria-hidden="true">+</span><span class="long" aria-hidden="true"> Stick</span></button>
       <div class="pop" id="menu" role="menu"></div>
     </div>
   </div>
@@ -395,6 +407,17 @@ body.lb-open{overflow:hidden}
   </div>
 </div></div>
 
+<div class="modal" id="nota" hidden role="dialog" aria-modal="true" aria-labelledby="nTxt"><div class="mbox chbox">
+  <p class="mtxt" id="nTxt" data-t="notaTitolo"></p>
+  <textarea class="obt" id="nTesto" rows="3" maxlength="2000" data-tp="notaPh" data-ta="notaPh"></textarea>
+  <p class="chnota" id="nDove"></p>
+  <p class="obs" id="nStato" hidden></p>
+  <div class="mbtns">
+    <button type="button" id="nChiudi" data-t="annulla"></button>
+    <button type="button" class="strong" id="nVai" data-t="notaVai"></button>
+  </div>
+</div></div>
+
 <div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obQ"><div class="obin">
   <h1 class="obq" id="obQ" data-t="obDomanda"></h1>
   <div class="obamb" id="obAmbiti" role="group" data-ta="obDomanda"></div>
@@ -423,6 +446,12 @@ body.lb-open{overflow:hidden}
 <input type="file" id="impFile" hidden accept=".json,.txt,.md,.csv,application/json,text/plain">
 
 <main><div class="grid" id="grid"></div></main>
+
+<div class="fab" id="fab">
+  <button class="fbtn" id="notaBtn" type="button" hidden data-ta="fabNota"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14v11l-4 5H5z"/><path d="M8 9h8M8 13h5"/></svg></button>
+  <button class="fbtn" id="voceBtn" type="button" hidden data-ta="fabVoce"><svg class="fmic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><svg class="fstop" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg><span class="fsec" id="voceSec"></span></button>
+  <button class="add" id="addBtn" type="button" data-ta="nuovo"><span aria-hidden="true">+</span></button>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><button class="lbx" id="lbClose" type="button" data-ta="chiudi">×</button></div>
 
@@ -667,6 +696,9 @@ var TXT = {
   app: "Stick Note",
   cerca: "Cerca",
   nuovo: "Nuovo stick",
+  fabNota: "Scrivi un appunto",
+  fabVoce: "Detta un appunto",
+  fabFerma: "Ferma e crea lo stick",
   filtra: "Filtra per categoria",
   tutti: "Tutti",
   categorie: "Categorie",
@@ -756,6 +788,17 @@ var TXT = {
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
   anteprimaQ: "Importare %s stick?",
+  notaTitolo: "Un appunto, di fretta",
+  notaPh: "Annota che…",
+  notaDove: "L’appunto va a Claude, che gli trova un titolo",
+  notaDoveVoce: "La registrazione va a OpenAI per la trascrizione, il testo a Claude",
+  notaVai: "Crea",
+  notaLavora: "Ci penso",
+  notaTrascrivo: "Ascolto e trascrivo",
+  notaBozze: "Bozze",
+  notaFatto: "In Bozze",
+  notaMic: "Il microfono non è disponibile",
+  notaVuoto: "Nella registrazione non c’era parlato",
   obDomanda: "Per cosa la userai?",
   obRacconta: "Raccontami in due righe",
   obCrea: "Crea la mia bacheca",
@@ -2072,6 +2115,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
   if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
+  if (!nota.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiNota(); } return; }
   if (!chiave.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiChiave(); } return; }
   if (!ob.hidden){ if (e.key === "Escape" && obCorsa){ e.preventDefault(); obFerma(); } return; }
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
@@ -2080,6 +2124,7 @@ document.addEventListener("keydown", function(e){
       typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
   if (e.key === "/" && !typing){ e.preventDefault(); qInput.focus(); return; }
   if (e.key === "Escape"){
+    if (reg){ annullaVoce(); return; }                   /* sta registrando: Escape butta via */
     if (!lb.hidden){ closeLb(); return; }
     if (document.querySelector(".pop.show")){ closePops(); return; }
     var lo = lastOpen(); if (lo){ closeCard(lo); return; }
@@ -2707,6 +2752,7 @@ function creaDalServer(ambiti, descrizione, suFase){
 }
 
 /* ============ ONBOARDING: la prima bacheca, fatta dall'agente ============ */
+var nChiudi = $("nChiudi");
 var ob = $("ob"), obAmbiti = $("obAmbiti"), obTesto = $("obTesto"), obStato = $("obStato"),
     obCrea = $("obCrea"), obEsempio = $("obEsempio"), obAnnulla = $("obAnnulla");
 var AMBITI = [["casa", "obCasa"], ["lavoro", "obLavoro"], ["studio", "obStudio"],
@@ -2977,10 +3023,139 @@ sZona.addEventListener("drop", function(e){
   sumAggiungi(e.dataTransfer && e.dataTransfer.files);
 });
 
+/* ============ APPUNTI RAPIDI: scritti o dettati ============ */
+/* Un appunto preso di fretta: tu scrivi (o detti) due righe, il server ci mette un
+   titolo, e lo stick nasce nella vista "Bozze". Niente gruppi da scegliere, niente
+   sezioni: se serve di piu' c'e' il "+". Senza backend i due pulsanti non ci sono. */
+var nota = $("nota"), nTesto = $("nTesto"), nStato = $("nStato"), nVai = $("nVai"), nDove = $("nDove"),
+    notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec");
+var notaLavora = false, notaCorsa = null;
+var reg = null, regDati = [], regDa = 0, regTick = null, regButta = false;
+var REG_MAX = 120;                                       /* oltre non e' un appunto, e' una riunione */
+
+function notaMostra(si, testo){
+  notaLavora = si;
+  stato(nStato, testo, si);
+  nVai.disabled = si; nTesto.disabled = si;
+}
+function apriNota(dettato){
+  if (!API) return;
+  closeForm(); closePops();
+  if (!dettato){ nTesto.value = ""; nTesto.hidden = false; }
+  else nTesto.hidden = true;                             /* dettando il testo non lo scrivi tu */
+  nDove.textContent = dettato ? TXT.notaDoveVoce : TXT.notaDove;
+  notaMostra(false, "");
+  nota.hidden = false;
+  if (!dettato) nTesto.focus();
+}
+function chiudiNota(){
+  if (notaCorsa){ try { notaCorsa.abort(); } catch(e){} notaCorsa = null; }
+  notaMostra(false, ""); nota.hidden = true; nTesto.hidden = false;
+}
+/* lo stick: titolo dal modello, descrizione dal testo, nessuna sezione */
+function notaSalva(titolo, descrizione){
+  var gid = ensureGroup(TXT.notaBozze), m = mineAll(),
+      rec = { id: uid("m"), grp: gid, cat: "mio", k: titolo.slice(0, 60), t: descrizione, secs: [] };
+  m.push(rec);
+  if (!saveMine(m)) return;
+  var v = views().filter(function(x){ return x.name === TXT.notaBozze; })[0];
+  if (v) switchView(v.id);
+  else insertView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
+  addToView([gid]);
+  setFlt({ g: [], c: [] });                              /* l'appunto nuovo non lo nasconde un filtro */
+  render(); openCard(rec.id); toast(TXT.notaFatto);
+  var el = grid.querySelector('.card[data-id="' + rec.id + '"]');
+  if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+function notaGuaio(d){
+  var c = d && (d.codice || (d.detail && d.detail.codice));
+  return c === "vuoto" ? TXT.notaVuoto : TXT.obRiprova;
+}
+function mandaNota(corpo, testo){
+  notaMostra(true, testo || TXT.notaLavora);
+  notaCorsa = typeof AbortController === "function" ? new AbortController() : null;
+  var opzioni = { method: "POST", body: corpo, headers: { "X-Stick-Note-Cliente": cliente() } };
+  if (notaCorsa) opzioni.signal = notaCorsa.signal;
+  fetch(API.replace(/\/+$/, "") + "/api/nota", opzioni).then(function(r){
+    return r.text().then(function(t){
+      var d = null; try { d = JSON.parse(t); } catch(e){}
+      return { ok: r.ok, codice: r.status, d: d };
+    });
+  }).then(function(e){
+    notaCorsa = null;
+    if (nota.hidden) return;                             /* l'ha chiuso mentre aspettava */
+    if (e.codice === 429){ notaMostra(false, TXT.obFinite); return; }
+    var n = e.d && e.d.nota;
+    if (!e.ok || !n || !n.titolo){ notaMostra(false, notaGuaio(e.d)); return; }
+    chiudiNota();
+    notaSalva(n.titolo, n.descrizione || "");
+  }, function(err){
+    notaCorsa = null;
+    if (err && err.name === "AbortError") return;        /* l'ha chiuso lui */
+    if (!nota.hidden) notaMostra(false, TXT.obGiu);
+  });
+}
+nVai.addEventListener("click", function(){
+  var t = nTesto.value.trim();
+  if (!t || notaLavora) return;
+  var modulo = new FormData(); modulo.append("testo", t);
+  mandaNota(modulo);
+});
+nChiudi.addEventListener("click", chiudiNota);
+nota.addEventListener("click", function(e){ if (e.target === nota && !notaLavora) chiudiNota(); });
+nTesto.addEventListener("keydown", function(e){
+  if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); nVai.click(); }
+});
+notaBtn.addEventListener("click", function(){ apriNota(false); });
+
+/* ---- la dettatura ---- */
+function voceSegno(si){
+  if (regTick){ clearInterval(regTick); regTick = null; }
+  if (!si){
+    voceBtn.classList.remove("rec"); voceBtn.setAttribute("aria-label", TXT.fabVoce); voceSec.textContent = "";
+    return;
+  }
+  voceBtn.classList.add("rec"); voceBtn.setAttribute("aria-label", TXT.fabFerma);
+  var dipingi = function(){
+    var t = Math.floor((Date.now() - regDa) / 1000), sec = t % 60;
+    voceSec.textContent = Math.floor(t / 60) + ":" + (sec < 10 ? "0" : "") + sec;
+    if (t >= REG_MAX) fermaVoce();                       /* da sola, prima di diventare un podcast */
+  };
+  dipingi(); regTick = setInterval(dipingi, 500);
+}
+function fermaVoce(){ if (reg) try { reg.stop(); } catch(e){ reg = null; voceSegno(false); } }
+function annullaVoce(){ regButta = true; fermaVoce(); }
+function voce(){
+  if (reg){ fermaVoce(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder !== "function"){
+    toast(TXT.notaMic); return;
+  }
+  regButta = false;
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(flusso){
+    try { reg = new MediaRecorder(flusso); }
+    catch(e){ flusso.getTracks().forEach(function(t){ t.stop(); }); toast(TXT.notaMic); return; }
+    regDati = [];
+    reg.addEventListener("dataavailable", function(e){ if (e.data && e.data.size) regDati.push(e.data); });
+    reg.addEventListener("stop", function(){
+      var pezzi = regDati, tipo = (reg && reg.mimeType) || "audio/webm", butta = regButta;
+      flusso.getTracks().forEach(function(t){ t.stop(); });
+      reg = null; regDati = []; voceSegno(false);
+      if (butta || !pezzi.length) return;
+      var modulo = new FormData();
+      modulo.append("audio", new Blob(pezzi, { type: tipo }), "appunto.webm");
+      apriNota(true);
+      mandaNota(modulo, TXT.notaTrascrivo);
+    });
+    reg.start();
+    regDa = Date.now(); voceSegno(true);
+  }, function(){ toast(TXT.notaMic); });                  /* microfono negato, o non ce n'e' */
+}
+voceBtn.addEventListener("click", voce);
+
 /* ============ AVVIO ============ */
 migrate(); seedExamples(); ensureDefaultGroup(); ensureViews(); adoptOrphans(false);
 applyTexts(); applyTheme(); paintCats(); gcCats(); render(); gcImages();
-if (API) sumBtn.hidden = false;                          /* senza backend il pulsante non serve */
+if (API){ sumBtn.hidden = false; notaBtn.hidden = false; voceBtn.hidden = false; }  /* senza backend non servono */
 if (obPrimo) apriOnboarding();                           /* primo avvio con un backend configurato */
 if (!LS) setTimeout(function(){ toast(TXT.soloMemoria, 6000); }, 400);
 })();

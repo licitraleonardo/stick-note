@@ -1,0 +1,171 @@
+# -*- coding: utf-8 -*-
+"""Gli appunti rapidi: il gruppo flottante in basso a destra.
+
+Il "+" apre il modulo di sempre; l'appunto scritto e quello dettato passano da
+/api/nota e nascono nella vista "Bozze". Il server e' finto (page.route) e la
+registrazione usa il microfono finto di Chrome: l'API vera non si tocca.
+"""
+import json, os, tempfile
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# il microfono finto di Chrome: getUserMedia risolve senza hardware e senza chiedere niente
+LAUNCH = {"args": ["--no-sandbox", "--use-fake-device-for-media-capture",
+                   "--use-fake-ui-for-media-stream"],
+          **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
+from playwright.sync_api import sync_playwright
+results, errors = [], []
+def check(n, c): results.append(("OK " if c else "FAIL ") + n)
+
+SENZA_API = "file://" + R + "/dist/stick-note.html"
+_src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
+CON_API = os.path.join(tempfile.gettempdir(), "stick-note-nota-api.html")
+open(CON_API, "w", encoding="utf-8").write(
+    _src.replace('<html lang="it"', '<html data-api="https://backend.esempio.test" lang="it"', 1))
+API = "file://" + CON_API
+
+CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS"}
+NOTA = {"titolo": "Chiamare l'idraulico", "descrizione": "Il rubinetto della cucina perde, chiamare l'idraulico domani."}
+
+def titoli(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(e => e.textContent)")
+def viste(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-viste") || "[]").map(v => v.name)')
+def attiva(pg): return pg.locator("#grpName").inner_text()
+def miei(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-miei") || "[]")')
+
+with sync_playwright() as p:
+    b = p.chromium.launch(**LAUNCH)
+
+    def apri(dove=API, stato=200, risposta=None):
+        visti = []
+        ctx = b.new_context(viewport={"width": 1280, "height": 900}, permissions=["microphone"])
+        pg = ctx.new_page()
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text
+                and errors.append(m.text))
+        def al_server(route):
+            if route.request.method == "OPTIONS":
+                route.fulfill(status=204, headers=CORS); return
+            visti.append(route.request)
+            corpo = risposta if risposta is not None else {"nota": NOTA, "rimaste": 9}
+            route.fulfill(status=stato, content_type="application/json",
+                          headers=CORS, body=json.dumps(corpo, ensure_ascii=False))
+        pg.route("https://backend.esempio.test/**", al_server)
+        pg.goto(dove); pg.wait_for_timeout(800)
+        pg.click("#obEsempio"); pg.wait_for_timeout(500)   # via l'onboarding del primo avvio
+        return ctx, pg, visti
+
+    # ---- il gruppo flottante ----
+    ctx, pg, _ = apri()
+    dentro = pg.evaluate("[...document.querySelectorAll('#fab button')].map(e => e.id)")
+    check(f"i tre pulsanti stanno nel gruppo flottante: {dentro}",
+          dentro == ["notaBtn", "voceBtn", "addBtn"])
+    check("e non nella barra in alto", pg.locator("header #addBtn").count() == 0)
+    box = pg.evaluate("(() => { const b = document.getElementById('fab').getBoundingClientRect();"
+                      "return [Math.round(innerWidth - b.right), Math.round(innerHeight - b.bottom)]; })()")
+    check(f"in basso a destra ({box[0]}px dal bordo destro, {box[1]}px dal basso)",
+          box[0] <= 20 and box[1] <= 20)
+    sopra = pg.evaluate("(() => { const b = document.getElementById('addBtn').getBoundingClientRect();"
+                        "const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);"
+                        "return (e.closest('button') || e).id; })()")
+    check(f"il «+» non e' coperto da niente (sotto il puntatore c'e' «{sopra}»)", sopra == "addBtn")
+    pg.click("#addBtn"); pg.wait_for_timeout(200)
+    check("e apre il modulo di sempre", pg.locator("#form.show").count() == 1)
+    pg.click("#fCancel"); pg.wait_for_timeout(200)
+    ctx.close()
+
+    # ---- l'appunto scritto ----
+    ctx, pg, visti = apri()
+    pg.click("#notaBtn"); pg.wait_for_timeout(300)
+    check(f"l'appunto apre il suo pannello: «{pg.locator('#nTxt').inner_text()}»",
+          not pg.locator("#nota").is_hidden() and pg.locator("#nTxt").inner_text() == "Un appunto, di fretta")
+    check(f"e dice dove va il testo: «{pg.locator('#nDove').inner_text()}»",
+          "Claude" in pg.locator("#nDove").inner_text())
+    pg.fill("#nTesto", "il rubinetto della cucina perde")
+    pg.click("#nVai"); pg.wait_for_timeout(900)
+    check("il pannello si chiude", pg.locator("#nota").is_hidden())
+    check(f"lo stick nasce col titolo del server: {titoli(pg)}", NOTA["titolo"] in titoli(pg))
+    nuovo = [m for m in miei(pg) if m["k"] == NOTA["titolo"]][0]
+    check(f"con la descrizione presa dall'appunto e nessuna sezione: «{nuovo['t'][:30]}…», {nuovo['secs']}",
+          nuovo["t"] == NOTA["descrizione"] and nuovo["secs"] == [])
+    check(f"in una vista «Bozze», che diventa quella attiva: {viste(pg)} / «{attiva(pg)}»",
+          "Bozze" in viste(pg) and attiva(pg) == "Bozze")
+    check(f"la vista che c'era prima e' ancora lì: {viste(pg)}", len(viste(pg)) == 2)
+    corpo = visti[0].post_data
+    check(f"manda il testo a /api/nota ({visti[0].url.split('/')[-1]})",
+          visti[0].url.endswith("/api/nota") and "il rubinetto della cucina perde" in corpo)
+    check("e l'id anonimo del cliente", bool(visti[0].headers.get("x-stick-note-cliente")))
+    # un secondo appunto non crea una seconda vista "Bozze"
+    pg.click("#notaBtn"); pg.fill("#nTesto", "comprare il pane"); pg.click("#nVai"); pg.wait_for_timeout(900)
+    check(f"il secondo appunto riusa la stessa vista: {viste(pg)}",
+          len([v for v in viste(pg) if v == "Bozze"]) == 1 and len(visti) == 2)
+    ctx.close()
+
+    # ---- Escape, e il pannello che non manda niente a vuoto ----
+    ctx, pg, visti = apri()
+    pg.click("#notaBtn"); pg.wait_for_timeout(250)
+    check("col pannello vuoto «Crea» non manda niente", pg.locator("#nVai").is_enabled())
+    pg.click("#nVai"); pg.wait_for_timeout(400)
+    check("davvero niente", len(visti) == 0 and not pg.locator("#nota").is_hidden())
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    check("Escape chiude il pannello", pg.locator("#nota").is_hidden())
+    ctx.close()
+
+    # ---- la dettatura ----
+    ctx, pg, visti = apri()
+    pg.click("#voceBtn"); pg.wait_for_timeout(1200)
+    check("mentre registra il pulsante lo dice",
+          "rec" in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    sec = pg.locator("#voceSec").inner_text()
+    check(f"e conta i secondi: «{sec}»", sec.startswith("0:"))
+    pg.click("#voceBtn"); pg.wait_for_timeout(1500)
+    check("fermata, il pulsante torna com'era",
+          "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    check(f"la registrazione e' arrivata al server ({len(visti)} chiamate)", len(visti) == 1)
+    if visti:
+        grezzo = (visti[0].post_data_buffer or b"").decode("utf-8", "replace")
+        check('manda il file come "audio"', 'name="audio"' in grezzo and "appunto.webm" in grezzo)
+    check(f"e lo stick dettato nasce in Bozze: {titoli(pg)}",
+          NOTA["titolo"] in titoli(pg) and attiva(pg) == "Bozze")
+    ctx.close()
+
+    # ---- Escape mentre registra butta via ----
+    ctx, pg, visti = apri()
+    pg.click("#voceBtn"); pg.wait_for_timeout(900)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
+    check("Escape mentre registra non manda niente",
+          len(visti) == 0 and "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    check("e non crea nessuno stick", "Bozze" not in viste(pg))
+    ctx.close()
+
+    # ---- prove finite ----
+    ctx, pg, _ = apri(stato=429, risposta={"detail": {"rimaste": 0, "motivo": "prove finite"}})
+    pg.click("#notaBtn"); pg.fill("#nTesto", "qualcosa"); pg.click("#nVai"); pg.wait_for_timeout(700)
+    check(f"quota finita: «{pg.locator('#nStato').inner_text()}»",
+          pg.locator("#nStato").inner_text() == "Le prove gratuite sono finite")
+    check("e il pannello resta aperto, con quello che avevi scritto",
+          not pg.locator("#nota").is_hidden() and pg.input_value("#nTesto") == "qualcosa")
+    ctx.close()
+
+    # ---- il server risponde male ----
+    ctx, pg, _ = apri(stato=500, risposta={"detail": "bum"})
+    pg.click("#notaBtn"); pg.fill("#nTesto", "qualcosa"); pg.click("#nVai"); pg.wait_for_timeout(700)
+    check(f"500: «{pg.locator('#nStato').inner_text()}»",
+          pg.locator("#nStato").inner_text() == "Non è riuscito, puoi riprovare")
+    ctx.close()
+
+    # ---- telefono ----
+    ctx, pg, _ = apri()
+    pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(300)
+    sw, cw = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+    check(f"telefono: niente scroll orizzontale ({sw} su {cw})", sw <= cw)
+    check("e i tre pulsanti ci sono tutti", pg.locator("#fab button:visible").count() == 3)
+    ctx.close()
+
+    # ---- senza backend ----
+    ctx, pg, _ = b.new_context(viewport={"width": 1280, "height": 900}), None, None
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append(str(e)))
+    pg.goto(SENZA_API); pg.wait_for_timeout(800)
+    check("senza backend restano il «+» e nient'altro",
+          pg.locator("#fab button:visible").count() == 1 and pg.locator("#addBtn").is_visible())
+    ctx.close()
+    b.close()
+print("\n".join(results)); print("ERRORI:", errors or "nessuno")

@@ -40,12 +40,18 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 ## Barra in alto
 - Cerca, "⋯", Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.
 - Nei "⋯" ci sta solo quello che non ha un posto suo: "Crea una bacheca" (col backend) e, sul telefono, i tre pulsanti che la barra non ha spazio di mostrare. "Ordine alfabetico" e "Chiudi tutti gli stick" stanno in fondo alla riga dei filtri, dove si vedono senza aprire niente; "Chiave tua" non c'è — nessuno incolla la propria chiave API per provare un'app di appunti — e torna solo con `?chiave` nell'indirizzo. Se dentro non resta niente, i "⋯" si nascondono.
-- I "⋯" prima sul computer comparivano solo con Ordine alfabetico / Chiudi tutti. Da quando il menu contiene "Chiave tua", qualcosa da fare c'è sempre, quindi si vedono sempre: la regola era "compare quando serve", e non è cambiata.
 - La scintilla c'è solo con un backend configurato (`data-api`), come l'onboarding: senza, sarebbe un pulsante che non fa niente. Sul telefono sta nel "⋯", insieme a Carica e Salva.
 - Sul telefono Carica e Salva stanno nel "⋯".
 - Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
 - Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
-- Nel menu "⋯": "Crea una bacheca" (solo con un backend o una chiave propria) e "Chiave tua". La finestra della chiave dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
+- Nel menu "⋯": "Crea una bacheca" (solo con un backend o una chiave propria). La finestra della chiave, che si raggiunge con `?chiave`, dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
+
+## Il gruppo in basso a destra
+- Tre pulsanti sovrapposti nell'angolo, dal basso: **"+"** (nuovo stick, il pulsante che stava in alto a destra), **microfono** (detti un appunto), **foglio** (scrivi un appunto). Il "+" è il più grande e sta dove arriva il pollice.
+- Appunto e microfono **ci sono solo con un backend** (`data-api`), come la scintilla: senza, sarebbero pulsanti che non fanno niente. Il "+" c'è sempre.
+- **L'appunto è un biglietto scritto di fretta**: scrivi (o detti) due righe, il server ci mette un titolo, e nasce uno stick con titolo e descrizione e nessuna sezione, nella vista "Bozze". Niente gruppo da scegliere, niente categoria: se serve di più c'è il "+". Dopo si finisce sulla vista "Bozze", con lo stick aperto: è lì che si corregge il titolo se non piace.
+- **Mentre registra** il microfono diventa una pastiglia con il quadratino di stop e i secondi che salgono; si ferma da sé a due minuti ("oltre non è un appunto"), e Escape butta via la registrazione senza mandarla.
+- Il pannello dell'appunto dice in una riga dove va il testo (e la registrazione). Non una casella da spuntare come in "Carica e riassumi": per un appunto da dieci secondi sarebbe un ostacolo a ogni giro, e il consenso lo dà il gesto — stai scrivendo dentro un campo che si chiama così.
 
 ## Attesa dell'agente
 - Onboarding e «Carica e riassumi» non mostrano una barra di avanzamento finta: dicono cosa sta succedendo davvero. Nell'onboarding è il numero di stick già scritti, letto dal flusso di risposta; in «Carica e riassumi» sono le fasi del grafo. Se il numero non si può sapere (chiave propria, nessuno streaming), si dice solo che si sta preparando.
