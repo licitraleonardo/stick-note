@@ -104,7 +104,8 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(700)
-        pg.click("#obEsempio"); pg.wait_for_timeout(600)   # via l'onboarding: qui si prova il pannello
+        pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding: qui si prova il pannello
+        pg.locator("#mBtns button").click(); pg.wait_for_timeout(500)   # e via il suo avviso
         carica_esempio(pg)                                 # la bacheca di partenza, caricata come la caricherebbe un utente
         pg.click("#sumBtn"); pg.wait_for_timeout(500)
         return ctx, pg
@@ -137,7 +138,7 @@ with sync_playwright() as p:
           pg.locator("#sList .sf").count() == 0 and pg.locator("#sVai").is_disabled())
     pg.fill("#sTesto", "appunti incollati a mano")
     check("basta anche solo del testo incollato", not pg.locator("#sVai").is_disabled())
-    consenso = pg.locator(".sck").inner_text().strip()
+    consenso = pg.locator("#sum .sck").inner_text().strip()
     check(f"il consenso nomina tutti e due i servizi: '{consenso}'",
           "Claude" in consenso and "OpenAI" in consenso and "trascrizione" in consenso)
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)

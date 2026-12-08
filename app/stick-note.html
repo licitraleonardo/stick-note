@@ -377,7 +377,7 @@ body.lb-open{overflow:hidden}
   <div class="chips" id="chips" role="group" data-ta="filtra"></div>
 </header>
 
-<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><div class="mbtns" id="mBtns"></div></div></div>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><label class="sck" id="mCk" hidden><input type="checkbox" id="mCkIn"><span data-t="nonPiu"></span></label><div class="mbtns" id="mBtns"></div></div></div>
 
 <div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
 
@@ -740,6 +740,7 @@ var TXT = {
   annulla: "Annulla",
   salva: "Salva",
   chiudi: "Chiudi",
+  nonPiu: "Non mostrare più questo messaggio",
   modifica: "Modifica",
   elimina: "Elimina",
   conferma: "Conferma",
@@ -786,6 +787,9 @@ var TXT = {
   esportato: "Salvato «%s»",
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
+  obZero: "La bacheca la puoi far scrivere quando vuoi: scegli un ambito e premi «Crea la mia bacheca».",
+  obZeroDsk: "Il comando è il pulsante «Crea una bacheca», in alto a destra nella barra.",
+  obZeroTel: "Il comando è «Crea una bacheca», nel menu ⋯ in alto a destra.",
   sostituisciAvviso: "Cancella quello che hai adesso: %s stick e %g viste. Non si torna indietro.",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
@@ -1214,7 +1218,7 @@ function parseLines(text){
 
 /* ============ GRUPPI DI ESEMPIO ============ */
 /* al primo avvio diventano gruppi normali: si modificano o si eliminano come gli altri */
-var EKEY = "postit-esempi", CLKEY = "postit-cliente";
+var EKEY = "postit-esempi", CLKEY = "postit-cliente", ZKEY = "postit-zitto";
 var EXAMPLES = [].map.call(document.querySelectorAll("script.pack"), function(s){
   var col = {}; try { col = JSON.parse(s.getAttribute("data-colori") || "{}"); } catch(e){}
   return { name: s.getAttribute("data-name"), colors: col, items: parseLines(s.textContent) };
@@ -1318,17 +1322,35 @@ themeBtn.addEventListener("click", function(){
 if (mq){ if (mq.addEventListener) mq.addEventListener("change", applyTheme); else if (mq.addListener) mq.addListener(applyTheme); }
 
 /* ============ DOMANDA IN SOVRIMPRESSIONE ============ */
-var modal = $("modal"), mTxt = $("mTxt"), mBtns = $("mBtns");
-function ask(text, btns){
+var modal = $("modal"), mTxt = $("mTxt"), mBtns = $("mBtns"), mCk = $("mCk"), mCkIn = $("mCkIn");
+/* i messaggi che l'utente ha messo a tacere, in un elenco solo: così un avviso
+   nuovo non si porta dietro una chiave sua */
+function zitti(){ return (getS(ZKEY) || "").split(",").filter(Boolean); }
+function zitto(k){ return zitti().indexOf(k) > -1; }
+function taci(k){ var l = zitti(); if (l.indexOf(k) < 0){ l.push(k); setS(ZKEY, l.join(",")); } }
+function ask(text, btns, opz){
   closePops();
+  opz = opz || {};
   mTxt.textContent = text; mBtns.innerHTML = "";
+  mCk.hidden = !opz.nonPiu; mCkIn.checked = false;
   btns.forEach(function(bt){
     var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
     if (bt.strong) el.className = "strong";
-    el.addEventListener("click", function(){ closeAsk(); if (bt.fn) bt.fn(); });
+    el.addEventListener("click", function(){
+      if (opz.nonPiu && mCkIn.checked) taci(opz.nonPiu);
+      closeAsk(); if (bt.fn) bt.fn();
+    });
     mBtns.appendChild(el);
   });
   modal.hidden = false; mBtns.firstChild.focus();
+}
+/* Un messaggio che si può zittire per sempre: la prima volta è una finestra, dopo
+   torna a essere un toast. Solo per le buone notizie e le spiegazioni: una domanda
+   che cancella qualcosa non va mai qui, perché l'utente può averla già zittita. */
+function avviso(k, testo, poi, breve){
+  if (zitto(k)){ toast(breve || testo); if (poi) poi(); return false; }
+  ask(testo, [{ label: TXT.chiudi, strong: true, fn: poi }], { nonPiu: k });
+  return true;
 }
 function closeAsk(){ modal.hidden = true; }
 modal.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === modal) closeAsk(); });
@@ -2836,10 +2858,17 @@ function obFerma(){
 }
 /* "Inizia da zero": chiude l'onboarding e lascia la bacheca vuota, con la sua carta "+ Stick".
    Serve anche da via d'uscita quando il server è giù o le prove sono finite. */
+/* sotto i 600 px i pulsanti della barra se ne vanno nel menu ⋯: si guarda al
+   momento del clic, perché la finestra si può ridimensionare */
+function telefono(){ return !!window.matchMedia && matchMedia("(max-width:600px)").matches; }
 function obZeroOra(){
   obPrimo = false;
   obFerma(); ob.hidden = true;
   setS(EKEY, "4");
+  /* è l'unica uscita da questa schermata: senza una riga che dica dov'è finito il
+     comando, l'onboarding sparisce e non si sa più come richiamarlo.
+     Dopo ob.hidden, non prima: .ob sta a z-index 70 e coprirebbe la finestra. */
+  avviso("obzero", TXT.obZero + " " + (telefono() ? TXT.obZeroTel : TXT.obZeroDsk));
 }
 /* i gruppi che l'utente ha già: solo nomi, perché l'agente non faccia doppioni */
 function obContesto(){

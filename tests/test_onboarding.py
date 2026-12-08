@@ -158,7 +158,15 @@ with sync_playwright() as p:
     ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
     check(f"il pulsante dice «{pg.locator('#obEsempio').inner_text()}»",
           pg.locator("#obEsempio").inner_text() == "Inizia da zero")
-    pg.click("#obEsempio"); pg.wait_for_timeout(1100)
+    pg.click("#obEsempio"); pg.wait_for_timeout(400)
+    av = pg.locator("#mTxt").inner_text()
+    check(f"dice dove ritrovare il comando: '{av}'",
+          pg.locator("#modal").is_visible() and "Crea la mia bacheca" in av
+          and "in alto a destra nella barra" in av)
+    check("e si può mettere a tacere", pg.locator("#mCk").is_visible())
+    pg.locator("#mBtns button").click(); pg.wait_for_timeout(700)
+    check("senza la spunta non si ricorda niente",
+          pg.evaluate('localStorage.getItem("postit-zitto")') is None)
     check(f"porta a una bacheca vuota ({carte(pg)} stick, viste {rows(pg)})",
           not pg.locator("#ob").is_visible() and carte(pg) == 0)
     check("con la carta «+ Stick» per il primo",
@@ -166,6 +174,24 @@ with sync_playwright() as p:
     check("e non chiama il server", len(viste) == 0)
     pg.reload(); pg.wait_for_timeout(900)
     check("e l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 0)
+    ctx.close()
+
+    # ---- l'avviso si zittisce, sul telefono dice un'altra cosa ----
+    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
+    pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
+    pg.click("#obEsempio"); pg.wait_for_timeout(400)
+    av = pg.locator("#mTxt").inner_text()
+    check(f"sul telefono manda al menu ⋯: '{av}'", "nel menu ⋯" in av and "nella barra" not in av)
+    pg.check("#mCkIn")
+    pg.locator("#mBtns button").click(); pg.wait_for_timeout(500)
+    check("spuntata la casella, se lo ricorda",
+          pg.evaluate('localStorage.getItem("postit-zitto")') == "obzero")
+    # ricomincio da capo: l'onboarding torna perché la bacheca è vuota di stick
+    pg.evaluate('localStorage.setItem("postit-esempi", "1")')   # "1" = primo avvio non finito
+    pg.reload(); pg.wait_for_timeout(900)
+    pg.click("#obEsempio"); pg.wait_for_timeout(500)
+    check("e la seconda volta non apre più nessuna finestra",
+          not pg.locator("#modal").is_visible() and not pg.locator("#ob").is_visible())
     ctx.close()
 
     # ---- quota finita ----

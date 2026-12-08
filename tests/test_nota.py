@@ -50,7 +50,8 @@ with sync_playwright() as p:
                           headers=CORS, body=json.dumps(corpo, ensure_ascii=False))
         pg.route("https://backend.esempio.test/**", al_server)
         pg.goto(dove); pg.wait_for_timeout(800)
-        pg.click("#obEsempio"); pg.wait_for_timeout(500)   # via l'onboarding del primo avvio
+        pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding del primo avvio
+        pg.locator("#mBtns button").click(); pg.wait_for_timeout(400)   # e via il suo avviso
         return ctx, pg, visti
 
     # ---- il gruppo flottante ----
