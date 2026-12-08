@@ -35,7 +35,8 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - In basso a destra da aperto: matita (modifica), cestino (primo clic "Conferma"), chiudi (frecce verso l'interno).
 - Ridimensionamento dai bordi destro/inferiore e dall'angolo, a scatti di colonna; doppio clic sul bordo = misura di base. Solo da aperto.
 - Spostamento: trascinamento, oppure frecce che compaiono avvicinandosi a un bordo (ferme a metà lato); dopo un clic anche Invio e frecce della tastiera.
-- La modifica si apre al posto dello stick, con la stessa misura.
+- La modifica si apre al posto dello stick, con la stessa misura. **Lo stick nuovo invece si apre in una finestra centrata**: non ha ancora un posto nella bacheca, e in cima alla pagina finiva in mezzo agli altri senza essere nessuno di loro.
+- Da quella finestra si esce con Annulla, con Escape, o cliccando il fondale — ma il fondale chiude solo se non hai ancora scritto niente: gli altri modali non hanno niente da perdere, questo sì. Escape invece non chiude la **modifica**, che sta dentro la griglia e non è una finestra: là si esce con Annulla.
 
 ## Barra in alto
 - Cerca, "⋯", Crea una bacheca (una griglia con il "+"), Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.

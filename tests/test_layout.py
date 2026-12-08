@@ -88,6 +88,42 @@ with sync_playwright() as p:
     data = json.load(open(dl.value.path(), encoding="utf-8"))
     check(f"backup v7 con le viste ({len(data['viste'])})", data["versione"] == 7 and len(data["viste"]) >= 2 and "disposizioni" not in data)
     ctx.close()
+
+    # ---- lo stick nuovo si apre in sovrimpressione, la modifica no ----
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    pg.goto("file://" + R + "/app/stick-note.html"); go(pg, "Basi tech"); pg.wait_for_timeout(400)
+    pg.click("#addBtn"); pg.wait_for_timeout(400)
+    check("il nuovo apre una finestra",
+          not pg.locator("#fwrap").is_hidden() and pg.evaluate("document.getElementById('form').parentNode.id") == "fwrap")
+    fb, vb = pg.locator("#form").bounding_box(), pg.viewport_size
+    check(f"centrata ({fb['x']:.0f}+{fb['width']:.0f} su {vb['width']})",
+          abs((fb["x"] + fb["width"] / 2) - vb["width"] / 2) < 3)
+    check("e la carta «+ Stick» non si vede mentre e' aperta",
+          pg.evaluate("document.body.classList.contains('fopen')"))
+    pg.select_option("#fc", index=0); pg.wait_for_timeout(200)
+    check("cambiando categoria il modulo resta aperto (paintForm non butta via le classi)",
+          "show" in (pg.locator("#form").get_attribute("class") or "") and not pg.locator("#fwrap").is_hidden())
+    pg.fill("#fk", "qualcosa")
+    pg.mouse.click(10, 10); pg.wait_for_timeout(300)
+    check("il fondale non la chiude se ci hai scritto", not pg.locator("#fwrap").is_hidden())
+    pg.fill("#fk", "")
+    pg.mouse.click(10, 10); pg.wait_for_timeout(300)
+    check("vuota, il fondale la chiude", pg.locator("#fwrap").is_hidden())
+    pg.click("#addBtn"); pg.wait_for_timeout(300)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    check("ed Escape la chiude", pg.locator("#fwrap").is_hidden()
+          and "show" not in (pg.locator("#form").get_attribute("class") or ""))
+    # la modifica resta dentro la griglia
+    card(pg, "MERGE").click(); pg.wait_for_timeout(200)
+    card(pg, "MERGE").locator('[data-a="edit"]').click(); pg.wait_for_timeout(400)
+    check("la modifica resta al posto dello stick",
+          pg.locator("#fwrap").is_hidden() and pg.evaluate("document.getElementById('form').parentNode.id") == "grid")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    check("e Escape non la chiude: li' non e' una finestra",
+          "show" in (pg.locator("#form").get_attribute("class") or ""))
+    ctx.close()
+
     # telefono: niente maniglie, aperto a tutta larghezza
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
@@ -96,5 +132,11 @@ with sync_playwright() as p:
     check(f"telefono: aperto a tutta larghezza ({span(card(pg,'MERGE'))})", span(card(pg, "MERGE")) == "span 2")
     pg.screenshot(path=R + "/tests/shots/c1_telefono.png")
     check(f"telefono: niente scroll orizzontale", pg.evaluate("document.documentElement.scrollWidth") <= 375)
+    pg.keyboard.press("Escape"); pg.click("#addBtn"); pg.wait_for_timeout(400)
+    fb = pg.locator("#form").bounding_box()
+    check(f"telefono: la finestra del nuovo sta nello schermo ({fb['x']:.0f}+{fb['width']:.0f})",
+          fb["x"] >= 0 and fb["x"] + fb["width"] <= 375
+          and pg.evaluate("document.documentElement.scrollWidth") <= 375)
+    pg.screenshot(path=R + "/tests/shots/c2_telefono_nuovo.png")
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")
