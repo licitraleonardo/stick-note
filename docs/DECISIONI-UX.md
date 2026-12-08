@@ -45,6 +45,9 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
 - Nel menu "⋯": "Crea una bacheca" (solo con un backend o una chiave propria) e "Chiave tua". La finestra della chiave dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
 
+## Attesa dell'agente
+- Onboarding e «Carica e riassumi» non mostrano una barra di avanzamento finta: dicono cosa sta succedendo davvero. Nell'onboarding è il numero di post-it già scritti, letto dal flusso di risposta; in «Carica e riassumi» sono le fasi del grafo. Se il numero non si può sapere (chiave propria, nessuno streaming), si dice solo che si sta preparando.
+
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).
 - **Solo dove c'è un backend configurato** (`data-api` sull'`<html>`) il primo avvio mostra la schermata di onboarding (`docs/SPEC-agenti.md` §5) invece di caricare l'esempio: lì l'esempio lo carica il pulsante "Guarda un esempio". Senza `data-api` l'app si comporta come la riga qui sopra, e così restano `app/stick-note.html` e i test.

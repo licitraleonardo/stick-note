@@ -145,19 +145,7 @@ def test_si_puo_fermare(chiedi_finto):
 
 # ---------------- l'endpoint ----------------
 
-def eventi_di(testo):
-    """Legge un flusso SSE: [(nome, dati), ...]"""
-    fuori = []
-    for blocco in testo.strip().split("\n\n"):
-        nome = dati = None
-        for riga in blocco.splitlines():
-            if riga.startswith("event: "): nome = riga[7:]
-            elif riga.startswith("data: "): dati = json.loads(riga[6:])
-        if nome: fuori.append((nome, dati))
-    return fuori
-
-
-def test_ingest_manda_le_fasi_e_poi_la_bozza(con_chiave, chiedi_finto):
+def test_ingest_manda_le_fasi_e_poi_la_bozza(con_chiave, chiedi_finto, eventi_di):
     c = TestClient(crea_app(chiedi=chiedi_finto()))
     r = c.post("/api/ingest", files=[TESTO, IMG], data={"testo": "e due righe a mano"}, headers=CLIENTE)
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
@@ -177,7 +165,7 @@ def test_ingest_scala_la_quota_e_poi_dice_basta(con_chiave, chiedi_finto):
     assert r.status_code == 429 and r.json()["detail"]["rimaste"] == 0
 
 
-def test_se_va_storto_arriva_un_evento_errore_e_la_prova_torna(con_chiave, chiedi_finto):
+def test_se_va_storto_arriva_un_evento_errore_e_la_prova_torna(con_chiave, chiedi_finto, eventi_di):
     app = crea_app(chiedi=chiedi_finto(appunti=[]))        # nei file non c'è niente
     c = TestClient(app)
     r = c.post("/api/ingest", files=[TESTO], headers=CLIENTE)
@@ -336,7 +324,7 @@ def test_endpoint_senza_chiave_openai_rifiuta_l_audio(con_chiave, chiedi_finto):
     assert r.status_code == 503 and "trascrivere" in r.json()["detail"]
 
 
-def test_endpoint_manda_la_fase_trascrivi(con_chiave, con_openai, chiedi_finto):
+def test_endpoint_manda_la_fase_trascrivi(con_chiave, con_openai, chiedi_finto, eventi_di):
     c = TestClient(crea_app(chiedi=chiedi_finto(), trascrivi=trascrittore()))
     r = c.post("/api/ingest", files=[AUDIO, TESTO], headers=CLIENTE)
     ev = eventi_di(r.text)

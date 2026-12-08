@@ -19,6 +19,10 @@ CON_API = os.path.join(tempfile.gettempdir(), "stick-note-con-api.html")
 open(CON_API, "w", encoding="utf-8").write(
     _src.replace('<html lang="it"', '<html data-api="https://api.esempio.test" lang="it"', 1))
 
+def sse(*eventi):
+    """Il corpo che manda il backend vero: eventi "fase" e poi "bozza"."""
+    return "".join("event: %s\ndata: %s\n\n" % (n, json.dumps(d, ensure_ascii=False)) for n, d in eventi)
+
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
 def carte(pg): return pg.locator("#grid > .card").count()
 def pulsanti(pg): return pg.evaluate("[...document.querySelectorAll('#pBtns button')].map(e => e.textContent)")
@@ -39,6 +43,13 @@ with sync_playwright() as p:
             viste.append(route.request)
             if tieni is not None: tieni.append(route); return
             if rompi: route.abort(); return
+            if stato == 200 and risposta and "bozza" in risposta:
+                route.fulfill(status=200, content_type="text/event-stream",
+                              headers={"Access-Control-Allow-Origin": "*"},
+                              body=sse(("fase", {"nome": "genera"}),
+                                       ("fase", {"nome": "genera", "postit": 7}),
+                                       ("bozza", risposta)))
+                return
             route.fulfill(status=stato, content_type="application/json",
                           headers={"Access-Control-Allow-Origin": "*"},
                           body=json.dumps(risposta if risposta is not None else {}))
@@ -71,7 +82,13 @@ with sync_playwright() as p:
 
     # ---- la strada buona ----
     ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
+    # tengo tutti i messaggi di stato: quello coi post-it passa e se ne va
+    pg.evaluate("""() => { window.__stati = [];
+      new MutationObserver(() => window.__stati.push(document.getElementById('obStato').textContent))
+        .observe(document.getElementById('obStato'), {childList: true, characterData: true, subtree: true}); }""")
     scegli_e_crea(pg)
+    stati = pg.evaluate("window.__stati")
+    check(f"mentre scrive dice quanti post-it: {stati}", "Scrivo i post-it (7)" in stati)
     check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
     check(f"l'onboarding non propone «Aggiungi»: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
     corpo = json.loads(viste[0].post_data)
@@ -116,6 +133,18 @@ with sync_playwright() as p:
     scegli_e_crea(pg)
     check(f"502: '{pg.locator('#obStato').inner_text()}'",
           pg.locator("#obStato").inner_text() == "Non è riuscito, puoi riprovare")
+    ctx.close()
+
+    # ---- il flusso parte e poi va storto ----
+    ctx, pg, _ = apri()
+    pg.unroute("**/api/onboarding")
+    pg.route("**/api/onboarding", lambda r: r.fulfill(
+        status=200, content_type="text/event-stream", headers={"Access-Control-Allow-Origin": "*"},
+        body=sse(("fase", {"nome": "genera"}), ("errore", {"codice": "rifiuto"}))))
+    scegli_e_crea(pg)
+    check(f"evento errore: '{pg.locator('#obStato').inner_text()}'",
+          pg.locator("#obStato").inner_text() == "Non è riuscito, puoi riprovare"
+          and pg.locator("#ob").is_visible())
     ctx.close()
 
     # ---- server irraggiungibile ----

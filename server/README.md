@@ -24,7 +24,7 @@ Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 
 | | |
 |---|---|
-| `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → `{bozza, rimaste}` |
+| `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → SSE: fasi coi post-it scritti, poi `{bozza, rimaste}` |
 | `POST /api/ingest` | multipart (`file` ripetuto, `testo`, `contesto`, `vista`) → SSE |
 | `GET /api/quota?tipo=onboarding\|ingest` | `{tipo, rimaste, totale}` |
 | `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |

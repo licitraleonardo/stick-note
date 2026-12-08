@@ -73,3 +73,14 @@ def test_il_contesto_dei_gruppi_esistenti_arriva_al_modello(registrate, bozza_bu
     chiama = registrate(bozza_buona)
     esegui(chiama, esistenti=[{"nome": "Tirocinio", "categorie": ["Pratica"], "titoli": ["Registro ore"]}])
     assert "Tirocinio" in chiama.chiamate[0]["messaggi"][0]["content"]
+
+
+def test_avanza_arriva_fino_alla_chiamata_vera(monkeypatch, bozza_buona):
+    """Senza `chiama` finto il grafo passa da claude.chiedi, portandosi dietro `avanza`."""
+    def chiedi_a_pezzi(modello, system, messaggi, schema, max_tokens=None, avanza=None):
+        avanza(1); avanza(2)
+        return bozza_buona, 0.004
+    monkeypatch.setattr(G.claude, "chiedi", chiedi_a_pezzi)
+    visti = []
+    G.crea_grafo(None, visti.append).invoke({"ambiti": ["casa"], "descrizione": "bollette"})
+    assert visti == [1, 2]

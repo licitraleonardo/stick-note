@@ -35,14 +35,30 @@ def test_quota_ingest_ha_i_suoi_numeri(registrate, bozza_buona):
     assert r.json()["totale"] == config.QUOTA_INGEST
 
 
-def test_onboarding_torna_la_bozza_e_scala_la_quota(con_chiave, registrate, bozza_buona):
+def test_onboarding_manda_le_fasi_e_poi_la_bozza(con_chiave, registrate, bozza_buona, eventi_di):
     c = client(registrate(bozza_buona))
     r = c.post("/api/onboarding", json={"ambiti": ["casa"], "descrizione": "bollette"}, headers=CLIENTE)
-    assert r.status_code == 200
-    corpo = r.json()
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+    ev = eventi_di(r.text)
+    assert [n for n, _ in ev] == ["fase", "bozza"]
+    assert ev[0][1] == {"nome": "genera"}
+    corpo = ev[-1][1]
     assert [g["nome"] for g in corpo["bozza"]["gruppi"]] == ["Tirocinio", "Casa"]
     assert corpo["rimaste"] == config.QUOTA_ONBOARDING - 1
     assert c.get("/api/quota", headers=CLIENTE).json()["rimaste"] == config.QUOTA_ONBOARDING - 1
+
+
+def test_i_post_it_scritti_arrivano_mentre_il_modello_scrive(con_chiave, monkeypatch, bozza_buona, eventi_di):
+    """Senza `chiama` finto si passa da claude.chiedi, che è l'unico punto che parla con l'API:
+    lo sostituisco con uno che chiama `avanza` come farebbe il flusso vero."""
+    def chiedi_a_pezzi(modello, system, messaggi, schema, max_tokens=None, avanza=None):
+        for n in (1, 2, 3): avanza(n)
+        return bozza_buona, 0.004
+    monkeypatch.setattr(G.claude, "chiedi", chiedi_a_pezzi)
+    r = TestClient(crea_app()).post("/api/onboarding", json={"ambiti": ["casa"]}, headers=CLIENTE)
+    assert [d for n, d in eventi_di(r.text) if n == "fase"] == [
+        {"nome": "genera"}, {"nome": "genera", "postit": 1},
+        {"nome": "genera", "postit": 2}, {"nome": "genera", "postit": 3}]
 
 
 def test_finite_le_prove_risponde_429(con_chiave, registrate, bozza_buona):
@@ -91,10 +107,11 @@ def test_senza_chiave_503_e_non_consuma(monkeypatch, registrate, bozza_buona):
     assert c.get("/api/quota", headers=CLIENTE).json()["rimaste"] == config.QUOTA_ONBOARDING
 
 
-def test_se_il_modello_rifiuta_502_e_la_prova_torna(con_chiave, registrate):
+def test_se_il_modello_rifiuta_arriva_un_errore_e_la_prova_torna(con_chiave, registrate, eventi_di):
     c = client(registrate(G.ErroreModello("rifiutata", 0.002, "rifiuto")))
     r = c.post("/api/onboarding", json={"ambiti": ["casa"]}, headers=CLIENTE)
-    assert r.status_code == 502
+    assert r.status_code == 200                            # il flusso era già partito
+    assert eventi_di(r.text)[-1] == ("errore", {"codice": "rifiuto"})
     # la prova non si consuma: non è colpa di chi la sta usando
     assert c.get("/api/quota", headers=CLIENTE).json()["rimaste"] == config.QUOTA_ONBOARDING
 

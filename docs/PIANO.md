@@ -19,9 +19,10 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Fly.io, quota 3 inges
 - [x] Grafo LangGraph `profilo → genera → valida` con output strutturato (`schema/bozza.schema.json`) e prompt da `prompts/onboarding.md`.
 - [x] Schermata di onboarding al primo avvio con "Guarda un esempio".
 - [x] pytest sul grafo e sugli endpoint con risposte registrate (`server/tests`, 21 controlli): la suite non chiama mai l'API vera.
-- [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 23 controlli).
+- [x] Playwright con `/api/onboarding` intercettato (`tests/test_onboarding.py`, 26 controlli).
 - [x] URL del backend configurabile: `data-api` sull'`<html>`, letto dalla costante `API` in cima allo script.
 - [x] Deploy del backend su Fly.io: `stick-note-demo.fly.dev`, una macchina sola (`--ha=false`, perché la quota sta in memoria), sospesa quando nessuno la usa. Passo per passo in `server/README.md`. Provato l'8 dicembre 2026 con una chiamata vera, non intercettata: 200 in 19 s, 0,0019 €, bozza valida al primo giro.
+- [x] L'attesa dell'onboarding si vede: prompt da 15–30 a 8–12 post-it (costo da ~0,0025 a ~0,0016 €, tempo da 19–28 s a 16–20 s) e `/api/onboarding` passato a SSE, col numero di post-it che sale mentre il modello scrive.
 - [ ] Collegare l'app pubblicata al server: la variabile `API_URL` del repository (a `data-api` ci pensa il workflow) e `ALLOWED_ORIGINS` col dominio di Pages. Prima serve il repo su GitHub, che ancora non c'è.
 - [ ] Provare l'audio contro Whisper: è l'unica cosa che usa la chiave di OpenAI, e non è ancora stata chiamata nemmeno una volta.
 

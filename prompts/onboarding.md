@@ -10,7 +10,7 @@ Come deve essere la bacheca:
 - 1–3 viste, ognuna pensata per un momento d'uso (es. "Casa", "Lavoro – Riunioni", "Allenamento").
 - 2–5 gruppi in tutto, ogni gruppo in almeno una vista. Un gruppo può stare in due viste se serve in entrambe.
 - Per ogni gruppo 2–5 categorie con colori diversi della palette.
-- 15–30 post-it in tutto. Titolo breve (una sigla, un termine, un nome), descrizione di una riga, 1–3 sezioni.
+- 8–12 post-it in tutto. Titolo breve (una sigla, un termine, un nome), descrizione di una riga, 1–3 sezioni.
 - Usa le sezioni "codice" solo per codice vero o per modelli da copiare (liste della spesa, messaggi tipo, righe di registro).
 - Per vista indica al massimo 2 post-it da aprire, quelli che mostrano meglio cosa si può fare, e fino a 6 da mettere per primi.
 

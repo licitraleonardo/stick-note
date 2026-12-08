@@ -45,8 +45,11 @@ with sync_playwright() as p:
             if route.request.method == "OPTIONS":
                 route.fulfill(status=204, headers=CORS); return
             viste["backend"].append(route.request)
-            route.fulfill(status=200, content_type="application/json", headers=CORS,
-                          body=json.dumps({"bozza": BOZZA, "rimaste": 1}))
+            # il backend risponde in SSE: una fase e poi la bozza
+            eventi = [("fase", {"nome": "genera"}), ("bozza", {"bozza": BOZZA, "rimaste": 1})]
+            corpo = "".join("event: %s\ndata: %s\n\n" % (k, json.dumps(d, ensure_ascii=False))
+                            for k, d in eventi)
+            route.fulfill(status=200, content_type="text/event-stream", headers=CORS, body=corpo)
         pg.route("https://api.anthropic.com/**", a_claude)
         pg.route("https://backend.esempio.test/**", al_backend)
         pg.goto(dove); pg.wait_for_timeout(800)
@@ -95,7 +98,7 @@ with sync_playwright() as p:
     corpo = json.loads(r.post_data)
     check(f"modello e output strutturato: {corpo['model']}, formato {corpo['output_config']['format']['type']}",
           corpo["model"] == "claude-haiku-5-5" and corpo["output_config"]["format"]["type"] == "json_schema")
-    check("manda il prompt che sta in prompts/onboarding.md", "Stick Note" in corpo["system"] and "15–30 post-it" in corpo["system"])
+    check("manda il prompt che sta in prompts/onboarding.md", "Stick Note" in corpo["system"] and "8–12 post-it" in corpo["system"])
     check("manda lo schema della bozza senza la testata",
           "gruppi" in corpo["output_config"]["format"]["schema"]["properties"] and "$id" not in corpo["output_config"]["format"]["schema"])
     check(f"e gli ambiti scelti: {corpo['messages'][0]['content'][:40]}", "studio" in corpo["messages"][0]["content"])

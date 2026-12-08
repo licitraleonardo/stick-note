@@ -45,7 +45,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
                        allow_methods=["GET", "POST"], allow_headers=["*"])
     app.state.quota = Quota()
-    app.state.grafo = G.crea_grafo(chiama)
+    app.state.chiama = chiama                  # il grafo si monta a ogni richiesta: porta le fasi con sé
     app.state.chiedi = chiedi or claude.chiedi
     app.state.trascrivi = trascrivi or AU.trascrivi
 
@@ -64,8 +64,8 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
         return {"tipo": tipo, "rimaste": rimaste, "totale": q.totale(tipo)}
 
     @app.post("/api/onboarding")
-    def onboarding(request: Request, corpo: RichiestaOnboarding,
-                   cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
+    async def onboarding(request: Request, corpo: RichiestaOnboarding,
+                         cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
         if not config.CHIAVE:
             raise HTTPException(503, "il server non ha una chiave API")
         if len(corpo.descrizione) > config.MAX_DESCRIZIONE:
@@ -76,33 +76,53 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
         if not q.prendi(id_cliente, "onboarding"):
             raise HTTPException(429, detail={"rimaste": 0, "motivo": "prove finite"})
 
-        partito = time.monotonic()
-        try:
-            out = app.state.grafo.invoke({
-                "ambiti": corpo.ambiti, "descrizione": corpo.descrizione,
-                "esistenti": [g.model_dump() for g in corpo.esistenti],
-            })
-        except Exception:
-            q.rendi(id_cliente, "onboarding")              # colpa nostra: la prova non si consuma
-            log.exception("onboarding: il grafo si è fermato")
-            raise HTTPException(502, "generazione non riuscita")
-        q.segna_spesa(out.get("costo", 0.0))
-        durata = time.monotonic() - partito
+        coda = queue.Queue()
 
-        errore = out.get("errore")
-        if errore is not None or out.get("errori"):
-            # niente bacheca, niente prova consumata: contro gli abusi c'è già il tetto di spesa,
-            # che si alza comunque perché i token spesi li abbiamo pagati
-            q.rendi(id_cliente, "onboarding")
-            log.warning("onboarding non riuscito in %.1fs, %.4f euro: %s", durata, out.get("costo", 0.0),
-                        getattr(errore, "codice", None) or out.get("errori"))
-            raise HTTPException(502, "il modello non ha prodotto una bozza valida")
+        def lavora():
+            """Il grafo gira qui, fuori dal loop: le fasi passano dalla coda."""
+            partito = time.monotonic()
+            costo = 0.0
+            try:
+                grafo = G.crea_grafo(app.state.chiama,
+                                     lambda n: coda.put(("fase", {"nome": "genera", "postit": n})))
+                coda.put(("fase", {"nome": "genera"}))
+                out = grafo.invoke({
+                    "ambiti": corpo.ambiti, "descrizione": corpo.descrizione,
+                    "esistenti": [g.model_dump() for g in corpo.esistenti],
+                })
+                costo = out.get("costo", 0.0)
+                durata = time.monotonic() - partito
+                errore = out.get("errore")
+                if errore is not None or out.get("errori"):
+                    # niente bacheca, niente prova consumata: contro gli abusi c'è già il tetto di
+                    # spesa, che si alza comunque perché i token spesi li abbiamo pagati
+                    q.rendi(id_cliente, "onboarding")
+                    log.warning("onboarding non riuscito in %.1fs, %.4f euro: %s", durata, costo,
+                                getattr(errore, "codice", None) or out.get("errori"))
+                    coda.put(("errore", {"codice": getattr(errore, "codice", None) or "bozza"}))
+                    return
+                b = out["bozza"]
+                log.info("onboarding: %.1fs, %.4f euro, %d giri, %d gruppi, %d post-it%s", durata,
+                         costo, out.get("giri", 0), len(b["gruppi"]),
+                         sum(len(g["postit"]) for g in b["gruppi"]), ", potata" if out.get("potata") else "")
+                coda.put(("bozza", {"bozza": b, "rimaste": q.rimaste(id_cliente, "onboarding")}))
+            except Exception as e:
+                q.rendi(id_cliente, "onboarding")          # colpa nostra: la prova non si consuma
+                log.exception("onboarding: il grafo si è fermato")
+                coda.put(("errore", {"codice": getattr(e, "codice", "modello")}))
+            finally:
+                q.segna_spesa(costo)                       # i token spesi si pagano comunque
+                coda.put(None)
 
-        b = out["bozza"]
-        log.info("onboarding: %.1fs, %.4f euro, %d giri, %d gruppi, %d post-it%s", durata,
-                 out.get("costo", 0.0), out.get("giri", 0), len(b["gruppi"]),
-                 sum(len(g["postit"]) for g in b["gruppi"]), ", potata" if out.get("potata") else "")
-        return {"bozza": b, "rimaste": q.rimaste(id_cliente, "onboarding")}
+        async def manda():
+            threading.Thread(target=lavora, daemon=True).start()
+            while True:
+                voce = await asyncio.to_thread(coda.get)
+                if voce is None: break
+                yield ("event: %s\ndata: %s\n\n" % (voce[0], json.dumps(voce[1], ensure_ascii=False)))
+
+        return StreamingResponse(manda(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 
     @app.post("/api/ingest")
     async def ingest(request: Request,

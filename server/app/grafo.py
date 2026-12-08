@@ -69,8 +69,9 @@ def dopo_valida(stato: Stato) -> str:
         return "fine"
     return "genera" if stato.get("errori") and stato.get("giri", 0) < config.GIRI_VALIDA else "fine"
 
-def crea_grafo(chiama: Callable = None):
-    chiama = chiama or chiamata_vera
+def crea_grafo(chiama: Callable = None, avanza: Callable = None):
+    """`avanza(n)` — se c'è — viene chiamata con quanti post-it il modello ha già scritto."""
+    chiama = chiama or (lambda modello, system, messaggi: chiamata_vera(modello, system, messaggi, avanza))
     g = StateGraph(Stato)
     g.add_node("profilo", nodo_profilo)
     g.add_node("genera", lambda s: nodo_genera(s, chiama))
@@ -81,5 +82,5 @@ def crea_grafo(chiama: Callable = None):
     g.add_conditional_edges("valida", dopo_valida, {"genera": "genera", "fine": END})
     return g.compile()
 
-def chiamata_vera(modello, system, messaggi):
-    return claude.chiedi(modello, system, messaggi, bozza.schema_per_api())
+def chiamata_vera(modello, system, messaggi, avanza=None):
+    return claude.chiedi(modello, system, messaggi, bozza.schema_per_api(), avanza=avanza)

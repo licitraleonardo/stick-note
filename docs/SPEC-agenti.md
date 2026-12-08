@@ -2,7 +2,7 @@
 
 ## 1. Cosa vogliamo
 
-1. **Onboarding** — al primo avvio l'utente dice per cosa userà Stick Note (casa, lavoro, studio, sport, vita quotidiana, altro) e un agente genera la prima bacheca: viste, gruppi, categorie colorate, 15–30 post-it utili.
+1. **Onboarding** — al primo avvio l'utente dice per cosa userà Stick Note (casa, lavoro, studio, sport, vita quotidiana, altro) e un agente genera la prima bacheca: viste, gruppi, categorie colorate, 8–12 post-it utili.
 2. **Carica e riassumi** — l'utente carica testo, file di testo, PDF, immagini, screenshot, trascrizioni; un agente li legge, li riassume e crea post-it per argomento, nei gruppi giusti. È "in prova": poche volte gratis.
 
 ## 2. Principio di progetto
@@ -58,7 +58,8 @@ Dettagli del formato: `docs/CONTRATTO-DATI.md`.
 
 ```
 POST /api/onboarding   { ambiti: ["casa","lavoro",...], descrizione: "testo libero", esistenti: Contesto? }
-                       → 200 { bozza }    (schema/bozza.schema.json)
+                       → 200 text/event-stream: eventi "fase" {nome, postit?} … ultimo evento "bozza" {bozza, rimaste}
+                       (la bozza sta in schema/bozza.schema.json)
 POST /api/ingest       multipart: file[] (max 10), testo, contesto (JSON)
                        → 200 text/event-stream: eventi "fase" {nome, fatto, totale} … ultimo evento "bozza" {bozza}
 GET  /api/quota        → { rimaste, totale }
@@ -95,7 +96,7 @@ Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `
 
 ### Onboarding (primo avvio, se non ci sono dati)
 - Schermata a tutto schermo, nello stile dell'app: domanda "Per cosa la userai?", interruttori **Casa · Lavoro · Studio · Sport · Vita quotidiana · Altro** (più di uno), campo libero "Raccontami in due righe", pulsante **Crea la mia bacheca**, pulsante secondario **Guarda un esempio** (carica l'esempio incorporato, come oggi).
-- Durante la generazione: un messaggio di stato e il pulsante Annulla. Le fasi in diretta no: `/api/onboarding` risponde una volta sola, non in streaming come `/api/ingest`. Mostrarle finte sarebbe peggio che non mostrarle.
+- Durante la generazione: il pulsante Annulla e un messaggio di stato che dice quanti post-it sono già scritti — «Scrivo i post-it (7)». Il numero è vero, non finto: `/api/onboarding` risponde in streaming come `/api/ingest`, e mentre il JSON arriva si contano le chiavi `fonti`, una per post-it. Con una chiave propria il flusso non c'è (la chiamata va diritta all'API) e resta «Sto preparando la tua bacheca…».
 - Risultato: anteprima (sezione 5.3) → **Sostituisci tutto**.
 - Server non raggiungibile o quota finita: messaggio breve e si offre l'esempio.
 

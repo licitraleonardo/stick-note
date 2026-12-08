@@ -72,3 +72,18 @@ def chiedi_finto(bozza_buona):
         chiedi.chiamate = chiamate
         return chiedi
     return fabbrica
+
+
+@pytest.fixture
+def eventi_di():
+    """Legge un flusso SSE: [(nome, dati), ...]"""
+    def leggi(testo):
+        fuori = []
+        for blocco in testo.strip().split("\n\n"):
+            nome = dati = None
+            for riga in blocco.splitlines():
+                if riga.startswith("event: "): nome = riga[7:]
+                elif riga.startswith("data: "): dati = json.loads(riga[6:])
+            if nome: fuori.append((nome, dati))
+        return fuori
+    return leggi

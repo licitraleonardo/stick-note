@@ -745,6 +745,7 @@ var TXT = {
   obCrea: "Crea la mia bacheca",
   obEsempio: "Guarda un esempio",
   obAttesa: "Sto preparando la tua bacheca…",
+  obScrive: "Scrivo i post-it (%s)",
   obGiu: "Il server non risponde",
   obRiprova: "Non è riuscito, puoi riprovare",
   obFinite: "Le prove gratuite sono finite",
@@ -2640,22 +2641,29 @@ function creaConChiaveTua(ambiti, descrizione){
     try { return { bozza: JSON.parse(testo) }; } catch(e){ return { guaio: TXT.obRiprova }; }
   });
 }
-/* la stessa cosa passando dal backend, che ci mette quota e tetto di spesa */
-function creaDalServer(ambiti, descrizione){
+/* la stessa cosa passando dal backend, che ci mette quota e tetto di spesa.
+   Risponde in SSE: `suFase` vede i post-it arrivare mentre il modello scrive */
+function creaDalServer(ambiti, descrizione, suFase){
   var opzioni = {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Stick-Note-Cliente": cliente() },
     body: JSON.stringify({ ambiti: ambiti, descrizione: descrizione, esistenti: obContesto() })
   };
   if (obCorsa) opzioni.signal = obCorsa.signal;
+  var arrivata = null, guaio = null;
   return fetch(API.replace(/\/+$/, "") + "/api/onboarding", opzioni).then(function(r){
-    return r.json().then(function(d){ return { ok: r.ok, stato: r.status, dati: d }; },
-                         function(){ return { ok: false, stato: r.status, dati: null }; });
-  }).then(function(r){
-    if (r.stato === 429) return { guaio: TXT.obFinite };
+    if (r.status === 429){ guaio = TXT.obFinite; return; }
     /* ha risposto, ma male: dire "non risponde" sarebbe falso, e la prova non si è consumata */
-    if (!r.ok || !r.dati || !r.dati.bozza) return { guaio: TXT.obRiprova };
-    return { bozza: r.dati.bozza };
+    if (!r.ok || !r.body){ guaio = TXT.obRiprova; return; }
+    return leggiSSE(r.body, function(nome, d){
+      if (nome === "fase"){ if (suFase) suFase(d); }
+      else if (nome === "bozza") arrivata = d;
+      else if (nome === "errore") guaio = TXT.obRiprova;
+    });
+  }).then(function(){
+    if (guaio) return { guaio: guaio };
+    if (!arrivata || !arrivata.bozza) return { guaio: TXT.obRiprova };
+    return { bozza: arrivata.bozza };
   });
 }
 
@@ -2728,8 +2736,12 @@ function obCreaOra(){
   AMBITI.forEach(function(a){ if (obScelti[a[0]]) ambiti.push(a[0]); });
   obCorsa = typeof AbortController === "function" ? new AbortController() : null;
   obLavora(true, TXT.obAttesa);
-  /* con una chiave sua si va diritti all'API: niente quota, niente tetto di spesa */
-  (suaChiave() ? creaConChiaveTua(ambiti, descrizione) : creaDalServer(ambiti, descrizione))
+  /* con una chiave sua si va diritti all'API: niente quota, niente tetto di spesa,
+     e nemmeno il flusso, quindi l'attesa resta muta */
+  (suaChiave() ? creaConChiaveTua(ambiti, descrizione)
+               : creaDalServer(ambiti, descrizione, function(d){
+                   if (!ob.hidden) obLavora(true, d.postit ? fmt(TXT.obScrive, d.postit) : TXT.obAttesa);
+                 }))
   .then(function(esito){
     obCorsa = null;
     if (ob.hidden) return;                                /* ha già scelto l'esempio mentre aspettava */
