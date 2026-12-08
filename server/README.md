@@ -8,14 +8,29 @@ Fa l'onboarding e il "carica e riassumi". Manca il pannello di caricamento nell'
 
 ## Provarlo in locale
 
+Tutto gira sulla tua macchina, backend compreso: non serve il deploy.
+
 ```
 pip install -r server/requirements-dev.txt
-cp server/.env.example server/.env        # e riempi ANTHROPIC_API_KEY
-uvicorn server.app.main:app --reload --port 8080
+cp server/.env.example server/.env        # e riempi ANTHROPIC_API_KEY (e OPENAI_API_KEY per l'audio)
+uvicorn server.app.main:app --reload --port 8080 --env-file server/.env
 ```
 
 Dalla radice del repo, non da `server/`: il codice legge `schema/`, `tools/` e
 `prompts/`, che stanno un livello sopra.
+
+Poi l'app, in un altro terminale, che deve stare su un'origine http (da
+`file://` il browser la blocca sul CORS):
+
+```
+API=http://localhost:8080 python tools/pubblica.py sito
+python -m http.server 8000 --directory sito
+```
+
+e si apre `http://localhost:8000`. Con `ALLOWED_ORIGINS` vuoto il server
+accetta gia' `localhost:8000`, quindi non c'e' altro da impostare. Se la porta
+8000 e' occupata da un server di prova di prima, chiudilo: due server sulla
+stessa porta servono file diversi, e si finisce a provare una copia vecchia.
 
 Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 `/api/onboarding` e `/api/nota` danno 503. Comodo per lavorare sull'app senza spendere.
