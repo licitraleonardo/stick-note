@@ -122,6 +122,10 @@ button{-webkit-tap-highlight-color:transparent}
 .gchips .chip{border-radius:8px;font-weight:600}
 .gchips + .chips{margin-top:6px}
 .chip{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
+/* le azioni in fondo alla riga dei filtri: non sono filtri, quindi non hanno il loro aspetto */
+.cend{display:flex;gap:6px;margin-left:auto;align-items:center}
+.chip.azione{background:transparent;border-color:transparent;color:var(--muted);font-weight:600}
+.chip.azione:hover{background:var(--hover);color:var(--fg)}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chip .n{opacity:.6;margin-left:4px}
 .chip .x{margin-left:8px;font-weight:700;opacity:.75}
@@ -654,6 +658,9 @@ Venerdì · vetro
    l'app resta esattamente com'era, esempio incorporato compreso. */
 var API = document.documentElement.getAttribute("data-api") || "";
 var MAXFILE = 10;   /* lo stesso di MAX_FILE sul server */
+/* "Chiave tua" non sta nel menu: nessuno incolla la propria chiave API per provare
+   un'app di appunti. Il codice resta, e con ?chiave nell'indirizzo torna la voce. */
+var CHIAVE_VISIBILE = /[?&]chiave(=|&|$)/.test(location.search);
 
 /* ============ TESTI ============ */
 var TXT = {
@@ -729,7 +736,9 @@ var TXT = {
   eliminaGruppoSoloQ: "Eliminare %s?",
   altreViste: "Altre viste",
   ordineAZ: "Ordine alfabetico",
+  ordineAZc: "A–Z",
   chiudiTutti: "Chiudi tutti gli stick",
+  chiudiTuttiC: "Chiudi tutti",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
   copiato: "Copiato",
   file: "Da file…",
@@ -1529,21 +1538,23 @@ grpPop.addEventListener("click", function(e){
 });
 
 /* ============ MENU ⋯ ============ */
+/* Ordine e "chiudi tutti" stanno in fondo alla riga dei filtri (renderChips): qui
+   resta solo quello che non ha un posto suo, e sul telefono i pulsanti che la barra
+   non ha spazio di mostrare. */
 function renderMenu(){
-  var L = getLay(), h = "";
-  if (L.manual) h += '<button type="button" class="it" data-m="az"><span class="nm">' + esc(TXT.ordineAZ) + '</span></button>';
-  if (L.open.filter(function(id){ return byId[id]; }).length > 1) h += '<button type="button" class="it" data-m="closeall"><span class="nm">' + esc(TXT.chiudiTutti) + '</span></button>';
-  if (h) h += '<hr class="m-only">';
-  menu.innerHTML = h +
+  menu.innerHTML =
     (API ? '<button type="button" class="it m-only" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
-    '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' +
+    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
     '<button type="button" class="it m-only" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
     '<button type="button" class="it m-only" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>';
 }
-/* sul computer i tre puntini compaiono solo quando c'è qualcosa da fare: da quando
-   c'è "Chiave tua" nel menu, qualcosa da fare c'è sempre */
-function updMenuBtn(){ menuBtn.classList.remove("nomenu"); }
+/* sul computer i tre puntini compaiono solo quando dentro c'è qualcosa: ora che
+   "Chiave tua" se n'è andata, senza backend non c'è più niente */
+function updMenuBtn(){
+  var pieno = API || chiaveTua() || CHIAVE_VISIBILE;
+  if (pieno) menuBtn.classList.remove("nomenu"); else menuBtn.classList.add("nomenu");
+}
 $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); impFile.value = ""; impFile.click(); });
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
 function closePops(){
@@ -1562,8 +1573,6 @@ menu.addEventListener("click", function(e){
   var m = b.getAttribute("data-m");
   closePops();
   if (m === "import"){ impFile.value = ""; impFile.click(); }
-  if (m === "az"){ var L = getLay(); L.manual = false; L.order = []; setLay(L); render(); }
-  if (m === "closeall"){ var L2 = getLay(); L2.open = []; setLay(L2); render(); }
   if (m === "export") exportJSON();
   if (m === "riassumi") apriSum();
   if (m === "onboarding") apriOnboarding();
@@ -1610,6 +1619,28 @@ function renderChips(total, list, on){
     };
     chips.appendChild(b);
   });
+  chips.appendChild(azioniChips());
+}
+/* in fondo alla riga: le due azioni che stavano nei tre puntini. Compaiono alle stesse
+   condizioni di prima, quindi quasi sempre la riga resta solo di filtri. */
+function azioniChips(){
+  var L = getLay(), box = document.createElement("span");
+  box.className = "cend";
+  if (L.manual) box.appendChild(azioneChip(TXT.ordineAZ, TXT.ordineAZc, function(){
+    var l = getLay(); l.manual = false; l.order = []; setLay(l); render();
+  }));
+  if (L.open.filter(function(id){ return byId[id]; }).length > 1)
+    box.appendChild(azioneChip(TXT.chiudiTutti, TXT.chiudiTuttiC, function(){
+      var l = getLay(); l.open = []; setLay(l); render();
+    }));
+  return box;
+}
+function azioneChip(titolo, testo, fn){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip azione"; b.textContent = testo;
+  b.title = titolo; b.setAttribute("aria-label", titolo);
+  b.onclick = fn;
+  return b;
 }
 
 /* ============ BACHECA ============ */

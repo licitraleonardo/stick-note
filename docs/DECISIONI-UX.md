@@ -38,7 +38,8 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - La modifica si apre al posto dello stick, con la stessa misura.
 
 ## Barra in alto
-- Cerca, "⋯", Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema, "+ Stick".
+- Cerca, "⋯", Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.
+- Nei "⋯" ci sta solo quello che non ha un posto suo: "Crea una bacheca" (col backend) e, sul telefono, i tre pulsanti che la barra non ha spazio di mostrare. "Ordine alfabetico" e "Chiudi tutti gli stick" stanno in fondo alla riga dei filtri, dove si vedono senza aprire niente; "Chiave tua" non c'è — nessuno incolla la propria chiave API per provare un'app di appunti — e torna solo con `?chiave` nell'indirizzo. Se dentro non resta niente, i "⋯" si nascondono.
 - I "⋯" prima sul computer comparivano solo con Ordine alfabetico / Chiudi tutti. Da quando il menu contiene "Chiave tua", qualcosa da fare c'è sempre, quindi si vedono sempre: la regola era "compare quando serve", e non è cambiata.
 - La scintilla c'è solo con un backend configurato (`data-api`), come l'onboarding: senza, sarebbe un pulsante che non fa niente. Sul telefono sta nel "⋯", insieme a Carica e Salva.
 - Sul telefono Carica e Salva stanno nel "⋯".

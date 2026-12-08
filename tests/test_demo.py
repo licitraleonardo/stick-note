@@ -9,7 +9,7 @@ def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_tex
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
 def ids(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card')].map(c => c.querySelector('.k').textContent)")
 def gchips(pg): return pg.evaluate("[...document.querySelectorAll('#gchips .chip')].map(c => c.textContent)")
-def cchips(pg): return pg.evaluate("[...document.querySelectorAll('#chips .chip')].map(c => c.textContent)")
+def cchips(pg): return pg.evaluate("[...document.querySelectorAll('#chips .chip:not(.azione)')].map(c => c.textContent)")
 def gov(pg, name):
     if pg.locator("#grpName").inner_text() == name: return
     if pg.locator("#vlist [data-vsw]", has_text=name).count() == 0: pg.click("#vlist .vmore")

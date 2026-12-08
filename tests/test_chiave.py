@@ -10,7 +10,9 @@ results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
 BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
-DIST = "file://" + R + "/dist/stick-note.html"
+DIST_PULITO = "file://" + R + "/dist/stick-note.html"
+# "Chiave tua" non sta più nel menu: la riporta ?chiave nell'indirizzo
+DIST = DIST_PULITO + "?chiave"
 _src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
 CON_API = os.path.join(tempfile.gettempdir(), "stick-note-chiave-api.html")
 open(CON_API, "w", encoding="utf-8").write(
@@ -68,10 +70,16 @@ with sync_playwright() as p:
         pg.locator("#obAmbiti .chip", has_text=ambito).click()
         pg.click("#obCrea")
 
-    # ---- il menu ----
+    # ---- "Chiave tua" fuori dall'interfaccia ----
+    ctx, pg, _ = apri(dove=DIST_PULITO)
+    check("senza backend e senza ?chiave i tre puntini non ci sono nemmeno",
+          pg.locator("#menuBtn").is_hidden())
+    ctx.close()
+
+    # ---- il menu, con ?chiave ----
     ctx, pg, _ = apri()
     v = voci(pg)
-    check(f"senza chiave e senza backend il menu ha «Chiave tua»: {v}", "Chiave tua" in v)
+    check(f"con ?chiave il menu ha «Chiave tua»: {v}", "Chiave tua" in v)
     check("ma non «Crea una bacheca»", "Crea una bacheca" not in v)
     check("e i tre puntini si vedono", not pg.locator("#menuBtn").is_hidden())
     metti_chiave(pg)
@@ -116,7 +124,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- con backend e chiave, vince la chiave ----
-    ctx, pg, viste = apri(dove="file://" + CON_API)
+    ctx, pg, viste = apri(dove="file://" + CON_API + "?chiave")
     pg.click("#obEsempio"); pg.wait_for_timeout(900)       # col backend l'onboarding si apre da solo: lo chiudo
     metti_chiave(pg)
     crea(pg)

@@ -50,8 +50,11 @@ with sync_playwright() as p:
     card(pg, "MERGE").locator(".rz-y").scroll_into_view_if_needed(); card(pg, "MERGE").locator(".rz-y").dblclick(position={"x": 20, "y": 4})
     check(f"doppio clic: torna al quadrato ({card(pg, 'MERGE').bounding_box()['height']:.0f})", abs(card(pg, "MERGE").bounding_box()["height"] - mb["height"]) < 2)
     # trascina un post-it chiuso all'inizio (prima chiudo gli aperti dal menu)
-    pg.click("#menuBtn"); pg.locator('#menu [data-m="closeall"]').click()
+    azioni = pg.evaluate("[...document.querySelectorAll('#chips > .cend .chip')].map(c => c.textContent)")
+    check(f"le azioni stanno in fondo alla riga dei filtri: {azioni}", azioni == ["Chiudi tutti"])
+    pg.locator("#chips .chip.azione", has_text="Chiudi tutti").click(); pg.wait_for_timeout(200)
     check("Chiudi tutti", pg.locator("#grid > .card.open").count() == 0)
+    check("e poi se ne va", pg.locator("#chips .chip.azione").count() == 0)
     pg.evaluate("window.scrollTo(0,0)")
     before = ids(pg)
     src = card(pg, "Postman").bounding_box(); dst = pg.locator("#grid > .card").first.bounding_box()
@@ -78,7 +81,7 @@ with sync_playwright() as p:
     pg.locator("#vlist [data-vsw]").first.click()
     check(f"la prima vista è rimasta com'era: gruppo '{pg.locator('#grpName').inner_text()}', primo '{ids(pg)[0]}', aperti {pg.locator('#grid > .card.open').count()}",
           pg.locator("#grpName").inner_text() == "Basi tech" and ids(pg)[0] == "Postman" and pg.locator("#grid > .card.open").count() >= 1)
-    pg.click("#menuBtn"); pg.locator('#menu [data-m="az"]').click()
+    pg.locator("#chips .chip.azione", has_text="A–Z").click(); pg.wait_for_timeout(200)
     check("Ordine alfabetico ripristina A-Z", ids(pg)[0] in ("AAA nuovo", "API"))
     with pg.expect_download() as dl:
         pg.click("#saveBtn")
