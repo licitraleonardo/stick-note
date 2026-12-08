@@ -6,6 +6,15 @@ backend e possono cambiare senza toccare l'app.
 """
 from .bozza import PALETTE
 
+# nota: un appunto preso di fretta, scritto o dettato
+NOTA = {
+    "type": "object", "additionalProperties": False, "required": ["titolo", "descrizione"],
+    "properties": {
+        "titolo": {"type": "string", "description": "Di cosa parla l’appunto. Massimo 40 caratteri, senza punto finale."},
+        "descrizione": {"type": "string", "description": "Lo stesso appunto, ripulito. Massimo 280 caratteri. Niente di aggiunto."},
+    },
+}
+
 # estrai: gli appunti ricavati da un file solo
 APPUNTI = {
     "type": "object", "additionalProperties": False, "required": ["appunti"],

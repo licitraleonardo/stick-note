@@ -28,6 +28,9 @@ ORIGINI = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") i
 ]
 
 QUOTA_INGEST = _int("QUOTA_INGEST", 3)
+# gli appunti costano poco (una chiamata a Haiku su due righe, mezzo centesimo al
+# minuto di trascrizione): se ne possono fare di più, e sopra c’è comunque il tetto
+QUOTA_NOTA = _int("QUOTA_NOTA", 10)
 QUOTA_ONBOARDING = _int("QUOTA_ONBOARDING", 2)
 DAILY_BUDGET_EUR = _float("DAILY_BUDGET_EUR", 10.0)
 USD_EUR = _float("USD_EUR", 0.92)        # i prezzi dell'API sono in dollari, il tetto in euro
@@ -41,6 +44,10 @@ MAX_FILE = _int("MAX_FILE", 10)
 MAX_BYTE = _int("MAX_BYTE", 20 * 1024 * 1024)
 MAX_TESTO = _int("MAX_TESTO", 50_000)
 MAX_PAGINE = _int("MAX_PAGINE", 100)
+
+# limiti dell’appunto rapido: un biglietto, non un documento
+MAX_NOTA = _int("MAX_NOTA", 2000)                 # caratteri dell’appunto scritto
+MAX_NOTA_BYTE = _int("MAX_NOTA_BYTE", 5 * 1024 * 1024)   # circa cinque minuti di webm
 EFFORT = os.environ.get("EFFORT", "medium")
 
 INTESTAZIONE_CLIENTE = "X-Stick-Note-Cliente"   # l'id anonimo che genera l'app

@@ -62,11 +62,13 @@ POST /api/onboarding   { ambiti: ["casa","lavoro",...], descrizione: "testo libe
                        (la bozza sta in schema/bozza.schema.json)
 POST /api/ingest       multipart: file[] (max 10), testo, contesto (JSON)
                        → 200 text/event-stream: eventi "fase" {nome, fatto, totale} … ultimo evento "bozza" {bozza}
+POST /api/nota         multipart: testo *oppure* audio (uno dei due)
+                       → 200 { nota: {titolo, descrizione}, rimaste }  (nessun SSE: una chiamata sola)
 GET  /api/quota        → { rimaste, totale }
 ```
 
 - `Contesto` = gruppi esistenti `[{nome, categorie:[nome], titoli:[...] }]`, solo nomi e titoli: serve per non duplicare e per usare i gruppi che ci sono già.
-- Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest e 2 onboarding per id; tetto di spesa globale di €10 al giorno. Superata: 429 con `{rimaste: 0}`.
+- Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest, 2 onboarding e 10 note per id (una nota costa un centesimo di centesimo di token, mezzo centesimo al minuto di trascrizione: se ne possono fare di più); tetto di spesa globale di €10 al giorno. Superata: 429 con `{rimaste: 0}`.
 - CORS solo verso il dominio GitHub Pages e `localhost`.
 - Non salvare i file né i testi: elaborazione in memoria, log solo con metadati (tipo, dimensione, durata, token).
 - Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro. Per l'audio non c'è un limite di durata a parte: lo tiene il limite di peso, e la spesa la ferma `DAILY_BUDGET_EUR`.
@@ -87,6 +89,17 @@ prepara ─▶ trascrivi ─▶ estrai (per ogni file, in parallelo) ─▶ ragg
 5. **valida** — `tools/valida.py` (schema + regole). Con errori torna a **componi** passando l'elenco degli errori; dopo 2 tentativi restituisce la bozza filtrata delle parti non valide.
 
 Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `componi`, `valida`.
+
+### L'appunto rapido (`/api/nota`)
+
+Nessun grafo: un grafo da un nodo non aggiungerebbe niente.
+
+1. Se arriva una registrazione, va a Whisper (`server/app/audio.py`) e i minuti entrano nel tetto di spesa. Senza chiave OpenAI l'audio è rifiutato in partenza (503).
+2. Il testo (scritto o trascritto) va a `MODEL_FAST` con `schemi.NOTA`, `prompts/nota.md` e `max_tokens=400`: torna `{titolo, descrizione}`.
+3. Il prompt dice di **non aggiungere niente**: il titolo lo inventa, la descrizione è lo stesso appunto ripulito dagli inciampi del parlato. Se non si capisce di cosa parla, il testo resta com'è e il titolo è generico.
+4. Limiti: 2000 caratteri scritti (`MAX_NOTA`), 5 MB di registrazione (`MAX_NOTA_BYTE`, circa cinque minuti di webm). L'app smette comunque di registrare a due minuti.
+
+Lo stick lo costruisce l'app, non il server: titolo, descrizione, nessuna sezione, gruppo e vista "Bozze".
 
 ### Grafo onboarding
 
@@ -116,6 +129,7 @@ Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-
 
 ## 6. Privacy e riservatezza
 - I file vanno all'API di Claude e le registrazioni a OpenAI: la casella da spuntare li nomina tutti e due, sempre, anche quando non c'è audio. Dirlo solo quando serve avrebbe tenuto la frase più corta, ma fa scoprire a chi carica un audio una cosa che poteva sapere prima.
+- **L'appunto rapido fa eccezione alla casella**: nel suo pannello c'è una riga sempre visibile che dice dove va il testo (e la registrazione), senza niente da spuntare. Per un appunto da dieci secondi una casella a ogni giro sarebbe un ostacolo, e il consenso lo dà il gesto: stai scrivendo o dettando dentro un campo che si chiama così. Il resto non cambia: niente contenuti conservati, niente log dei testi.
 - Il server non conserva contenuti. Niente analytics sui contenuti.
 - Prompt: non inventare persone, aziende o dati personali; niente nomi reali di clienti o progetti negli esempi.
 - Da tenere a mente per l'uso personale: niente documenti di lavoro riservati nella versione pubblica.

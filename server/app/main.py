@@ -8,10 +8,10 @@ from typing import List
 
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import audio as AU, claude, config, costi, grafo as G, ingest as I
+from . import audio as AU, claude, config, costi, grafo as G, ingest as I, prompt as P, schemi
 from .quota import Quota
 
 log = logging.getLogger("stick-note")
@@ -58,7 +58,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
     def quota(request: Request, tipo: str = Query("onboarding"),
               cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
         q = app.state.quota
-        if tipo not in ("onboarding", "ingest"):
+        if tipo not in ("onboarding", "ingest", "nota"):
             raise HTTPException(400, "tipo sconosciuto")
         rimaste = 0 if q.spesa_finita() else q.rimaste(chi(request, cliente), tipo)
         return {"tipo": tipo, "rimaste": rimaste, "totale": q.totale(tipo)}
@@ -224,6 +224,70 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
 
         return StreamingResponse(manda(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/api/nota")
+    async def nota(request: Request,
+                   testo: str = Form(""),
+                   audio: UploadFile = File(default=None),
+                   cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
+        """Un appunto preso di fretta -> un titolo e una descrizione.
+
+        Una chiamata sola al modello veloce, un paio di secondi: niente grafo e
+        niente SSE, qui non c'e' nessuna fase da raccontare.
+        """
+        if not config.CHIAVE:
+            raise HTTPException(503, "il server non ha una chiave API")
+        if len(testo) > config.MAX_NOTA:
+            raise HTTPException(413, "appunto oltre %d caratteri" % config.MAX_NOTA)
+        dati = await audio.read() if audio is not None else b""
+        if len(dati) > config.MAX_NOTA_BYTE:
+            raise HTTPException(413, "registrazione oltre %d MB" % (config.MAX_NOTA_BYTE // 1024 // 1024))
+        if dati and not config.OPENAI_KEY:
+            raise HTTPException(503, "questo server non sa trascrivere l'audio")
+        if not dati and not testo.strip():
+            raise HTTPException(400, "niente da leggere")
+
+        q, id_cliente = app.state.quota, chi(request, cliente)
+        if q.spesa_finita():
+            raise HTTPException(429, detail={"rimaste": 0, "motivo": "tetto giornaliero"})
+        if not q.prendi(id_cliente, "nota"):
+            raise HTTPException(429, detail={"rimaste": 0, "motivo": "prove finite"})
+
+        partito, speso = time.monotonic(), 0.0
+        try:
+            detto = ""
+            if dati:
+                detto, secondi = await asyncio.to_thread(
+                    app.state.trascrivi, audio.filename or "appunto", audio.content_type or "", dati)
+                speso += costi.euro_audio(secondi)
+            quello_che_dice = (detto or testo).strip()
+            system, modello = P.carica("nota")
+            d, costo = await asyncio.to_thread(
+                app.state.chiedi, config.MODEL_FAST, system,
+                [{"role": "user", "content": P.riempi(modello, {"testo": quello_che_dice})}],
+                schemi.NOTA, 400)
+            speso += costo
+        except AU.ErroreAudio as e:
+            q.rendi(id_cliente, "nota")
+            log.warning("nota: trascrizione non riuscita in %.1fs: %s", time.monotonic() - partito, e.codice)
+            q.segna_spesa(speso)
+            return JSONResponse(status_code=502, content={"codice": e.codice})
+        except Exception as e:
+            q.rendi(id_cliente, "nota")              # colpa nostra: la prova non si consuma
+            log.warning("nota non riuscita in %.1fs, %.4f euro: %s",
+                        time.monotonic() - partito, speso, getattr(e, "codice", None) or e)
+            q.segna_spesa(speso)
+            return JSONResponse(status_code=502, content={"codice": getattr(e, "codice", "modello")})
+        q.segna_spesa(speso)
+        titolo = str(d.get("titolo") or "").strip()[:60]
+        descrizione = str(d.get("descrizione") or "").strip()[:400]
+        if not titolo:
+            q.rendi(id_cliente, "nota")
+            return JSONResponse(status_code=502, content={"codice": "bozza"})
+        log.info("nota: %.1fs, %.4f euro, %s", time.monotonic() - partito, speso,
+                 "dettata" if dati else "scritta")
+        return {"nota": {"titolo": titolo, "descrizione": descrizione},
+                "rimaste": q.rimaste(id_cliente, "nota")}
 
     return app
 

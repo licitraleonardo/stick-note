@@ -18,7 +18,7 @@ Dalla radice del repo, non da `server/`: il codice legge `schema/`, `tools/` e
 `prompts/`, che stanno un livello sopra.
 
 Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
-`/api/onboarding` dà 503. Comodo per lavorare sull'app senza spendere.
+`/api/onboarding` e `/api/nota` danno 503. Comodo per lavorare sull'app senza spendere.
 
 ## Endpoint
 
@@ -26,7 +26,8 @@ Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 |---|---|
 | `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → SSE: fasi con gli stick scritti, poi `{bozza, rimaste}` |
 | `POST /api/ingest` | multipart (`file` ripetuto, `testo`, `contesto`, `vista`) → SSE |
-| `GET /api/quota?tipo=onboarding\|ingest` | `{tipo, rimaste, totale}` |
+| `POST /api/nota` | multipart (`testo` **oppure** `audio`) → `{nota: {titolo, descrizione}, rimaste}`. Una risposta sola: è una chiamata a `MODEL_FAST` su due righe, non c'è niente da raccontare |
+| `GET /api/quota?tipo=onboarding\|ingest\|nota` | `{tipo, rimaste, totale}` |
 | `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |
 
 L'app manda il suo id anonimo (`postit-cliente`) nell'intestazione

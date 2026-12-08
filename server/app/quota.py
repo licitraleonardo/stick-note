@@ -9,7 +9,8 @@ codice parla solo con questa classe.
 import datetime, threading
 from . import config
 
-TIPI = {"onboarding": lambda: config.QUOTA_ONBOARDING, "ingest": lambda: config.QUOTA_INGEST}
+TIPI = {"onboarding": lambda: config.QUOTA_ONBOARDING, "ingest": lambda: config.QUOTA_INGEST,
+        "nota": lambda: config.QUOTA_NOTA}
 
 def _oggi():
     return datetime.datetime.now(datetime.timezone.utc).date()
