@@ -24,13 +24,15 @@ Poi l'app, in un altro terminale, che deve stare su un'origine http (da
 
 ```
 API=http://localhost:8080 python tools/pubblica.py sito
-python -m http.server 8000 --directory sito
+python -m http.server 5173 --directory sito
 ```
 
-e si apre `http://localhost:8000`. Con `ALLOWED_ORIGINS` vuoto il server
-accetta gia' `localhost:8000`, quindi non c'e' altro da impostare. Se la porta
-8000 e' occupata da un server di prova di prima, chiudilo: due server sulla
-stessa porta servono file diversi, e si finisce a provare una copia vecchia.
+e si apre `http://localhost:5173`. Con `ALLOWED_ORIGINS` vuoto il server
+accetta gia' `localhost:5173`, `localhost:8000` e `127.0.0.1:8000`, quindi non
+c'e' altro da impostare. La 5173 e non la 8000 perche' sulla 8000 capita di
+trovarci un server di prova lasciato acceso: due server sulla stessa porta
+servono file diversi, e si finisce a provare una copia vecchia senza capire
+perche'.
 
 Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 `/api/onboarding` e `/api/nota` danno 503. Comodo per lavorare sull'app senza spendere.
