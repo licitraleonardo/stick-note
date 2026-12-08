@@ -44,4 +44,5 @@ Decisioni prese in `docs/SPEC-agenti.md` §8: backend B su Fly.io, quota 3 inges
 ## Fase 5 — Dopo
 - [x] Audio: nodo `trascrivi` con Whisper di OpenAI prima di `estrai`; la registrazione tiene il suo numero e prosegue come un file di testo. I minuti entrano nel tetto di spesa.
 - [x] Modalità "chiave tua" per l'onboarding: la chiave si mette dal menu "⋯", e l'app chiama l'API da sola con l'intestazione `anthropic-dangerous-direct-browser-access`. Prompt e schema li incorpora `demo/make_demo.py`, così restano scritti in un posto solo.
+- [x] Dettatura dal vivo: `WS /api/dettatura` fa da ponte verso la trascrizione in tempo reale di OpenAI, il testo compare nella casella mentre parli e c'è un tasto di pausa. Se il ponte non si apre si ricade sulla registrazione intera di `/api/nota`. Si paga a minuti e quasi il triplo di whisper: la quota conta i secondi.
 - [ ] "Chiave tua" anche per il "carica e riassumi": vuole il grafo a tre stadi riscritto in JavaScript (§8, decisione 7).

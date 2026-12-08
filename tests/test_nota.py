@@ -34,12 +34,15 @@ def miei(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-miei")
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
 
-    def apri(dove=API, stato=200, risposta=None):
-        visti = []
+    def apri(dove=API, stato=200, risposta=None, ponte=True, eventi=None):
+        """`ponte` finge il WebSocket della dettatura dal vivo; a False l'app ci
+        ricade sulla registrazione di /api/nota, come con un server vecchio."""
+        visti, detto = [], {"pezzi": 0, "ws": None}
         ctx = b.new_context(viewport={"width": 1280, "height": 900}, permissions=["microphone"])
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text
+                and "WebSocket connection to" not in m.text     # il ponte che non c'e': e' la prova del ripiego
                 and errors.append(m.text))
         def al_server(route):
             if route.request.method == "OPTIONS":
@@ -49,13 +52,26 @@ with sync_playwright() as p:
             route.fulfill(status=stato, content_type="application/json",
                           headers=CORS, body=json.dumps(corpo, ensure_ascii=False))
         pg.route("https://backend.esempio.test/**", al_server)
+        if ponte:
+            def al_ponte(ws):
+                detto["ws"] = ws
+                def dal_browser(m):
+                    d = json.loads(m)
+                    if d["t"] == "a": detto["pezzi"] += 1
+                    elif d["t"] == "stop":
+                        for e in (eventi if eventi is not None else
+                                  [{"t": "f", "id": "it1", "testo": "chiamare l'idraulico"}]):
+                            ws.send(json.dumps(e, ensure_ascii=False))
+                        ws.close()
+                ws.on_message(dal_browser)
+            pg.route_web_socket("**/api/dettatura*", al_ponte)
         pg.goto(dove); pg.wait_for_timeout(800)
         pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding del primo avvio
         pg.locator("#mBtns button").click(); pg.wait_for_timeout(400)   # e via il suo avviso
-        return ctx, pg, visti
+        return ctx, pg, visti, detto
 
     # ---- il gruppo flottante ----
-    ctx, pg, _ = apri()
+    ctx, pg, _, detto = apri()
     dentro = pg.evaluate("[...document.querySelectorAll('#fab button')].map(e => e.id)")
     check(f"i tre pulsanti stanno nel gruppo flottante: {dentro}",
           dentro == ["notaBtn", "voceBtn", "addBtn"])
@@ -78,9 +94,10 @@ with sync_playwright() as p:
         pg.click("#voceBtn"); pg.wait_for_timeout(250)
         d = pg.locator("#mBtns button", has_text="Detta")
         if d.count(): d.click()
+        pg.wait_for_timeout(250)
 
     # ---- l'appunto scritto ----
-    ctx, pg, visti = apri()
+    ctx, pg, visti, detto = apri()
     pg.click("#notaBtn"); pg.wait_for_timeout(300)
     check("l'appunto apre il suo pannello", not pg.locator("#nota").is_hidden())
     dentro = pg.evaluate("[...document.querySelectorAll('#nota .mbox > *')].filter(e => e.offsetParent).map(e => e.tagName)")
@@ -114,7 +131,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- Escape, e il pannello che non manda niente a vuoto ----
-    ctx, pg, visti = apri()
+    ctx, pg, visti, detto = apri()
     pg.click("#notaBtn"); pg.wait_for_timeout(250)
     check("col pannello vuoto «Crea» non manda niente", pg.locator("#nVai").is_enabled())
     pg.click("#nVai"); pg.wait_for_timeout(400)
@@ -124,7 +141,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- la dettatura: prima di aprire il microfono dice dove va la registrazione ----
-    ctx, pg, visti = apri()
+    ctx, pg, visti, detto = apri()
     pg.click("#voceBtn"); pg.wait_for_timeout(300)
     av = pg.locator("#mTxt").inner_text()
     check(f"prima del microfono dice dove va la registrazione: '{av}'",
@@ -134,33 +151,91 @@ with sync_playwright() as p:
     pg.locator("#mBtns button").first.click(); pg.wait_for_timeout(700)
     check("rinunciando, il microfono non si apre",
           "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
-    detta(pg); pg.wait_for_timeout(1200)
-    check("mentre registra il pulsante lo dice",
-          "rec" in (pg.locator("#voceBtn").get_attribute("class") or ""))
-    sec = pg.locator("#voceSec").inner_text()
-    check(f"e conta i secondi: «{sec}»", sec.startswith("0:"))
-    pg.click("#voceBtn"); pg.wait_for_timeout(1500)
-    check("fermata, il pulsante torna com'era",
-          "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
-    check(f"la registrazione e' arrivata al server ({len(visti)} chiamate)", len(visti) == 1)
+    ctx.close()
+
+    # ---- la dettatura dal vivo ----
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1500)
+    check("dettando si apre il pannello dell'appunto, con la casella in vista",
+          not pg.locator("#nota").is_hidden() and pg.locator("#nTesto").is_visible())
+    check("e la barra della dettatura compare", pg.locator("#nDet").is_visible())
+    check(f"i pezzi di audio partono davvero ({detto['pezzi']})", detto["pezzi"] > 0)
+    sec = pg.locator("#nSec").inner_text()
+    check(f"e i secondi si contano nel pannello: «{sec}»", sec.startswith("0:"))
+    # il parziale compare nella casella mentre parli
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "il rubinetto"}))
+    pg.wait_for_timeout(400)
+    check(f"il testo compare nella casella mentre parli: '{pg.input_value('#nTesto')}'",
+          "il rubinetto" in pg.input_value("#nTesto"))
+    pg.screenshot(path=R + "/tests/shots/n1_dettatura.png")
+    # pausa
+    pg.click("#nPausa"); pg.wait_for_timeout(200)
+    fermi = detto["pezzi"]
+    check("in pausa il pulsante lo dice", "Riprendi" in pg.locator("#nPausa").inner_text())
+    pg.wait_for_timeout(900)
+    check(f"e non parte piu' audio ({fermi} -> {detto['pezzi']})", detto["pezzi"] == fermi)
+    fermo = pg.locator("#nSec").inner_text()
+    pg.wait_for_timeout(900)
+    check(f"i secondi stanno fermi ({fermo} -> {pg.locator('#nSec').inner_text()})",
+          pg.locator("#nSec").inner_text() == fermo)
+    pg.click("#nPausa"); pg.wait_for_timeout(900)
+    check(f"ripresa, l'audio riparte ({fermi} -> {detto['pezzi']})", detto["pezzi"] > fermi)
+    # "Crea" chiude il microfono, aspetta l'ultima trascrizione e manda
+    pg.click("#nVai"); pg.wait_for_timeout(2000)
+    check("il pannello si chiude", pg.locator("#nota").is_hidden())
+    check("la dettatura si spegne", pg.locator("#nDet").is_hidden()
+          and "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    check(f"all'API e' andato il testo, non l'audio ({len(visti)} chiamate)", len(visti) == 1)
     if visti:
         grezzo = (visti[0].post_data_buffer or b"").decode("utf-8", "replace")
-        check('manda il file come "audio"', 'name="audio"' in grezzo and "appunto.webm" in grezzo)
-    check(f"e lo stick dettato nasce in Bozze: {titoli(pg)}",
+        check(f"il testo mandato e' quello trascritto",
+              'name="testo"' in grezzo and "idraulico" in grezzo and 'name="audio"' not in grezzo)
+    check(f"e lo stick nasce in Bozze: {titoli(pg)}",
           NOTA["titolo"] in titoli(pg) and attiva(pg) == "Bozze")
     ctx.close()
 
-    # ---- Escape mentre registra butta via ----
-    ctx, pg, visti = apri()
-    detta(pg); pg.wait_for_timeout(900)
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
-    check("Escape mentre registra non manda niente",
-          len(visti) == 0 and "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    # ---- correggendo a mano, la dettatura non ti riscrive sopra ----
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1200)
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "il rubinettt"}))
+    pg.wait_for_timeout(300)
+    pg.fill("#nTesto", "il rubinetto perde")
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "o della cucina"}))
+    pg.wait_for_timeout(500)
+    check(f"quello che hai scritto resta: '{pg.input_value('#nTesto')}'",
+          pg.input_value("#nTesto") == "il rubinetto perde")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    ctx.close()
+
+    # ---- Escape mentre detta butta via ----
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1000)
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "qualcosa"}))
+    pg.wait_for_timeout(300)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(900)
+    check("Escape mentre detta non manda niente",
+          len(visti) == 0 and pg.locator("#nota").is_hidden())
     check("e non crea nessuno stick", "Bozze" not in viste(pg))
+    check("il microfono si spegne", "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    ctx.close()
+
+    # ---- senza ponte si ricade sulla registrazione di prima ----
+    ctx, pg, visti, detto = apri(ponte=False)
+    detta(pg); pg.wait_for_timeout(1800)
+    check("senza ponte parte la registrazione di prima",
+          "rec" in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    check(f"e lo dice: «{pg.locator('#toast').inner_text()}»",
+          "dal vivo" in pg.locator("#toast").inner_text())
+    pg.click("#voceBtn"); pg.wait_for_timeout(1800)
+    check(f"fermata, la registrazione va a /api/nota ({len(visti)} chiamate)", len(visti) == 1)
+    if visti:
+        grezzo = (visti[0].post_data_buffer or b"").decode("utf-8", "replace")
+        check('manda il file come "audio"', 'name="audio"' in grezzo and "appunto.webm" in grezzo)
+    check(f"e lo stick dettato nasce lo stesso: {titoli(pg)}", NOTA["titolo"] in titoli(pg))
     ctx.close()
 
     # ---- prove finite ----
-    ctx, pg, _ = apri(stato=429, risposta={"detail": {"rimaste": 0, "motivo": "prove finite"}})
+    ctx, pg, _, detto = apri(stato=429, risposta={"detail": {"rimaste": 0, "motivo": "prove finite"}})
     pg.click("#notaBtn"); pg.fill("#nTesto", "qualcosa"); pg.click("#nVai"); pg.wait_for_timeout(700)
     check(f"quota finita: «{pg.locator('#nStato').inner_text()}»",
           pg.locator("#nStato").inner_text() == "Le prove gratuite sono finite")
@@ -169,14 +244,14 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- il server risponde male ----
-    ctx, pg, _ = apri(stato=500, risposta={"detail": "bum"})
+    ctx, pg, _, detto = apri(stato=500, risposta={"detail": "bum"})
     pg.click("#notaBtn"); pg.fill("#nTesto", "qualcosa"); pg.click("#nVai"); pg.wait_for_timeout(700)
     check(f"500: «{pg.locator('#nStato').inner_text()}»",
           pg.locator("#nStato").inner_text() == "Non è riuscito, puoi riprovare")
     ctx.close()
 
     # ---- telefono ----
-    ctx, pg, _ = apri()
+    ctx, pg, _, detto = apri()
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(300)
     sw, cw = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
     check(f"telefono: niente scroll orizzontale ({sw} su {cw})", sw <= cw)

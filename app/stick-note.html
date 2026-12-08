@@ -81,6 +81,16 @@ button{-webkit-tap-highlight-color:transparent}
 .obamb{display:flex;flex-wrap:wrap;gap:6px}
 .obt{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
 .obs{margin:0;font-size:14px}
+.ndet{display:flex;align-items:center;gap:10px}
+.dbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
+.dbtn:hover{background:var(--hover)}
+.dbtn svg{width:14px;height:14px}
+.dbtn .dgo,.ndet.pausa .dbtn .dpau{display:none}
+.ndet.pausa .dbtn .dgo{display:block}
+.dsec{font-size:14px;font-variant-numeric:tabular-nums}
+.ndet .reco{flex:none;width:9px;height:9px;border-radius:50%;background:#E0564E;animation:pulsa 1.4s infinite}
+.ndet.pausa .reco{animation:none;opacity:.35}
+@keyframes pulsa{0%,100%{opacity:1}50%{opacity:.25}}
 /* tre puntini che pulsano accanto al messaggio: l'attesa si vede anche quando il testo sta fermo */
 .obs .pts{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
 .obs .pts i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.25;animation:pts 1.1s linear infinite}
@@ -411,6 +421,10 @@ body.lb-open{overflow:hidden}
 
 <div class="modal" id="nota" hidden role="dialog" aria-modal="true" data-ta="notaTitolo"><div class="mbox chbox">
   <textarea class="obt" id="nTesto" rows="3" maxlength="2000" data-tp="notaPh" data-ta="notaPh"></textarea>
+  <div class="ndet" id="nDet" hidden>
+    <button type="button" class="dbtn" id="nPausa"><svg class="dpau" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg><svg class="dgo" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg><span id="nPausaT"></span></button>
+    <span class="reco" aria-hidden="true"></span><span class="dsec" id="nSec"></span>
+  </div>
   <p class="obs" id="nStato" hidden></p>
   <div class="mbtns">
     <button type="button" id="nChiudi" data-t="annulla"></button>
@@ -799,6 +813,10 @@ var TXT = {
   notaDoveVoce: "Quando detti, la registrazione va a OpenAI per la trascrizione, e il testo a Claude.",
   notaVai: "Crea",
   notaDetta: "Detta",
+  dettaPausa: "Pausa",
+  dettaRiprendi: "Riprendi",
+  dettaFinisco: "Finisco di ascoltare",
+  dettaRipiego: "La dettatura dal vivo non è disponibile: registro e trascrivo alla fine",
   notaLavora: "Ci penso",
   notaTrascrivo: "Ascolto e trascrivo",
   notaBozze: "Bozze",
@@ -3123,7 +3141,8 @@ sZona.addEventListener("drop", function(e){
    titolo, e lo stick nasce nella vista "Bozze". Niente gruppi da scegliere, niente
    sezioni: se serve di piu' c'e' il "+". Senza backend i due pulsanti non ci sono. */
 var nota = $("nota"), nTesto = $("nTesto"), nStato = $("nStato"), nVai = $("nVai"),
-    notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec");
+    notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec"),
+    nDet = $("nDet"), nPausa = $("nPausa"), nPausaT = $("nPausaT"), nSec = $("nSec");
 var notaLavora = false, notaCorsa = null;
 var reg = null, regDati = [], regDa = 0, regTick = null, regButta = false;
 var REG_MAX = 120;                                       /* oltre non e' un appunto, e' una riunione */
@@ -3137,13 +3156,14 @@ function apriNota(dettato){
   if (!API) return;
   closeForm(); closePops();
   if (!dettato){ nTesto.value = ""; nTesto.hidden = false; }
-  else nTesto.hidden = true;                             /* dettando il testo non lo scrivi tu */
+  else nTesto.hidden = true;                             /* la vecchia dettatura: il testo arriva tutto in fondo */
   notaMostra(false, "");
   nota.hidden = false;
   if (!dettato) nTesto.focus();
 }
 function chiudiNota(){
   if (notaCorsa){ try { notaCorsa.abort(); } catch(e){} notaCorsa = null; }
+  dettaChiudi();                                         /* se stava dettando, il microfono si spegne qui */
   notaMostra(false, ""); nota.hidden = true; nTesto.hidden = false;
 }
 /* lo stick: titolo dal modello, descrizione dal testo, nessuna sezione */
@@ -3190,11 +3210,22 @@ function mandaNota(corpo, testo){
     if (!nota.hidden) notaMostra(false, TXT.obGiu);
   });
 }
-nVai.addEventListener("click", function(){
+function notaManda(){
   var t = nTesto.value.trim();
-  if (!t || notaLavora) return;
+  if (!t) return;
   var modulo = new FormData(); modulo.append("testo", t);
   mandaNota(modulo);
+}
+nVai.addEventListener("click", function(){
+  if (notaLavora) return;
+  if (dettaViva()){
+    /* chiudo il microfono e aspetto l'ultima trascrizione: se no le ultime parole
+       restano a meta' strada */
+    notaMostra(true, TXT.dettaFinisco);
+    dettaChiudi(function(){ notaMostra(false, ""); dettaDimentica(); notaManda(); });
+    return;
+  }
+  notaManda();
 });
 nChiudi.addEventListener("click", chiudiNota);
 nota.addEventListener("click", function(e){ if (e.target === nota && !notaLavora) chiudiNota(); });
@@ -3204,6 +3235,12 @@ nTesto.addEventListener("keydown", function(e){
 notaBtn.addEventListener("click", function(){ apriNota(false); });
 
 /* ---- la dettatura ---- */
+/* Due strade. Quella buona e' dal vivo: un WebSocket verso il nostro server, che fa
+   da ponte alla trascrizione in tempo reale di OpenAI (la chiave non arriva mai qui),
+   e il testo compare nella casella mentre parli, con un tasto di pausa.
+   Se il ponte non si apre -- rete, server vecchio senza l'endpoint, origine rifiutata --
+   si ricade sulla registrazione di prima: MediaRecorder e poi /api/nota in un colpo
+   solo. Cosi' la dettatura non sparisce mai del tutto. */
 function voceSegno(si){
   if (regTick){ clearInterval(regTick); regTick = null; }
   if (!si){
@@ -3220,10 +3257,187 @@ function voceSegno(si){
 }
 function fermaVoce(){ if (reg) try { reg.stop(); } catch(e){ reg = null; voceSegno(false); } }
 function annullaVoce(){ regButta = true; fermaVoce(); }
+
+/* ---- dettatura dal vivo ---- */
+var detta = null, dettaCtx = null, dettaNodo = null, dettaFlusso = null, dettaTick = null;
+var dettaPausa = false, dettaDa = 0, dettaSec = 0, dettaPoi = null, dettaAspetta = null;
+var dettaBase = "", dettaFisso = "", dettaOrdine = [], dettaPz = {}, dettaScarta = {};
+var DETTA_RATE = 24000;                                  /* la sessione di trascrizione accetta solo questo */
+
+function dettaViva(){ return !!detta; }
+function dettaSecondi(){ return dettaSec + (dettaPausa || !detta ? 0 : (Date.now() - dettaDa) / 1000); }
+
+function dettaDipingi(){
+  var coda = [];
+  for (var k = 0; k < dettaOrdine.length; k++){
+    var t = dettaPz[dettaOrdine[k]];
+    if (t) coda.push(t);
+  }
+  nTesto.value = [dettaBase, dettaFisso, coda.join(" ")].filter(Boolean).join(" ").replace(/\s+/g, " ");
+  nTesto.scrollTop = nTesto.scrollHeight;
+  nVai.disabled = !nTesto.value.trim();
+}
+function dettaOrologio(){
+  var t = Math.floor(dettaSecondi()), sec = t % 60;
+  nSec.textContent = Math.floor(t / 60) + ":" + (sec < 10 ? "0" : "") + sec;
+  if (t >= REG_MAX) dettaFerma();                        /* lo stesso limite della registrazione */
+}
+function dettaSegno(){
+  nDet.hidden = !detta;
+  nDet.classList.toggle("pausa", !!dettaPausa);
+  nPausaT.textContent = dettaPausa ? TXT.dettaRiprendi : TXT.dettaPausa;
+  if (detta){ voceBtn.classList.add("rec"); voceBtn.setAttribute("aria-label", TXT.fabFerma); }
+  else { voceBtn.classList.remove("rec"); voceBtn.setAttribute("aria-label", TXT.fabVoce); voceSec.textContent = ""; }
+}
+function dettaIndirizzo(){
+  return API.replace(/\/+$/, "").replace(/^http/, "ws") + "/api/dettatura?cliente=" + encodeURIComponent(cliente());
+}
+/* Float32 -> PCM16 little endian -> base64. btoa vuole una stringa, e una stringa
+   lunga a colpi di apply fa saltare lo stack: si va a fettine. */
+function dettaB64(campioni){
+  var n = campioni.length, otto = new Uint8Array(n * 2), k = 0, i, v;
+  for (i = 0; i < n; i++){
+    v = campioni[i];
+    v = v < -1 ? -1 : (v > 1 ? 1 : v);
+    v = Math.round(v * 32767);
+    otto[k++] = v & 255; otto[k++] = (v >> 8) & 255;
+  }
+  var pezzi = [], passo = 8192;
+  for (i = 0; i < otto.length; i += passo)
+    pezzi.push(String.fromCharCode.apply(null, otto.subarray(i, i + passo)));
+  return btoa(pezzi.join(""));
+}
+function dettaRiceve(m){
+  if (m.t === "p" || m.t === "f"){
+    if (dettaScarta[m.id || ""]) return;                 /* su quell'item hai gia' corretto a mano */
+    if (m.t === "p"){
+      if (!dettaPz.hasOwnProperty(m.id)) dettaOrdine.push(m.id);
+      dettaPz[m.id] = (dettaPz[m.id] || "") + (m.testo || "");
+    } else {
+      dettaFisso = [dettaFisso, m.testo || ""].filter(Boolean).join(" ");
+      delete dettaPz[m.id];
+      dettaOrdine = dettaOrdine.filter(function(x){ return x !== m.id; });
+    }
+    dettaDipingi();
+    return;
+  }
+  if (m.t === "err"){
+    dettaChiudi();
+    if (m.codice === "prove-finite" || m.codice === "tetto") notaMostra(false, TXT.obFinite);
+    else dettaRipiego();
+  }
+}
+/* chiude tutto e lascia il testo dov'e'. `poi` parte quando il server ha mandato
+   l'ultima trascrizione (o dopo un po', se non arriva). */
+function dettaChiudi(poi){
+  if (dettaTick){ clearInterval(dettaTick); dettaTick = null; }
+  if (dettaNodo){ try { dettaNodo.disconnect(); } catch(e){} dettaNodo = null; }
+  if (dettaCtx){ try { dettaCtx.close(); } catch(e){} dettaCtx = null; }
+  if (dettaFlusso){ dettaFlusso.getTracks().forEach(function(t){ t.stop(); }); dettaFlusso = null; }
+  var w = detta; detta = null; dettaPausa = false; dettaSec = 0;
+  if (w){
+    try { if (w.readyState === 1) w.send(JSON.stringify({ t: "stop" })); } catch(e){}
+    if (poi){
+      dettaPoi = poi;
+      dettaAspetta = setTimeout(function(){ dettaFine(); }, 4000);   /* se la definitiva non arriva */
+      w.addEventListener("close", function(){ dettaFine(); });
+      w.addEventListener("message", function(e){
+        var m = null; try { m = JSON.parse(e.data); } catch(x){}
+        if (m) dettaRiceve(m);
+      });
+      setTimeout(function(){ try { w.close(); } catch(e){} }, 3500);
+    } else try { w.close(); } catch(e){}
+  } else if (poi) poi();
+  dettaSegno();
+  if (!poi) dettaDimentica();
+}
+function dettaDimentica(){
+  dettaBase = ""; dettaFisso = ""; dettaOrdine = []; dettaPz = {}; dettaScarta = {};
+}
+function dettaFine(){
+  if (dettaAspetta){ clearTimeout(dettaAspetta); dettaAspetta = null; }
+  var f = dettaPoi; dettaPoi = null;
+  if (f) f();
+}
+function dettaFerma(){ dettaChiudi(); }
+function dettaRipiego(){
+  /* niente ponte: la dettatura di prima, che manda la registrazione intera a fine giro */
+  toast(TXT.dettaRipiego, 5000);
+  vocePerVecchia();
+}
+function dettaInizia(){
+  var w;
+  try { w = new WebSocket(dettaIndirizzo()); }
+  catch(e){ dettaRipiego(); return; }
+  var partito = false;
+  w.addEventListener("open", function(){
+    partito = true; detta = w;
+    /* il pannello si apre solo ora: se il ponte non c'e' si ricade sulla
+       registrazione di prima, che il pannello non lo vuole aperto (e coprirebbe
+       il microfono, che li' e' anche il tasto per fermare) */
+    apriNota(false);
+    dettaBase = ""; dettaFisso = ""; dettaOrdine = []; dettaPz = {}; dettaScarta = {};
+    dettaMicrofono(w);
+  });
+  w.addEventListener("message", function(e){
+    if (detta !== w) return;
+    var m = null; try { m = JSON.parse(e.data); } catch(x){}
+    if (m) dettaRiceve(m);
+  });
+  w.addEventListener("error", function(){ if (!partito) dettaRipiego(); });
+  w.addEventListener("close", function(){
+    if (!partito){ dettaRipiego(); return; }
+    if (detta === w){ detta = null; dettaChiudi(); }
+  });
+}
+function dettaMicrofono(w){
+  var Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !Ctx){
+    detta = null; try { w.close(); } catch(e){} dettaRipiego(); return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function(flusso){
+    if (detta !== w){ flusso.getTracks().forEach(function(t){ t.stop(); }); return; }
+    dettaFlusso = flusso;
+    try { dettaCtx = new Ctx({ sampleRate: DETTA_RATE }); }
+    catch(e){ dettaCtx = new Ctx(); }
+    var fonte = dettaCtx.createMediaStreamSource(flusso);
+    /* ScriptProcessorNode e' deprecato, ma AudioWorklet vuole un file a parte e una
+       `class`, cioe' ES6 in un file che per regola e' ES5. Per un appunto da due
+       minuti la differenza non si sente: e' un debito, non una svista. */
+    dettaNodo = dettaCtx.createScriptProcessor(4096, 1, 1);
+    dettaNodo.onaudioprocess = function(e){
+      if (!detta || dettaPausa) return;
+      try { detta.send(JSON.stringify({ t: "a", b: dettaB64(e.inputBuffer.getChannelData(0)) })); } catch(x){}
+    };
+    fonte.connect(dettaNodo); dettaNodo.connect(dettaCtx.destination);
+    dettaDa = Date.now(); dettaSec = 0; dettaPausa = false;
+    dettaSegno(); dettaOrologio();
+    dettaTick = setInterval(dettaOrologio, 500);
+  }, function(){
+    detta = null; try { w.close(); } catch(e){}
+    toast(TXT.notaMic);
+  });
+}
+nPausa.addEventListener("click", function(){
+  if (!detta) return;
+  if (dettaPausa){ dettaPausa = false; dettaDa = Date.now(); }
+  else { dettaSec = dettaSecondi(); dettaPausa = true; }
+  if (dettaFlusso) dettaFlusso.getTracks().forEach(function(t){ t.enabled = !dettaPausa; });
+  dettaSegno(); dettaOrologio();
+});
+/* Correggi a mano mentre parla: quello che c'e' nella casella diventa la nuova base,
+   e di quello che era in volo non si tiene conto, se no te lo riscrive sopra. */
+nTesto.addEventListener("input", function(){
+  if (!detta) return;
+  dettaOrdine.forEach(function(id){ dettaScarta[id] = 1; });
+  dettaBase = nTesto.value; dettaFisso = ""; dettaOrdine = []; dettaPz = {};
+});
+
+/* ---- il pulsante del microfono ---- */
 var voceDetto = false;                                   /* dove va la registrazione: detto una volta */
 function voce(){
-  if (reg){ fermaVoce(); return; }
-  /* Il pannello non ha più la riga che lo spiega, ma prima di aprire il microfono
+  if (detta || reg){ fermaTutto(); return; }
+  /* Il pannello non ha piu' la riga che lo spiega, ma prima di aprire il microfono
      dove finisce la registrazione va detto: una volta per sessione, e si zittisce. */
   if (!voceDetto && !zitto("voce")){
     ask(TXT.notaDoveVoce, [{ label: TXT.annulla },
@@ -3232,6 +3446,12 @@ function voce(){
     return;
   }
   voceDetto = true;
+  if (!API){ toast(TXT.notaMic); return; }
+  dettaInizia();                                         /* il pannello si apre quando il ponte risponde */
+}
+function fermaTutto(){ if (reg) fermaVoce(); else dettaFerma(); }
+/* la dettatura di prima, tutta in fondo: resta come ripiego */
+function vocePerVecchia(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder !== "function"){
     toast(TXT.notaMic); return;
   }
