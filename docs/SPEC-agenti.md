@@ -129,7 +129,7 @@ Regole complete in `docs/CONTRATTO-DATI.md` §3. Test con `tests/fixtures/bozza-
 
 ## 6. Privacy e riservatezza
 - I file vanno all'API di Claude e le registrazioni a OpenAI: la casella da spuntare li nomina tutti e due, sempre, anche quando non c'è audio. Dirlo solo quando serve avrebbe tenuto la frase più corta, ma fa scoprire a chi carica un audio una cosa che poteva sapere prima.
-- **L'appunto rapido fa eccezione alla casella**: nel suo pannello c'è una riga sempre visibile che dice dove va il testo (e la registrazione), senza niente da spuntare. Per un appunto da dieci secondi una casella a ogni giro sarebbe un ostacolo, e il consenso lo dà il gesto: stai scrivendo o dettando dentro un campo che si chiama così. Il resto non cambia: niente contenuti conservati, niente log dei testi.
+- **L'appunto rapido fa eccezione alla casella**, perché a ogni giro sarebbe un ostacolo per dieci secondi di scrittura. Al suo posto, due messaggi che si dicono una volta e si zittiscono: **prima** di aprire il microfono, che la registrazione va a OpenAI e il testo a Claude — con Annulla e Detta, quindi il consenso è un gesto esplicito e non implicito; e a appunto fatto, che il testo è passato da Claude. Il pannello resta nudo: solo la casella in cui si scrive. Il resto non cambia: niente contenuti conservati, niente log dei testi.
 - Il server non conserva contenuti. Niente analytics sui contenuti.
 - Prompt: non inventare persone, aziende o dati personali; niente nomi reali di clienti o progetti negli esempi.
 - Da tenere a mente per l'uso personale: niente documenti di lavoro riservati nella versione pubblica.

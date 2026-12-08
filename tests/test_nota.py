@@ -73,16 +73,27 @@ with sync_playwright() as p:
     pg.click("#fCancel"); pg.wait_for_timeout(200)
     ctx.close()
 
+    def detta(pg):
+        """Preme il microfono e passa l'avviso su dove va la registrazione, se c'è."""
+        pg.click("#voceBtn"); pg.wait_for_timeout(250)
+        d = pg.locator("#mBtns button", has_text="Detta")
+        if d.count(): d.click()
+
     # ---- l'appunto scritto ----
     ctx, pg, visti = apri()
     pg.click("#notaBtn"); pg.wait_for_timeout(300)
-    check(f"l'appunto apre il suo pannello: «{pg.locator('#nTxt').inner_text()}»",
-          not pg.locator("#nota").is_hidden() and pg.locator("#nTxt").inner_text() == "Un appunto, di fretta")
-    check(f"e dice dove va il testo: «{pg.locator('#nDove').inner_text()}»",
-          "Claude" in pg.locator("#nDove").inner_text())
+    check("l'appunto apre il suo pannello", not pg.locator("#nota").is_hidden())
+    dentro = pg.evaluate("[...document.querySelectorAll('#nota .mbox > *')].filter(e => e.offsetParent).map(e => e.tagName)")
+    check(f"dentro c'è solo la casella e i pulsanti, niente spiegazioni: {dentro}",
+          dentro == ["TEXTAREA", "DIV"])
     pg.fill("#nTesto", "il rubinetto della cucina perde")
     pg.click("#nVai"); pg.wait_for_timeout(900)
     check("il pannello si chiude", pg.locator("#nota").is_hidden())
+    fatto = pg.locator("#mTxt").inner_text()
+    check(f"e lo dice in sovrimpressione: '{fatto}'",
+          pg.locator("#modal").is_visible() and "Bozze" in fatto and "Claude" in fatto
+          and pg.locator("#mCk").is_visible())
+    pg.check("#mCkIn"); pg.locator("#mBtns button").click(); pg.wait_for_timeout(400)
     check(f"lo stick nasce col titolo del server: {titoli(pg)}", NOTA["titolo"] in titoli(pg))
     nuovo = [m for m in miei(pg) if m["k"] == NOTA["titolo"]][0]
     check(f"con la descrizione presa dall'appunto e nessuna sezione: «{nuovo['t'][:30]}…», {nuovo['secs']}",
@@ -96,6 +107,8 @@ with sync_playwright() as p:
     check("e l'id anonimo del cliente", bool(visti[0].headers.get("x-stick-note-cliente")))
     # un secondo appunto non crea una seconda vista "Bozze"
     pg.click("#notaBtn"); pg.fill("#nTesto", "comprare il pane"); pg.click("#nVai"); pg.wait_for_timeout(900)
+    check("zittito l'avviso, il secondo appunto non apre più nessuna finestra",
+          not pg.locator("#modal").is_visible())
     check(f"il secondo appunto riusa la stessa vista: {viste(pg)}",
           len([v for v in viste(pg) if v == "Bozze"]) == 1 and len(visti) == 2)
     ctx.close()
@@ -110,9 +123,18 @@ with sync_playwright() as p:
     check("Escape chiude il pannello", pg.locator("#nota").is_hidden())
     ctx.close()
 
-    # ---- la dettatura ----
+    # ---- la dettatura: prima di aprire il microfono dice dove va la registrazione ----
     ctx, pg, visti = apri()
-    pg.click("#voceBtn"); pg.wait_for_timeout(1200)
+    pg.click("#voceBtn"); pg.wait_for_timeout(300)
+    av = pg.locator("#mTxt").inner_text()
+    check(f"prima del microfono dice dove va la registrazione: '{av}'",
+          pg.locator("#modal").is_visible() and "OpenAI" in av and "Claude" in av
+          and pg.locator("#mCk").is_visible())
+    check("e si può rinunciare", pg.locator("#mBtns button").first.inner_text() == "Annulla")
+    pg.locator("#mBtns button").first.click(); pg.wait_for_timeout(700)
+    check("rinunciando, il microfono non si apre",
+          "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
+    detta(pg); pg.wait_for_timeout(1200)
     check("mentre registra il pulsante lo dice",
           "rec" in (pg.locator("#voceBtn").get_attribute("class") or ""))
     sec = pg.locator("#voceSec").inner_text()
@@ -130,7 +152,7 @@ with sync_playwright() as p:
 
     # ---- Escape mentre registra butta via ----
     ctx, pg, visti = apri()
-    pg.click("#voceBtn"); pg.wait_for_timeout(900)
+    detta(pg); pg.wait_for_timeout(900)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(1200)
     check("Escape mentre registra non manda niente",
           len(visti) == 0 and "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))

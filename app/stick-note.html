@@ -408,10 +408,8 @@ body.lb-open{overflow:hidden}
   </div>
 </div></div>
 
-<div class="modal" id="nota" hidden role="dialog" aria-modal="true" aria-labelledby="nTxt"><div class="mbox chbox">
-  <p class="mtxt" id="nTxt" data-t="notaTitolo"></p>
+<div class="modal" id="nota" hidden role="dialog" aria-modal="true" data-ta="notaTitolo"><div class="mbox chbox">
   <textarea class="obt" id="nTesto" rows="3" maxlength="2000" data-tp="notaPh" data-ta="notaPh"></textarea>
-  <p class="chnota" id="nDove"></p>
   <p class="obs" id="nStato" hidden></p>
   <div class="mbtns">
     <button type="button" id="nChiudi" data-t="annulla"></button>
@@ -796,13 +794,14 @@ var TXT = {
   anteprimaQ: "Importare %s stick?",
   notaTitolo: "Un appunto, di fretta",
   notaPh: "Annota che…",
-  notaDove: "L’appunto va a Claude, che gli trova un titolo",
-  notaDoveVoce: "La registrazione va a OpenAI per la trascrizione, il testo a Claude",
+  notaDoveVoce: "Quando detti, la registrazione va a OpenAI per la trascrizione, e il testo a Claude.",
   notaVai: "Crea",
+  notaDetta: "Detta",
   notaLavora: "Ci penso",
   notaTrascrivo: "Ascolto e trascrivo",
   notaBozze: "Bozze",
   notaFatto: "In Bozze",
+  notaFattoLungo: "Appunto creato, è in Bozze. Il testo è passato da Claude, che gli ha trovato un titolo.",
   notaMic: "Il microfono non è disponibile",
   notaVuoto: "Nella registrazione non c’era parlato",
   obDomanda: "Per cosa la userai?",
@@ -3086,7 +3085,7 @@ sZona.addEventListener("drop", function(e){
 /* Un appunto preso di fretta: tu scrivi (o detti) due righe, il server ci mette un
    titolo, e lo stick nasce nella vista "Bozze". Niente gruppi da scegliere, niente
    sezioni: se serve di piu' c'e' il "+". Senza backend i due pulsanti non ci sono. */
-var nota = $("nota"), nTesto = $("nTesto"), nStato = $("nStato"), nVai = $("nVai"), nDove = $("nDove"),
+var nota = $("nota"), nTesto = $("nTesto"), nStato = $("nStato"), nVai = $("nVai"),
     notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec");
 var notaLavora = false, notaCorsa = null;
 var reg = null, regDati = [], regDa = 0, regTick = null, regButta = false;
@@ -3102,7 +3101,6 @@ function apriNota(dettato){
   closeForm(); closePops();
   if (!dettato){ nTesto.value = ""; nTesto.hidden = false; }
   else nTesto.hidden = true;                             /* dettando il testo non lo scrivi tu */
-  nDove.textContent = dettato ? TXT.notaDoveVoce : TXT.notaDove;
   notaMostra(false, "");
   nota.hidden = false;
   if (!dettato) nTesto.focus();
@@ -3122,7 +3120,8 @@ function notaSalva(titolo, descrizione){
   else insertView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
   addToView([gid]);
   setFlt({ g: [], c: [] });                              /* l'appunto nuovo non lo nasconde un filtro */
-  render(); openCard(rec.id); toast(TXT.notaFatto);
+  render(); openCard(rec.id);
+  avviso("nota", TXT.notaFattoLungo, null, TXT.notaFatto);
   var el = grid.querySelector('.card[data-id="' + rec.id + '"]');
   if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
@@ -3184,8 +3183,18 @@ function voceSegno(si){
 }
 function fermaVoce(){ if (reg) try { reg.stop(); } catch(e){ reg = null; voceSegno(false); } }
 function annullaVoce(){ regButta = true; fermaVoce(); }
+var voceDetto = false;                                   /* dove va la registrazione: detto una volta */
 function voce(){
   if (reg){ fermaVoce(); return; }
+  /* Il pannello non ha più la riga che lo spiega, ma prima di aprire il microfono
+     dove finisce la registrazione va detto: una volta per sessione, e si zittisce. */
+  if (!voceDetto && !zitto("voce")){
+    ask(TXT.notaDoveVoce, [{ label: TXT.annulla },
+                           { label: TXT.notaDetta, strong: true, fn: function(){ voceDetto = true; voce(); } }],
+        { nonPiu: "voce" });
+    return;
+  }
+  voceDetto = true;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder !== "function"){
     toast(TXT.notaMic); return;
   }
