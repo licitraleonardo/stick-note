@@ -78,7 +78,10 @@ with sync_playwright() as p:
     check(f"+ apre una vista vuota ('{pg.locator('#grpName').inner_text()}', post-it {len(ids(pg))})", pg.locator("#grpName").inner_text() == "Nuova vista" and len(ids(pg)) == 0)
     pg.keyboard.press("Escape")
     go(pg, "Casa")
-    pg.locator("#vlist [data-vsw]").first.click()
+    # la vista nuova ora nasce in fondo: la prima e' fuori dalle tre visibili, quindi
+    # apro l'elenco col "..." e la cerco per nome invece che per posizione
+    if pg.locator("#vlist [data-vmore]").count(): pg.locator("#vlist [data-vmore]").click(); pg.wait_for_timeout(200)
+    pg.locator("#vlist [data-vsw]", has_text="Basi tech").first.click(); pg.wait_for_timeout(300)
     check(f"la prima vista è rimasta com'era: gruppo '{pg.locator('#grpName').inner_text()}', primo '{ids(pg)[0]}', aperti {pg.locator('#grid > .card.open').count()}",
           pg.locator("#grpName").inner_text() == "Basi tech" and ids(pg)[0] == "Postman" and pg.locator("#grid > .card.open").count() >= 1)
     pg.locator("#chips .chip.azione", has_text="A–Z").click(); pg.wait_for_timeout(200)

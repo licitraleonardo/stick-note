@@ -9,11 +9,12 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - Nell'interfaccia un biglietto si chiama **stick**, mai "post-it": la parola resta solo nei dati (chiavi `postit-*`, campo `postit` degli schemi), dove cambiarla romperebbe i salvataggi già fatti.
 
 ## Viste (in alto a sinistra)
-- Pila delle viste, una per riga, nel loro ordine. Quella attiva è grande, con il "+" alla sua sinistra.
+- Pila delle viste, una per riga, nel loro ordine. Quella attiva è grande.
 - Si vedono al massimo 3 viste; se sono di più compare una riga "…" che le mostra tutte.
 - Clic su un'altra vista: ci passi. Clic sul nome della vista attiva: menu dei gruppi. Doppio clic sul nome: rinomina sul posto (nome vuoto = si chiama come i suoi gruppi).
 - Le righe si riordinano trascinandole.
-- "+" crea una vista vuota subito sotto e apre il menu con "Aggiungi gruppo".
+- **"+ Nuova vista" è l'ultima riga della pila**, sotto il "…" quando c'è: non è una vista, quindi non sta dentro la riga di nessuna. Crea una vista vuota **in fondo** — sempre nello stesso posto, qualunque sia quella attiva — e apre il menu con "Aggiungi gruppo".
+- Il **duplicato** invece nasce subito sotto il suo originale: si chiama "X · 2" e quel nome si capisce solo lì accanto.
 - Nel menu: Duplica questa vista (copia gruppi, filtri, disposizione), Elimina questa vista (finestra di conferma; se porta via gruppi che esistono solo lì, lo dice).
 - Ogni vista ricorda: gruppi, filtri accesi, ordine, stick aperti, misure.
 

@@ -44,7 +44,6 @@ button{-webkit-tap-highlight-color:transparent}
 .brand{position:relative;display:flex;align-items:flex-start;min-width:0;max-width:45%}
 .vlist{display:flex;flex-direction:column;gap:1px;min-width:0;max-width:100%}
 .vrow{display:flex;align-items:center;gap:4px;min-width:0;border-radius:8px;touch-action:none}
-.vrow .vgap{flex:none;width:30px}
 .vbtn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
 .vbtn:hover{background:var(--hover)}
 .vrow.drag{background:var(--hover);box-shadow:var(--pop-shadow);cursor:grabbing}
@@ -122,8 +121,8 @@ button{-webkit-tap-highlight-color:transparent}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
 .grpbtn:hover,.grpbtn[aria-expanded="true"]{background:var(--hover)}
-.newview{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg);font-size:18px;line-height:1;cursor:pointer}
-.newview:hover{background:var(--hover)}
+.vnew{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;cursor:pointer;opacity:.65}
+.vnew:hover{background:var(--hover);opacity:1}
 #q{flex:1 1 220px;min-width:0;max-width:460px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
 #q:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
 .tools{display:flex;gap:6px;align-items:center;margin-left:auto;position:relative}
@@ -1459,12 +1458,15 @@ function renderHeader(){
   sh.list.forEach(function(v, k){
     var on = c && v.id === c.id;
     h += '<div class="vrow' + (on ? " on" : "") + '" data-id="' + v.id + '" role="listitem">' +
-      (on ? '<button type="button" class="newview" id="newViewBtn" title="' + esc(TXT.nuovaVista) + '" aria-label="' + esc(TXT.nuovaVista) + '">+</button>' +
-            '<button type="button" class="grpbtn" id="grpBtn" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc(TXT.scegliGruppo) + '"><span id="grpName">' + esc(lb[v.id]) + '</span>' + CHEV + '</button>'
-          : '<span class="vgap"></span><button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button>') +
+      (on ? '<button type="button" class="grpbtn" id="grpBtn" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc(TXT.scegliGruppo) + '"><span id="grpName">' + esc(lb[v.id]) + '</span>' + CHEV + '</button>'
+          : '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button>') +
       '</div>';
   });
-  if (sh.more) h += '<div class="vrow vmorerow"><span class="vgap"></span><button type="button" class="vmore" data-vmore="1" aria-expanded="' + vState.all + '" title="' + esc(TXT.altreViste) + '" aria-label="' + esc(TXT.altreViste) + '">…</button></div>';
+  if (sh.more) h += '<div class="vrow vmorerow"><button type="button" class="vmore" data-vmore="1" aria-expanded="' + vState.all + '" title="' + esc(TXT.altreViste) + '" aria-label="' + esc(TXT.altreViste) + '">…</button></div>';
+  /* il "+" non e' una vista: sta in fondo, sempre nello stesso posto, anche quando
+     l'elenco e' troncato dal "…". Nella riga della vista attiva sembrava legato a
+     quella, ed e' da li' che veniva l'idea che la vista nuova la "seguisse". */
+  h += '<div class="vrow vnewrow"><button type="button" class="vnew" id="newViewBtn" title="' + esc(TXT.nuovaVista) + '"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button></div>';
   vlist.innerHTML = h;
   if (open) placeGrpPop();
   var name = c ? lb[c.id] : selLabel(getSel());
@@ -1573,7 +1575,7 @@ function renameViewInline(){
 var vDrag = null, vDragged = 0;
 vlist.addEventListener("pointerdown", function(e){
   var row = e.target.closest(".vrow");
-  if (!row || !row.getAttribute("data-id") || e.button > 0 || e.target.closest("input") || e.target.closest(".newview") || vlist.querySelectorAll(".vrow[data-id]").length < 2) return;
+  if (!row || !row.getAttribute("data-id") || e.button > 0 || e.target.closest("input") || e.target.closest(".vnew") || vlist.querySelectorAll(".vrow[data-id]").length < 2) return;
   vDrag = { row: row, y: e.clientY, on: false };
 });
 document.addEventListener("pointermove", function(e){
@@ -1585,7 +1587,7 @@ document.addEventListener("pointermove", function(e){
   e.preventDefault();
   var rows = [].slice.call(vlist.querySelectorAll(".vrow[data-id]")).filter(function(r){ return r !== vDrag.row; }), before = null;
   for (var i = 0; i < rows.length; i++){ var rc = rows[i].getBoundingClientRect(); if (e.clientY < rc.top + rc.height / 2){ before = rows[i]; break; } }
-  if (!before) before = vlist.querySelector(".vmorerow");
+  if (!before) before = vlist.querySelector(".vmorerow, .vnewrow");
   if (vDrag.row.nextSibling !== before) vlist.insertBefore(vDrag.row, before);
 });
 function endVDrag(){
@@ -2155,12 +2157,17 @@ function ensureViews(){
 }
 function switchView(id){ setS(CVKEY, id); state.q = ""; qInput.value = ""; render(); }
 /* + : una vista nuova e vuota, subito sotto; i gruppi li scegli tu */
+/* una vista nuova nasce in fondo: la pila e' l'ordine in cui le hai fatte, e dove
+   finisce non deve dipendere da dove ti trovi */
+function addView(v){ var vs = views(); vs.push(v); saveViews(vs); switchView(v.id); }
+/* un duplicato invece sta sotto il suo originale: si chiama "X · 2" e quel nome si
+   capisce solo li' accanto */
 function insertView(v){
   var vs = views(), c = curView(), i = 0;
   vs.forEach(function(x, k){ if (c && x.id === c.id) i = k; });
   vs.splice(i + 1, 0, v); saveViews(vs); switchView(v.id);
 }
-function newView(){ insertView({ id: uid("v"), name: "", sel: "", lay: cleanLay(null) }); grpAdd = true; openGrpPop(); }
+function newView(){ addView({ id: uid("v"), name: "", sel: "", lay: cleanLay(null) }); grpAdd = true; openGrpPop(); }
 /* Duplica: la stessa vista, con gli stessi gruppi, post-it aperti, misure e ordine */
 function duplicateView(){
   var c = curView(); if (!c) return;
@@ -3147,7 +3154,7 @@ function notaSalva(titolo, descrizione){
   if (!saveMine(m)) return;
   var v = views().filter(function(x){ return x.name === TXT.notaBozze; })[0];
   if (v) switchView(v.id);
-  else insertView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
+  else addView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
   addToView([gid]);
   setFlt({ g: [], c: [] });                              /* l'appunto nuovo non lo nasconde un filtro */
   render(); openCard(rec.id);

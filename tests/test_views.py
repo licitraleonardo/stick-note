@@ -28,11 +28,15 @@ with sync_playwright() as p:
     pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
     hdr = lambda: pg.locator("#grpName").inner_text()
     check(f"partenza: {rows(pg)}, niente occhio", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"] and pg.locator("#viewBtn").count() == 0)
-    plus = pg.locator("#newViewBtn").bounding_box(); name = pg.locator("#grpBtn").bounding_box()
-    check("il + sta a sinistra del nome", plus["x"] + plus["width"] <= name["x"])
+    righe = pg.evaluate("[...document.querySelectorAll('#vlist .vrow')].map(r => r.className)")
+    check(f"il + e' l'ultima riga della pila, non dentro la vista attiva: {righe}",
+          righe[-1] == "vrow vnewrow" and pg.locator(".vrow.on #newViewBtn").count() == 0)
     card(pg, "SAL").click()
     pg.click("#newViewBtn")
-    check(f"+ : vista vuota subito sotto {rows(pg)} + …", rows(pg) == ["Gergo di progetto", "*Nuova vista", "Basi tech"] and pg.locator("#vlist .vmore").count() == 1 and pg.locator("#grid > *").count() == 0)
+    check(f"+ : la vista nuova nasce in fondo {rows(pg)} + …",
+          rows(pg) == ["Basi tech", "Casa", "*Nuova vista"] and pg.locator("#vlist .vmore").count() == 1 and pg.locator("#grid > *").count() == 0)
+    check("e il + resta l'ultima riga, sotto il …",
+          pg.evaluate("[...document.querySelectorAll('#vlist .vrow')].map(r => r.className)")[-1] == "vrow vnewrow")
     check("+ : il menu è già aperto con i gruppi da aggiungere", pg.locator("#grpPop").is_visible() and pg.locator("#grpPop [data-add]").count() == 3)
     top = pg.evaluate("parseFloat(getComputedStyle(document.getElementById('grpPop')).top)"); rb = pg.evaluate("(() => { const r = document.querySelector('#vlist .vrow.on'); return r.offsetTop + r.offsetHeight; })()")
     check(f"menu sotto la vista attiva ({top} > {rb})", top > rb)
