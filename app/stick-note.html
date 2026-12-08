@@ -79,6 +79,13 @@ button{-webkit-tap-highlight-color:transparent}
 .obamb{display:flex;flex-wrap:wrap;gap:6px}
 .obt{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
 .obs{margin:0;font-size:14px}
+/* tre puntini che pulsano accanto al messaggio: l'attesa si vede anche quando il testo sta fermo */
+.obs .pts{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.obs .pts i{width:4px;height:4px;border-radius:50%;background:currentColor;opacity:.25;animation:pts 1.1s linear infinite}
+.obs .pts i:nth-child(2){animation-delay:.18s}
+.obs .pts i:nth-child(3){animation-delay:.36s}
+@keyframes pts{0%,60%,100%{opacity:.25}30%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.obs .pts i{animation:none;opacity:.5}}
 .sbox .mtxt{margin:0}
 .sbox{display:flex;flex-direction:column;gap:12px;max-width:560px;max-height:min(85vh,700px);overflow:auto}
 .szona{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:18px;border:1px dashed var(--line);border-radius:10px;font-size:14px;text-align:center}
@@ -2700,8 +2707,20 @@ function obPronto(){
   obCrea.disabled = (!qualcosa && !obTesto.value.trim()) || !(API || suaChiave());
 }
 /* si: sta generando. testo: il messaggio di stato, "" per toglierlo */
+/* il messaggio di stato. Se sta lavorando si porta dietro i puntini: senza, nei
+   primi secondi (il modello ragiona e non scrive ancora) lo schermo sembra fermo. */
+function stato(el, testo, lavora){
+  el.hidden = !testo; el.textContent = testo || "";
+  if (!testo || !lavora) return;
+  var p = document.createElement("span");
+  p.className = "pts"; p.setAttribute("aria-hidden", "true");
+  p.appendChild(document.createElement("i"));
+  p.appendChild(document.createElement("i"));
+  p.appendChild(document.createElement("i"));
+  el.appendChild(p);
+}
 function obLavora(si, testo){
-  obStato.hidden = !testo; obStato.textContent = testo || "";
+  stato(obStato, testo, si);
   obCrea.hidden = si; obAnnulla.hidden = !si;
   obEsempio.hidden = si || !obDemo;                       /* se l'esempio c'è già, non c'è niente da guardare */
   obTesto.disabled = si;
@@ -2799,7 +2818,7 @@ function sumAggiungi(arrivati){
 /* si: sta lavorando. testo: il messaggio di stato, "" per toglierlo */
 function sumMostra(si, testo){
   sumLavora = si;
-  sStato.hidden = !testo; sStato.textContent = testo || "";
+  stato(sStato, testo, si);
   sVai.hidden = si;
   sumPronto();
 }
@@ -2876,7 +2895,7 @@ function sumInvia(){
       }, function(){ guaio = TXT.obRiprova; });
     }
     return leggiSSE(r.body, function(nome, d){
-      if (nome === "fase"){ if (!sum.hidden) sStato.textContent = sumFase(d); }
+      if (nome === "fase"){ if (!sum.hidden) stato(sStato, sumFase(d), true); }
       else if (nome === "bozza") arrivata = d;
       else if (nome === "errore") guaio = d.codice === "vuoto" ? TXT.obNiente : TXT.obRiprova;
     });

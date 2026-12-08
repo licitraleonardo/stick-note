@@ -48,6 +48,7 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 
 ## Attesa dell'agente
 - Onboarding e «Carica e riassumi» non mostrano una barra di avanzamento finta: dicono cosa sta succedendo davvero. Nell'onboarding è il numero di stick già scritti, letto dal flusso di risposta; in «Carica e riassumi» sono le fasi del grafo. Se il numero non si può sapere (chiave propria, nessuno streaming), si dice solo che si sta preparando.
+- Accanto al messaggio di stato tre puntini pulsano finché sta lavorando. Non misurano niente — i primi secondi sono il modello che ragiona e non si possono contare — ma senza di loro lo schermo sembra fermo. Si fermano con `prefers-reduced-motion`.
 
 ## Primo avvio
 - Se il file contiene `<script type="application/json" id="demo">`, il primo avvio lo carica (oggi: esempio Università – Privato, Università – Costituzionale, Tirocinio, Casa).

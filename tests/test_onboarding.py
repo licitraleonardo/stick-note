@@ -83,12 +83,14 @@ with sync_playwright() as p:
     # ---- la strada buona ----
     ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
     # tengo tutti i messaggi di stato: quello coi post-it passa e se ne va
-    pg.evaluate("""() => { window.__stati = [];
-      new MutationObserver(() => window.__stati.push(document.getElementById('obStato').textContent))
+    pg.evaluate("""() => { window.__stati = []; window.__punti = [];
+      new MutationObserver(() => { var e = document.getElementById('obStato');
+        window.__stati.push(e.textContent); window.__punti.push(e.querySelectorAll('.pts i').length); })
         .observe(document.getElementById('obStato'), {childList: true, characterData: true, subtree: true}); }""")
     scegli_e_crea(pg)
     stati = pg.evaluate("window.__stati")
     check(f"mentre scrive dice quanti stick: {stati}", "Scrivo gli stick (7)" in stati)
+    check("e intanto i tre puntini pulsano accanto al messaggio", 3 in pg.evaluate("window.__punti"))
     check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
     check(f"l'onboarding non propone «Aggiungi»: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
     corpo = json.loads(viste[0].post_data)
@@ -108,6 +110,8 @@ with sync_playwright() as p:
     pg.locator("#pBtns button", has_text="Annulla").click(); pg.wait_for_timeout(500)
     check("Annulla sull'anteprima riporta all'onboarding",
           pg.locator("#ob").is_visible() and not pg.locator("#prev").is_visible() and carte(pg) == 0)
+    check("e i puntini se ne sono andati col messaggio",
+          pg.locator("#obStato .pts").count() == 0 and pg.locator("#obStato").is_hidden())
     ctx.close()
 
     # ---- «Guarda un esempio» ----
