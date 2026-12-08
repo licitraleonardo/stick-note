@@ -53,7 +53,7 @@ button{-webkit-tap-highlight-color:transparent}
 .vmore:hover,.vmore[aria-expanded="true"]{background:var(--hover)}
 .pop .ck svg{width:14px;height:14px;display:block;margin:auto}
 .pop .addl{margin:2px 0 4px 18px;padding-left:6px;border-left:1px solid var(--line)}
-.pop .m-only{display:none}
+.pop .it.m-only,.pop hr.m-only{display:none}   /* .it e .hr hanno due classi: per vincere ne servono tre */
 #menuBtn.nomenu{display:none}
 .vrow .pin{min-width:0;width:min(340px,100%);padding:2px 8px;border:1px solid var(--fg);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:19px;font-weight:700;letter-spacing:-.01em;outline:none}
 .modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
@@ -365,6 +365,7 @@ body.lb-open{overflow:hidden}
     <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
     <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+      <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
       <button class="icon dsk" id="sumBtn" type="button" hidden data-ta="riassumi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button>
       <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
       <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
@@ -855,7 +856,7 @@ function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).r
 /* ============ DOM ============ */
 function $(id){ return document.getElementById(id); }
 var grid = $("grid"), chips = $("chips"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
-    vlist = $("vlist"), grpPop = $("grpPop"),
+    creaBtn = $("creaBtn"), vlist = $("vlist"), grpPop = $("grpPop"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
     impFile = $("impFile"), toastEl = $("toast"),
@@ -1587,17 +1588,20 @@ grpPop.addEventListener("click", function(e){
 function renderMenu(){
   menu.innerHTML =
     (API ? '<button type="button" class="it m-only" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
-    ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
+    ((API || chiaveTua()) ? '<button type="button" class="it m-only" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
     (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
     '<button type="button" class="it m-only" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
     '<button type="button" class="it m-only" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>';
 }
-/* sul computer i tre puntini compaiono solo quando dentro c'è qualcosa: ora che
-   "Chiave tua" se n'è andata, senza backend non c'è più niente */
+/* Sul computer ogni voce del menu ha ormai un pulsante suo nella barra: dentro
+   resta solo "Chiave tua", che si vede con ?chiave. Senza, i tre puntini si
+   nascondono e sul computer il menu sparisce del tutto; sul telefono resta,
+   perché là la barra non ha spazio per i pulsanti e le voci .m-only tornano. */
 function updMenuBtn(){
-  var pieno = API || chiaveTua() || CHIAVE_VISIBILE;
-  if (pieno) menuBtn.classList.remove("nomenu"); else menuBtn.classList.add("nomenu");
+  if (CHIAVE_VISIBILE) menuBtn.classList.remove("nomenu"); else menuBtn.classList.add("nomenu");
+  creaBtn.hidden = !(API || chiaveTua());
 }
+creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
 $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); impFile.value = ""; impFile.click(); });
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
 function closePops(){
@@ -2669,10 +2673,10 @@ function chiudiChiave(){ chiave.hidden = true; chVal.value = ""; }
 chSalva.addEventListener("click", function(){
   var v = chVal.value.trim();
   if (v) setS(CHKEY, v);
-  chiudiChiave();
+  chiudiChiave(); updMenuBtn();
   if (v) toast(TXT.chiaveOk);
 });
-chVia.addEventListener("click", function(){ delS(CHKEY); chiudiChiave(); toast(TXT.chiaveTolta); });
+chVia.addEventListener("click", function(){ delS(CHKEY); chiudiChiave(); updMenuBtn(); toast(TXT.chiaveTolta); });
 chChiudi.addEventListener("click", chiudiChiave);
 chiave.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === chiave) chiudiChiave(); });
 

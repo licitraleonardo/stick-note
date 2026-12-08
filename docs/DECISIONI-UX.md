@@ -38,13 +38,13 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - La modifica si apre al posto dello stick, con la stessa misura.
 
 ## Barra in alto
-- Cerca, "⋯", Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.
-- Nei "⋯" ci sta solo quello che non ha un posto suo: "Crea una bacheca" (col backend) e, sul telefono, i tre pulsanti che la barra non ha spazio di mostrare. "Ordine alfabetico" e "Chiudi tutti gli stick" stanno in fondo alla riga dei filtri, dove si vedono senza aprire niente; "Chiave tua" non c'è — nessuno incolla la propria chiave API per provare un'app di appunti — e torna solo con `?chiave` nell'indirizzo. Se dentro non resta niente, i "⋯" si nascondono.
-- La scintilla c'è solo con un backend configurato (`data-api`), come l'onboarding: senza, sarebbe un pulsante che non fa niente. Sul telefono sta nel "⋯", insieme a Carica e Salva.
-- Sul telefono Carica e Salva stanno nel "⋯".
+- Cerca, "⋯", Crea una bacheca (una griglia con il "+"), Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.
+- **Sul computer il menu "⋯" non c'è.** Ogni comando ha un pulsante suo nella barra, e un menu che si apre su una voce sola è un clic buttato. "Ordine alfabetico" e "Chiudi tutti gli stick" stanno in fondo alla riga dei filtri, dove si vedono senza aprire niente; "Chiave tua" non c'è — nessuno incolla la propria chiave API per provare un'app di appunti — e torna solo con `?chiave` nell'indirizzo, che è anche l'unica cosa capace di far ricomparire i "⋯" su un computer.
+- **Sul telefono il "⋯" resta**, perché sotto i 600 px la barra non ha spazio per i pulsanti: dentro ci va quello che da fuori sparisce — Crea una bacheca, Carica e riassumi, Carica, Salva.
+- "Crea una bacheca" e la scintilla ci sono solo con un backend configurato (`data-api`) o con una chiave propria: senza, sarebbero pulsanti che non fanno niente. L'icona della bacheca è una griglia di riquadri con un "+" nell'angolo: dice "bacheca" e "crea" senza prendere in prestito le scintille, che vogliono dire "ci pensa il modello".
 - Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
 - Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
-- Nel menu "⋯": "Crea una bacheca" (solo con un backend o una chiave propria). La finestra della chiave, che si raggiunge con `?chiave`, dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
+- La finestra della chiave, che si raggiunge con `?chiave`, dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
 
 ## Il gruppo in basso a destra
 - Tre pulsanti sovrapposti nell'angolo, dal basso: **"+"** (nuovo stick, il pulsante che stava in alto a destra), **microfono** (detti un appunto), **foglio** (scrivi un appunto). Il "+" è il più grande e sta dove arriva il pollice.

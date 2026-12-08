@@ -23,7 +23,8 @@ CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
 
 def voci(pg):
     pg.click("#menuBtn")
-    v = pg.evaluate("[...document.querySelectorAll('#menu .it')].map(e => e.textContent)")
+    # solo le voci che si vedono davvero: le .m-only stanno nel DOM anche sul computer
+    v = pg.evaluate("[...document.querySelectorAll('#menu .it')].filter(e => e.offsetParent).map(e => e.textContent)")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(100)
     return v
 
@@ -64,8 +65,7 @@ with sync_playwright() as p:
         pg.click("#chSalva"); pg.wait_for_timeout(250)
 
     def crea(pg, ambito="Studio"):
-        pg.click("#menuBtn")
-        pg.locator("#menu .it", has_text="Crea una bacheca").click()
+        pg.click("#creaBtn")
         pg.wait_for_timeout(300)
         pg.locator("#obAmbiti .chip", has_text=ambito).click()
         pg.click("#obCrea")
@@ -74,22 +74,30 @@ with sync_playwright() as p:
     ctx, pg, _ = apri(dove=DIST_PULITO)
     check("senza backend e senza ?chiave i tre puntini non ci sono nemmeno",
           pg.locator("#menuBtn").is_hidden())
+    check("e nemmeno «Crea una bacheca»", pg.locator("#creaBtn").is_hidden())
     ctx.close()
 
     # ---- il menu, con ?chiave ----
     ctx, pg, _ = apri()
     v = voci(pg)
     check(f"con ?chiave il menu ha «Chiave tua»: {v}", "Chiave tua" in v)
-    check("ma non «Crea una bacheca»", "Crea una bacheca" not in v)
     check("e i tre puntini si vedono", not pg.locator("#menuBtn").is_hidden())
+    check("senza chiave «Crea una bacheca» non c'è", pg.locator("#creaBtn").is_hidden())
     metti_chiave(pg)
-    v = voci(pg)
-    check(f"salvata la chiave compare «Crea una bacheca»: {v}", "Crea una bacheca" in v)
+    check("salvata la chiave compare il pulsante «Crea una bacheca»",
+          pg.locator("#creaBtn").is_visible())
+    check("e sul computer non è anche una voce di menu", "Crea una bacheca" not in voci(pg))
     pg.click("#menuBtn"); pg.locator("#menu .it", has_text="Chiave tua").click(); pg.wait_for_timeout(200)
     check("riaprendo, la chiave è lì", pg.input_value("#chVal") == "sk-ant-finta-123")
     pg.click("#chVia"); pg.wait_for_timeout(250)
     check("«Togli» la cancella", pg.evaluate('localStorage.getItem("postit-chiave")') is None
-          and "Crea una bacheca" not in voci(pg))
+          and pg.locator("#creaBtn").is_hidden())
+    # ---- sul telefono il ⋯ resta, e dentro c'è quello che la barra non mostra ----
+    metti_chiave(pg)
+    pg.set_viewport_size({"width": 375, "height": 720}); pg.wait_for_timeout(200)
+    v = voci(pg)
+    check(f"a 375 px «Crea una bacheca» torna nel menu: {v}", "Crea una bacheca" in v)
+    check("e il pulsante della barra sparisce", pg.locator("#creaBtn").is_hidden())
     ctx.close()
 
     # ---- la chiamata diretta ----
