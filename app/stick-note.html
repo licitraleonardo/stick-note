@@ -345,7 +345,7 @@ body.lb-open{overflow:hidden}
       <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
       <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
       <button class="icon" id="themeBtn" type="button"></button>
-      <button class="add" id="addBtn" type="button" data-ta="nuovo"><span aria-hidden="true">+</span><span class="long" aria-hidden="true"> Post-it</span></button>
+      <button class="add" id="addBtn" type="button" data-ta="nuovo"><span aria-hidden="true">+</span><span class="long" aria-hidden="true"> Stick</span></button>
       <div class="pop" id="menu" role="menu"></div>
     </div>
   </div>
@@ -652,11 +652,11 @@ var MAXFILE = 10;   /* lo stesso di MAX_FILE sul server */
 var TXT = {
   app: "Stick Note",
   cerca: "Cerca",
-  nuovo: "Nuovo post-it",
+  nuovo: "Nuovo stick",
   filtra: "Filtra per categoria",
   tutti: "Tutti",
   categorie: "Categorie",
-  nessuno: "Nessun post-it",
+  nessuno: "Nessuno stick",
   menu: "Menu",
   gruppi: "Gruppi",
   scegliGruppo: "Scegli il gruppo",
@@ -717,20 +717,20 @@ var TXT = {
   nomeVista: "Nome della vista",
   eliminaVista: "Elimina questa vista",
   eliminaVistaQ: "Eliminare la vista «%s»?",
-  eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g post-it.",
-  eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g post-it.",
+  eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g stick.",
+  eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g stick.",
   eliminaGruppoSoloQ: "Eliminare %s?",
   altreViste: "Altre viste",
   ordineAZ: "Ordine alfabetico",
-  chiudiTutti: "Chiudi tutti i post-it",
+  chiudiTutti: "Chiudi tutti gli stick",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
   copiato: "Copiato",
   file: "Da file…",
   righe: "SIGLA | significato | dettaglio | categoria",
-  primo: "+ Post-it",
+  primo: "+ Stick",
   primoT: "Il primo di questo gruppo",
   importati: "Importati: %s",
-  inGruppo: "%s post-it in «%g»",
+  inGruppo: "%s stick in «%g»",
   giaPresenti: "già presenti: %s",
   niente: "Niente da importare",
   nonValido: "File non valido",
@@ -739,13 +739,13 @@ var TXT = {
   sostituisci: "Sostituisci tutto",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
-  anteprimaQ: "Importare %s post-it?",
+  anteprimaQ: "Importare %s stick?",
   obDomanda: "Per cosa la userai?",
   obRacconta: "Raccontami in due righe",
   obCrea: "Crea la mia bacheca",
   obEsempio: "Guarda un esempio",
   obAttesa: "Sto preparando la tua bacheca…",
-  obScrive: "Scrivo i post-it (%s)",
+  obScrive: "Scrivo gli stick (%s)",
   obGiu: "Il server non risponde",
   obRiprova: "Non è riuscito, puoi riprovare",
   obFinite: "Le prove gratuite sono finite",
@@ -770,7 +770,7 @@ var TXT = {
   sumTrascrivi: "Trascrivo l’audio (%s di %g)",
   sumEstrai: "Leggo i file (%s di %g)",
   sumRaggruppa: "Metto insieme",
-  sumComponi: "Scrivo i post-it",
+  sumComponi: "Scrivo gli stick",
   sumValida: "Controllo",
   chiaveTitolo: "Chiave tua",
   chiavePh: "sk-ant-…",
@@ -1423,7 +1423,7 @@ function askDeleteView(){
 }
 function askDeleteGroup(id){
   var n = mineAll().filter(function(m){ return m.grp === id; }).length,
-      what = "«" + groupName(id) + "»" + (n ? " (" + n + " post-it)" : ""), here = canRemoveHere(id), btns = [{ label: TXT.annulla }];
+      what = "«" + groupName(id) + "»" + (n ? " (" + n + " stick)" : ""), here = canRemoveHere(id), btns = [{ label: TXT.annulla }];
   if (here) btns.push({ label: TXT.soloQuesta, fn: function(){ removeFromView(id); render(); } });
   btns.push({ label: TXT.inTutte, strong: true, fn: function(){ deleteGroup(id); render(); } });
   if (!here) btns = [{ label: TXT.annulla }, { label: TXT.elimina, strong: true, fn: function(){ deleteGroup(id); render(); } }];
@@ -2601,7 +2601,7 @@ function contestoTesto(){
   var righe = obContesto().map(function(g){
     var r = "- " + g.nome;
     if (g.categorie.length) r += " (categorie: " + g.categorie.join(", ") + ")";
-    if (g.titoli.length) r += " — post-it: " + g.titoli.join(", ");
+    if (g.titoli.length) r += " — stick: " + g.titoli.join(", ");
     return r;
   });
   return righe.length ? righe.join("\n") : "nessuno";

@@ -98,7 +98,7 @@ with sync_playwright() as p:
     corpo = json.loads(r.post_data)
     check(f"modello e output strutturato: {corpo['model']}, formato {corpo['output_config']['format']['type']}",
           corpo["model"] == "claude-haiku-5-5" and corpo["output_config"]["format"]["type"] == "json_schema")
-    check("manda il prompt che sta in prompts/onboarding.md", "Stick Note" in corpo["system"] and "8–12 post-it" in corpo["system"])
+    check("manda il prompt che sta in prompts/onboarding.md", "Stick Note" in corpo["system"] and "8–12 stick" in corpo["system"])
     check("manda lo schema della bozza senza la testata",
           "gruppi" in corpo["output_config"]["format"]["schema"]["properties"] and "$id" not in corpo["output_config"]["format"]["schema"])
     check(f"e gli ambiti scelti: {corpo['messages'][0]['content'][:40]}", "studio" in corpo["messages"][0]["content"])

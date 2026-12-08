@@ -54,7 +54,7 @@
                     }
                   }
                 },
-                "fonti": { "type": "array", "items": { "type": "integer" }, "description": "Indici dei file da cui viene il post-it. Vuoto nell'onboarding." }
+                "fonti": { "type": "array", "items": { "type": "integer" }, "description": "Indici dei file da cui viene lo stick. Vuoto nell'onboarding." }
               }
             }
           }
@@ -71,8 +71,8 @@
         "properties": {
           "nome": { "type": "string", "description": "Massimo 30 caratteri." },
           "gruppi": { "type": "array", "items": { "type": "string" }, "description": "Nomi dei gruppi mostrati, nell'ordine dei filtri." },
-          "aperti": { "type": "array", "items": { "type": "string" }, "description": "Titoli dei post-it da mostrare aperti, al massimo 2." },
-          "ordine": { "type": "array", "items": { "type": "string" }, "description": "Titoli dei post-it da mettere per primi, al massimo 6. Gli altri seguono in ordine alfabetico." }
+          "aperti": { "type": "array", "items": { "type": "string" }, "description": "Titoli degli stick da mostrare aperti, al massimo 2." },
+          "ordine": { "type": "array", "items": { "type": "string" }, "description": "Titoli degli stick da mettere per primi, al massimo 6. Gli altri seguono in ordine alfabetico." }
         }
       }
     }

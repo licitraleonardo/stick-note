@@ -1,7 +1,7 @@
 # Stick Note
 
-Bacheca di post-it in **un solo file HTML**: niente librerie, niente build, niente
-server per l'app di base. Viste, gruppi, categorie colorate, post-it a sezioni
+Bacheca di stick in **un solo file HTML**: niente librerie, niente build, niente
+server per l'app di base. Viste, gruppi, categorie colorate, stick a sezioni
 (testo, codice, immagini), disposizione libera, salvataggi in JSON.
 
 Con un backend acceso si aggiungono due cose fatte da un agente LLM:
@@ -9,7 +9,7 @@ Con un backend acceso si aggiungono due cose fatte da un agente LLM:
 - **Onboarding** — al primo avvio dici per cosa la userai e ti prepara la prima
   bacheca.
 - **Carica e riassumi** — carichi testo, PDF, immagini, trascrizioni o
-  registrazioni audio e te li trasforma in post-it, raggruppati per argomento.
+  registrazioni audio e te li trasforma in stick, raggruppati per argomento.
   L'audio passa prima da una trascrizione, perché l'API di Claude non lo legge.
 
 In mezzo c'è sempre un'anteprima: scegli cosa tenere, e niente entra senza che

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     # Casa mia è anche nella sua vista: due scelte
     row("Casa mia").locator("[data-del]").click()
     btns = pg.locator("#mBtns button").all_inner_texts()
-    check(f"gruppo anche altrove: {btns}", btns == ["Annulla", "Solo questa vista", "In tutte le viste"] and "10 post-it" in pg.locator("#mTxt").inner_text())
+    check(f"gruppo anche altrove: {btns}", btns == ["Annulla", "Solo questa vista", "In tutte le viste"] and "10 stick" in pg.locator("#mTxt").inner_text())
     pg.keyboard.press("Escape")
     check("Esc chiude e non tocca niente", pg.locator("#modal").is_hidden() and hdr() == "Gergo di progetto + Casa mia")
     menu(); row("Casa mia").locator("[data-del]").click(); pg.locator("#mBtns button", has_text="Solo questa vista").click()
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # Gergo è solo qui: si chiede solo se eliminarlo
     menu(); row("Gergo").locator("[data-del]").click()
     t = pg.locator("#mTxt").inner_text(); btns = pg.locator("#mBtns button").all_inner_texts()
-    check(f"gruppo solo qui: '{t}' {btns}", t == "Eliminare «Gergo di progetto» (35 post-it)?" and btns == ["Annulla", "Elimina"])
+    check(f"gruppo solo qui: '{t}' {btns}", t == "Eliminare «Gergo di progetto» (35 stick)?" and btns == ["Annulla", "Elimina"])
     pg.screenshot(path=R + "/tests/shots/92_finestra_elimina.png")
     pg.keyboard.press("Escape")
     # nuovo gruppo: entra in questa vista
@@ -50,7 +50,7 @@ with sync_playwright() as p:
     # elimina la vista: avvisa dei gruppi che ci sono solo lì
     menu(); pg.locator("#grpPop [data-vdel]").click()
     t = pg.locator("#mTxt").inner_text()
-    check(f"elimina vista: '{t}'", "Gergo di progetto, Palestra ci sono solo qui" in t and "35 post-it" in t)
+    check(f"elimina vista: '{t}'", "Gergo di progetto, Palestra ci sono solo qui" in t and "35 stick" in t)
     pg.keyboard.press("Escape")
     check("nessuna finestra del browser", not dialogs)
     b.close()

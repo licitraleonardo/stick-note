@@ -21,7 +21,7 @@ APPUNTI = {
                 "punti": {"type": "array", "items": {"type": "string"}, "description": "Da 1 a 4 righe di contenuto."},
                 "codice": {"type": "string", "description": "Codice vero o modello da copiare che sta nel file. Vuoto se non ce n'è."},
                 "argomento": {"type": "string", "description": "Da 1 a 3 parole."},
-                "immagine_utile": {"type": "boolean", "description": "Vero solo se il file è un'immagine che vale la pena allegare al post-it."},
+                "immagine_utile": {"type": "boolean", "description": "Vero solo se il file è un'immagine che vale la pena allegare allo stick."},
             },
         },
     }},
@@ -52,7 +52,7 @@ RAGGRUPPA = {
                         "type": "object", "additionalProperties": False, "required": ["indici", "categoria"],
                         "properties": {
                             "indici": {"type": "array", "items": {"type": "integer"},
-                                       "description": "I numeri degli appunti ricevuti che finiscono in questo post-it: più di uno se dicono la stessa cosa."},
+                                       "description": "I numeri degli appunti ricevuti che finiscono in questo stick: più di uno se dicono la stessa cosa."},
                             "categoria": {"type": "string", "description": "Nome di una categoria di questo gruppo, o stringa vuota per 'Nota'."},
                         },
                     },

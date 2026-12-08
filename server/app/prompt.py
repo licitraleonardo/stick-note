@@ -27,6 +27,6 @@ def contesto_a_testo(esistenti):
         tit = ", ".join(str(t) for t in (g.get("titoli") or []) if str(t).strip())
         riga = "- " + nome
         if cat: riga += " (categorie: " + cat + ")"
-        if tit: riga += " — post-it: " + tit
+        if tit: riga += " — stick: " + tit
         righe.append(riga)
     return "\n".join(righe) if righe else "nessuno"

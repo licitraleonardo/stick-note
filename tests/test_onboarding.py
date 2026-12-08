@@ -88,7 +88,7 @@ with sync_playwright() as p:
         .observe(document.getElementById('obStato'), {childList: true, characterData: true, subtree: true}); }""")
     scegli_e_crea(pg)
     stati = pg.evaluate("window.__stati")
-    check(f"mentre scrive dice quanti post-it: {stati}", "Scrivo i post-it (7)" in stati)
+    check(f"mentre scrive dice quanti stick: {stati}", "Scrivo gli stick (7)" in stati)
     check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
     check(f"l'onboarding non propone «Aggiungi»: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
     corpo = json.loads(viste[0].post_data)

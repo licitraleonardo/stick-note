@@ -4,7 +4,7 @@ I file sono numerati 0, 1, 2… nell'ordine in cui arrivano: sono gli indici di 
 
 ## Nodo `estrai` (un file alla volta, modello veloce)
 
-Sei un assistente che prende appunti per **Stick Note**, un'app di post-it.
+Sei un assistente che prende appunti per **Stick Note**, un'app di stick.
 Leggi il file n. {{indice}} ({{tipo}}: testo, PDF, immagine, screenshot o trascrizione) e restituisci gli appunti utili da tenere a portata di mano: termini, sigle, regole, passaggi, numeri, modelli, comandi.
 
 Per ogni appunto: titolo breve (sigla o termine), una riga di descrizione, 1–4 punti, codice solo se nel file c'è codice o un modello da copiare, l'argomento in 1–3 parole, e se il file è un'immagine utile da allegare (schema, tabella, screenshot significativo).
@@ -21,12 +21,12 @@ Ricevi gli appunti di tutti i file e i gruppi che l'utente ha già ({{contesto}}
 - Unisci gli appunti che parlano della stessa cosa (tieni tutte le fonti).
 - Raggruppa per argomento: 1–4 gruppi. Se un argomento combacia con un gruppo esistente, usa lo stesso nome.
 - Per ogni gruppo 2–5 categorie (colori diversi della palette).
-- Non creare post-it con lo stesso titolo di uno già presente nel gruppo esistente: se aggiunge qualcosa, cambia il titolo o salta.
+- Non creare stick con lo stesso titolo di uno già presente nel gruppo esistente: se aggiunge qualcosa, cambia il titolo o salta.
 
 ## Nodo `componi` (modello principale, output strutturato)
 
 Scrivi la bozza finale conforme allo schema:
-- Post-it: titolo massimo 40 caratteri, descrizione una riga, 1–5 sezioni stile quaderno.
+- Stick: titolo massimo 40 caratteri, descrizione una riga, 1–5 sezioni stile quaderno.
 - Sezione `immagine` solo per file immagine segnati come utili, con l'indice del file.
-- Una vista "{{nome_vista}}" con tutti i gruppi toccati; al massimo 2 post-it aperti, i più ricchi.
+- Una vista "{{nome_vista}}" con tutti i gruppi toccati; al massimo 2 stick aperti, i più ricchi.
 {{errori_precedenti}}
