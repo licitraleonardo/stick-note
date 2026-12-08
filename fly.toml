@@ -1,6 +1,6 @@
-# Fly.io. Il nome dell'app è unico su tutto Fly: cambia `app` con quello che hai
-# creato con `flyctl apps create`.
-app = "stick-note"
+# Fly.io. Il nome è unico su tutto Fly e finisce nell'indirizzo pubblico
+# (stick-note-demo.fly.dev): creato con `flyctl apps create` l'8 dicembre 2026.
+app = "stick-note-demo"
 primary_region = "fra"
 
 [build]

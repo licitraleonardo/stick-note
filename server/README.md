@@ -123,10 +123,12 @@ per l'audio, quella di OpenAI. La configurazione sta in `fly.toml`.
 È unico su tutto Fly, quindi mettici qualcosa di tuo:
 
 ```
-flyctl apps create stick-note-TUONOME
+flyctl apps create stick-note-demo
 ```
 
-Poi scrivi quel nome in `fly.toml`, alla voce `app`.
+Poi scrivi quel nome in `fly.toml`, alla voce `app`. Qui è già fatto: l'app
+`stick-note-demo` esiste dall'8 dicembre 2026, e finché non ci sale una macchina
+non costa niente.
 
 Non `flyctl launch`: quello si riscriverebbe `fly.toml` a modo suo, e con esso
 la memoria e l'auto-stop che ci servono.
@@ -169,7 +171,7 @@ prove gratis si raddoppierebbero. Se ti scappa, `flyctl scale count 1` rimedia.
 
 ```
 flyctl status
-curl https://stick-note-TUONOME.fly.dev/api/salute
+curl https://stick-note-demo.fly.dev/api/salute
 ```
 
 Deve rispondere `{"ok": true, ..., "chiave": true, "spesa_oggi": 0.0, "tetto": 10.0}`.
@@ -181,7 +183,7 @@ Deve rispondere `{"ok": true, ..., "chiave": true, "spesa_oggi": 0.0, "tetto": 1
 servita da lì parla già col servizio appena messo su:
 
 ```
-$env:API = "https://stick-note-TUONOME.fly.dev"; python tools/pubblica.py sito; python -m http.server 8000 --directory sito
+$env:API = "https://stick-note-demo.fly.dev"; python tools/pubblica.py sito; python -m http.server 8000 --directory sito
 ```
 
 Apri <http://localhost:8000>: alla prima apertura esce l'onboarding, e nel menu
@@ -201,7 +203,7 @@ vuole l'indirizzo del servizio, il servizio vuole il dominio dell'app — quindi
 in ordine:
 
 1. su GitHub, **Settings -> Secrets and variables -> Actions -> Variables**:
-   crea `API_URL` con `https://stick-note-TUONOME.fly.dev`. Al push successivo
+   crea `API_URL` con `https://stick-note-demo.fly.dev`. Al push successivo
    il sito pubblicato nasce con `data-api` dentro;
 2. poi in `fly.toml` metti `ALLOWED_ORIGINS = "https://TUONOME.github.io"` e
    rimanda su con `flyctl deploy`.
@@ -243,7 +245,7 @@ davvero si cambia lì dentro.
 ### Spegnerlo
 
 ```
-flyctl apps destroy stick-note-TUONOME
+flyctl apps destroy stick-note-demo
 ```
 
 Se togli anche `API_URL` da GitHub, l'app pubblicata torna quella di prima:
