@@ -31,6 +31,7 @@ primary_region = "fra"
   DAILY_BUDGET_EUR = "10"
   QUOTA_ONBOARDING = "2"
   QUOTA_INGEST = "3"
+  QUOTA_NOTA = "10"
   # per provare da locale. Quando il sito è pubblicato, qui va
   # https://TUONOME.github.io e poi serve un `flyctl deploy`.
   ALLOWED_ORIGINS = "http://localhost:8000"
