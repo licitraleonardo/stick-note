@@ -32,6 +32,10 @@ primary_region = "fra"
   QUOTA_ONBOARDING = "2"
   QUOTA_INGEST = "3"
   QUOTA_NOTA = "10"
+  # la dettatura dal vivo si paga a minuti e costa quasi il triplo di whisper:
+  # il tetto vero è MAX_DETTATURA_SEC, che chiude la sessione a due minuti
+  QUOTA_DETTATURA = "10"
+  MAX_DETTATURA_SEC = "120"
   # per provare da locale. Quando il sito è pubblicato, qui va
   # https://TUONOME.github.io e poi serve un `flyctl deploy`.
   ALLOWED_ORIGINS = "http://localhost:8000"

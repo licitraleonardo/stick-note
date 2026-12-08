@@ -22,6 +22,15 @@ OPENAI_KEY = os.environ.get("OPENAI_API_KEY", "")
 MODEL_AUDIO = os.environ.get("MODEL_AUDIO", "whisper-1")
 TIMEOUT_AUDIO = _float("TIMEOUT_AUDIO", 300.0)
 
+# Dettatura dal vivo (/api/dettatura): un secondo modello, che costa quasi il
+# triplo di whisper-1 ma manda il testo mentre parli. Il formato non si sceglie:
+# PCM16 a 24 kHz e' quello che la sessione di trascrizione accetta.
+MODEL_DETTATURA = os.environ.get("MODEL_DETTATURA", "gpt-live-transcribe")
+DETTATURA_RATE = _int("DETTATURA_RATE", 24000)
+DETTATURA_LINGUA = os.environ.get("DETTATURA_LINGUA", "it")
+TIMEOUT_DETTATURA = _float("TIMEOUT_DETTATURA", 20.0)
+MAX_DETTATURA_SEC = _int("MAX_DETTATURA_SEC", 120)   # come il limite della registrazione nell'app
+
 # CORS: solo il dominio di GitHub Pages e localhost. Vuoto = solo localhost.
 ORIGINI = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()] or [
     "http://localhost:8000", "http://127.0.0.1:8000", "http://localhost:5173",
@@ -32,6 +41,7 @@ QUOTA_INGEST = _int("QUOTA_INGEST", 3)
 # minuto di trascrizione): se ne possono fare di più, e sopra c’è comunque il tetto
 QUOTA_NOTA = _int("QUOTA_NOTA", 10)
 QUOTA_ONBOARDING = _int("QUOTA_ONBOARDING", 2)
+QUOTA_DETTATURA = _int("QUOTA_DETTATURA", 10)     # quante sessioni di dettatura al giorno
 DAILY_BUDGET_EUR = _float("DAILY_BUDGET_EUR", 10.0)
 USD_EUR = _float("USD_EUR", 0.92)        # i prezzi dell'API sono in dollari, il tetto in euro
 

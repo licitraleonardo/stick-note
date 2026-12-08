@@ -10,7 +10,7 @@ import datetime, threading
 from . import config
 
 TIPI = {"onboarding": lambda: config.QUOTA_ONBOARDING, "ingest": lambda: config.QUOTA_INGEST,
-        "nota": lambda: config.QUOTA_NOTA}
+        "nota": lambda: config.QUOTA_NOTA, "dettatura": lambda: config.QUOTA_DETTATURA}
 
 def _oggi():
     return datetime.datetime.now(datetime.timezone.utc).date()

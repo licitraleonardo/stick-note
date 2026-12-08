@@ -64,12 +64,16 @@ POST /api/ingest       multipart: file[] (max 10), testo, contesto (JSON)
                        → 200 text/event-stream: eventi "fase" {nome, fatto, totale} … ultimo evento "bozza" {bozza}
 POST /api/nota         multipart: testo *oppure* audio (uno dei due)
                        → 200 { nota: {titolo, descrizione}, rimaste }  (nessun SSE: una chiamata sola)
+WS   /api/dettatura    ?cliente=…  (l'id va nell'indirizzo: un WebSocket del browser non porta intestazioni)
+                       ← {t:"a", b:"<pcm16 24 kHz in base64>"} i pezzi, {t:"stop"} alla fine
+                       → {t:"p"|"f", id, testo} parziale e definitiva, {t:"err", codice}, {t:"fine", motivo}
 GET  /api/quota        → { rimaste, totale }
 ```
 
 - `Contesto` = gruppi esistenti `[{nome, categorie:[nome], titoli:[...] }]`, solo nomi e titoli: serve per non duplicare e per usare i gruppi che ci sono già.
 - Identità per la quota: id anonimo generato dall'app (`postit-cliente` in localStorage) + IP. Quota di prova: 3 ingest, 2 onboarding e 10 note per id (una nota costa un centesimo di centesimo di token, mezzo centesimo al minuto di trascrizione: se ne possono fare di più); tetto di spesa globale di €10 al giorno. Superata: 429 con `{rimaste: 0}`.
-- CORS solo verso il dominio GitHub Pages e `localhost`.
+- CORS solo verso il dominio GitHub Pages e `localhost`. **Il CORS non copre i WebSocket** (non c'è preflight): `/api/dettatura` guarda l'`Origin` a mano e, se non è fra quelli ammessi, chiude con 1008 senza nemmeno aprire il ponte verso OpenAI. Senza, chiunque aprirebbe il ponte dalla propria pagina a spese della nostra chiave.
+- **La dettatura è un ponte, non una connessione diretta**: la chiave non arriva mai al browser. Il server gira i pezzi di audio a OpenAI e rimanda indietro solo il testo; non tiene niente, come tutto il resto. Si paga a minuti (`gpt-live-transcribe`, $0,017 al minuto: quasi il triplo di `whisper-1`), quindi la quota conta i secondi di audio, non le chiamate, e la sessione si chiude da sola a `MAX_DETTATURA_SEC` (120). Se il ponte non si apre, l'app ricade sulla registrazione di `/api/nota`.
 - Non salvare i file né i testi: elaborazione in memoria, log solo con metadati (tipo, dimensione, durata, token).
 - Limiti in ingresso: 10 file, 20 MB totali, PDF fino a 100 pagine, testo incollato fino a 50.000 caratteri. Oltre: 413 con messaggio chiaro. Per l'audio non c'è un limite di durata a parte: lo tiene il limite di peso, e la spesa la ferma `DAILY_BUDGET_EUR`.
 

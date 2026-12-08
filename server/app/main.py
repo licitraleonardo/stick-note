@@ -6,12 +6,12 @@ Nei log finiscono solo numeri (token, durata, costo), mai i testi.
 import asyncio, json, logging, queue, threading, time
 from typing import List
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import audio as AU, claude, config, costi, grafo as G, ingest as I, prompt as P, schemi
+from . import audio as AU, claude, config, costi, dettatura as D, grafo as G, ingest as I, prompt as P, schemi
 from .quota import Quota
 
 log = logging.getLogger("stick-note")
@@ -33,13 +33,16 @@ class RichiestaOnboarding(BaseModel):
     descrizione: str = ""
     esistenti: List[GruppoEsistente] = Field(default_factory=list)
 
-def chi(request: Request, cliente: str) -> str:
-    """Identità per la quota: l'id anonimo dell'app più l'IP."""
+def chi(request, cliente: str) -> str:
+    """Identità per la quota: l'id anonimo dell'app più l'IP.
+
+    `request` è una Request o un WebSocket: hanno gli stessi campi che servono.
+    """
     avanti = request.headers.get("x-forwarded-for", "")
     ip = (avanti.split(",")[0].strip() if avanti else "") or (request.client.host if request.client else "?")
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
-def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
+def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastAPI:
     _log_acceso()
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
@@ -48,6 +51,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
     app.state.chiama = chiama                  # il grafo si monta a ogni richiesta: porta le fasi con sé
     app.state.chiedi = chiedi or claude.chiedi
     app.state.trascrivi = trascrivi or AU.trascrivi
+    app.state.detta_apri = detta_apri or D.connetti   # nei test al suo posto c'e' un finto OpenAI
 
     @app.get("/api/salute")
     def salute():
@@ -288,6 +292,87 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None) -> FastAPI:
                  "dettata" if dati else "scritta")
         return {"nota": {"titolo": titolo, "descrizione": descrizione},
                 "rimaste": q.rimaste(id_cliente, "nota")}
+
+    @app.websocket("/api/dettatura")
+    async def dettatura(ws: WebSocket, cliente: str = Query("")):
+        """Il ponte verso la trascrizione dal vivo di OpenAI.
+
+        L'id del cliente arriva come parametro e non come intestazione: un
+        WebSocket aperto dal browser non puo' portare intestazioni sue.
+        """
+        if not D.origine_ammessa(ws.headers.get("origin")):
+            await ws.close(code=1008)                 # vedi D.origine_ammessa: qui il CORS non vale
+            return
+        q, id_cliente = app.state.quota, chi(ws, cliente)
+        if not config.OPENAI_KEY:
+            await ws.accept(); await ws.send_json({"t": "err", "codice": "senza-chiave"})
+            await ws.close(code=1011); return
+        if q.spesa_finita():
+            await ws.accept(); await ws.send_json({"t": "err", "codice": "tetto"})
+            await ws.close(code=1013); return
+        if not q.prendi(id_cliente, "dettatura"):
+            await ws.accept(); await ws.send_json({"t": "err", "codice": "prove-finite"})
+            await ws.close(code=1013); return
+
+        await ws.accept()
+        partito, conto = time.monotonic(), {"byte": 0, "chiuso": False}
+        try:
+            oa = await app.state.detta_apri()
+        except D.ErroreDettatura as e:
+            q.rendi(id_cliente, "dettatura")           # colpa nostra: la prova non si consuma
+            log.warning("dettatura: non si apre (%s)", e.codice)
+            await ws.send_json({"t": "err", "codice": e.codice}); await ws.close(code=1011); return
+
+        async def dal_browser():
+            while True:
+                try:
+                    m = json.loads(await ws.receive_text())
+                except (WebSocketDisconnect, RuntimeError, ValueError):
+                    conto["chiuso"] = True; return
+                t = m.get("t")
+                if t == "a":
+                    b64 = m.get("b") or ""
+                    conto["byte"] += len(b64) // 4 * 3 - b64.count("=")
+                    if D.secondi(conto["byte"]) > config.MAX_DETTATURA_SEC:
+                        await oa.send(D.COMMIT)
+                        await ws.send_json({"t": "fine", "motivo": "limite"})
+                        conto["chiuso"] = True; return
+                    await oa.send(D.messaggio_audio(b64))
+                elif t == "stop":
+                    await oa.send(D.COMMIT); conto["chiuso"] = True; return
+
+        async def da_openai():
+            async for grezzo in oa:
+                try:
+                    ev = json.loads(grezzo)
+                except ValueError:
+                    continue
+                fuori = D.traduci(ev)
+                if not fuori: continue
+                await ws.send_json(fuori)
+                # dopo il commit la definitiva e' l'ultima cosa che ci serve
+                if fuori["t"] in ("f", "err") and conto["chiuso"]: return
+
+        try:
+            a = asyncio.create_task(dal_browser()); b = asyncio.create_task(da_openai())
+            fatti, restano = await asyncio.wait({a, b}, return_when=asyncio.FIRST_COMPLETED)
+            if a in fatti and b not in fatti:
+                # il browser ha finito: lascio a OpenAI il tempo di mandare la definitiva
+                try:
+                    await asyncio.wait_for(b, timeout=config.TIMEOUT_DETTATURA)
+                except (asyncio.TimeoutError, Exception):
+                    pass
+            for t in (a, b):
+                if not t.done(): t.cancel()
+        finally:
+            speso = D.spesa(conto["byte"])
+            q.segna_spesa(speso)
+            log.info("dettatura: %.1fs di collegamento, %.1fs di audio, %.4f euro",
+                     time.monotonic() - partito, D.secondi(conto["byte"]), speso)
+            try: await oa.close()
+            except Exception: pass
+            try: await ws.close()
+            except Exception: pass
 
     return app
 

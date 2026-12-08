@@ -35,7 +35,7 @@ servono file diversi, e si finisce a provare una copia vecchia senza capire
 perche'.
 
 Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
-`/api/onboarding` e `/api/nota` danno 503. Comodo per lavorare sull'app senza spendere.
+`/api/onboarding` e `/api/nota` danno 503, `/api/dettatura` si chiude dicendo `senza-chiave`. Comodo per lavorare sull'app senza spendere.
 
 ## Endpoint
 
@@ -44,7 +44,8 @@ Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 | `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → SSE: fasi con gli stick scritti, poi `{bozza, rimaste}` |
 | `POST /api/ingest` | multipart (`file` ripetuto, `testo`, `contesto`, `vista`) → SSE |
 | `POST /api/nota` | multipart (`testo` **oppure** `audio`) → `{nota: {titolo, descrizione}, rimaste}`. Una risposta sola: è una chiamata a `MODEL_FAST` su due righe, non c'è niente da raccontare |
-| `GET /api/quota?tipo=onboarding\|ingest\|nota` | `{tipo, rimaste, totale}` |
+| `WS /api/dettatura?cliente=…` | dettatura dal vivo: un ponte verso la trascrizione in tempo reale di OpenAI. Il browser manda `{t:"a", b:"<pcm16 24 kHz base64>"}` e chiude con `{t:"stop"}`; tornano `{t:"p"\|"f", id, testo}`. L'`Origin` è controllato a mano: il CORS non vale per i WebSocket |
+| `GET /api/quota?tipo=onboarding\|ingest\|nota\|dettatura` | `{tipo, rimaste, totale}` |
 | `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |
 
 L'app manda il suo id anonimo (`postit-cliente`) nell'intestazione

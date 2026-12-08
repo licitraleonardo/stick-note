@@ -6,3 +6,7 @@ jsonschema>=4.20
 pypdf>=5
 python-multipart>=0.0.9
 uvicorn[standard]>=0.52
+# arriva gia' con uvicorn[standard], ma qui serve come *client* (il ponte della
+# dettatura verso OpenAI): dipendere dalla dipendenza di qualcun altro e' il modo
+# di svegliarsi rotti dopo un aggiornamento
+websockets>=14

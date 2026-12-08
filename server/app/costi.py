@@ -15,14 +15,21 @@ PREZZI = {
 SCONOSCIUTO = {"base": (2.00, 10.00)}      # se il modello non è in tabella, stimo come Sonnet
 
 # la trascrizione si paga al minuto, non a token
-PREZZO_AUDIO_MIN = 0.006
+PREZZO_AUDIO_MIN = 0.006       # whisper-1, a registrazione finita
+PREZZO_LIVE_MIN = 0.017        # gpt-live-transcribe, dal vivo: quasi il triplo
 
-def euro_audio(secondi):
+def _minuti(secondi):
     try:
         s = float(secondi or 0)
     except (TypeError, ValueError):
         s = 0.0
-    return max(0.0, s) / 60.0 * PREZZO_AUDIO_MIN * config.USD_EUR
+    return max(0.0, s) / 60.0
+
+def euro_audio(secondi):
+    return _minuti(secondi) * PREZZO_AUDIO_MIN * config.USD_EUR
+
+def euro_live(secondi):
+    return _minuti(secondi) * PREZZO_LIVE_MIN * config.USD_EUR
 
 def dollari(modello, entrata, uscita):
     p = PREZZI.get(modello, SCONOSCIUTO)
