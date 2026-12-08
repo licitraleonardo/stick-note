@@ -12,6 +12,7 @@ results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
 BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
+ESEMPIO = os.path.join(R, "dist", "Stick Note esempio.json")
 MODO = {"come": "bene", "rimaste": 3, "ricevuto": None}
 FASI = [("prepara", {}), ("estrai", {"fatto": 1, "totale": 2}), ("estrai", {"fatto": 2, "totale": 2}),
         ("raggruppa", {}), ("componi", {}), ("valida", {})]
@@ -81,6 +82,14 @@ def viste(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-viste
 def attiva(pg): return ([r for r in rows(pg) if r.startswith("*")] or [""])[0].lstrip("*")
 def pulsanti(pg): return pg.evaluate("[...document.querySelectorAll('#pBtns button')].map(e => e.textContent)")
 
+def carica_esempio(pg):
+    """L'esempio incorporato non lo carica più l'onboarding: qui serve una bacheca
+    con dei gruppi dentro, e il salvataggio d'esempio è la strada vera per averla."""
+    with pg.expect_file_chooser() as fc:
+        pg.click("#loadBtn")
+    fc.value.set_files(ESEMPIO); pg.wait_for_timeout(700)
+    pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(900)
+
 def guarda_le_fasi(pg):
     pg.evaluate("""() => { window.__fasi = []; const el = document.getElementById('sStato');
       new MutationObserver(() => { const t = el.textContent;
@@ -95,7 +104,8 @@ with sync_playwright() as p:
         ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(700)
-        pg.click("#obEsempio"); pg.wait_for_timeout(900)   # via l'onboarding: qui si prova il pannello
+        pg.click("#obEsempio"); pg.wait_for_timeout(600)   # via l'onboarding: qui si prova il pannello
+        carica_esempio(pg)                                 # la bacheca di partenza, caricata come la caricherebbe un utente
         pg.click("#sumBtn"); pg.wait_for_timeout(500)
         return ctx, pg
 

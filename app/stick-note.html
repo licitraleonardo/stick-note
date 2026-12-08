@@ -750,7 +750,7 @@ var TXT = {
   obDomanda: "Per cosa la userai?",
   obRacconta: "Raccontami in due righe",
   obCrea: "Crea la mia bacheca",
-  obEsempio: "Guarda un esempio",
+  obEsempio: "Inizia da zero",
   obAttesa: "Sto preparando la tua bacheca…",
   obScrive: "Scrivo gli stick (%s)",
   obGiu: "Il server non risponde",
@@ -1169,7 +1169,8 @@ function seedExamples(){
   if (getS(EKEY) === "2" || getS(EKEY) === "3" || getS(EKEY) === "4") return;
   var fresh = !groups().length && !mineAll().length, first = null, demo = document.getElementById("demo"), o = null;
   if (demo && fresh){ try { o = JSON.parse(demo.textContent); } catch(e){} }
-  if (o && (API || chiaveTua())){ obDemo = o; return; } /* ci pensa l'onboarding, con "Guarda un esempio" */
+  /* col backend ci pensa l'onboarding: la bacheca resta vuota, niente esempio addosso */
+  if (fresh && (API || chiaveTua())){ obPrimo = true; return; }
   if (o && importJSON(o, true, false)){ setS(EKEY, "4"); return; }
   if (fresh) createGroup(TXT.generale);
   EXAMPLES.forEach(function(p){
@@ -2679,7 +2680,7 @@ var ob = $("ob"), obAmbiti = $("obAmbiti"), obTesto = $("obTesto"), obStato = $(
     obCrea = $("obCrea"), obEsempio = $("obEsempio"), obAnnulla = $("obAnnulla");
 var AMBITI = [["casa", "obCasa"], ["lavoro", "obLavoro"], ["studio", "obStudio"],
               ["sport", "obSport"], ["vita quotidiana", "obQuotidiana"], ["altro", "obAltro"]];
-var obScelti = {}, obDemo = null, obCorsa = null;
+var obScelti = {}, obPrimo = false, obCorsa = null;
 
 /* un id anonimo, solo per contare le prove: non dice niente di chi lo usa */
 function cliente(){
@@ -2722,7 +2723,7 @@ function stato(el, testo, lavora){
 function obLavora(si, testo){
   stato(obStato, testo, si);
   obCrea.hidden = si; obAnnulla.hidden = !si;
-  obEsempio.hidden = si || !obDemo;                       /* se l'esempio c'è già, non c'è niente da guardare */
+  obEsempio.hidden = si;                                  /* la via d'uscita: c'è sempre, tranne mentre lavora */
   obTesto.disabled = si;
   [].forEach.call(obAmbiti.children, function(b){ b.disabled = si; });
 }
@@ -2735,11 +2736,12 @@ function obFerma(){
   if (obCorsa){ try { obCorsa.abort(); } catch(e){} obCorsa = null; }
   obLavora(false, "");
 }
-function obEsempioOra(){
-  var o = obDemo; obDemo = null;
+/* "Inizia da zero": chiude l'onboarding e lascia la bacheca vuota, con la sua carta "+ Stick".
+   Serve anche da via d'uscita quando il server è giù o le prove sono finite. */
+function obZeroOra(){
+  obPrimo = false;
   obFerma(); ob.hidden = true;
   setS(EKEY, "4");
-  if (o) importJSON(o, true, false);
 }
 /* i gruppi che l'utente ha già: solo nomi, perché l'agente non faccia doppioni */
 function obContesto(){
@@ -2763,11 +2765,11 @@ function obCreaOra(){
                  }))
   .then(function(esito){
     obCorsa = null;
-    if (ob.hidden) return;                                /* ha già scelto l'esempio mentre aspettava */
+    if (ob.hidden) return;                                /* ha già chiuso l'onboarding mentre aspettava */
     if (esito.guaio){ obLavora(false, esito.guaio); return; }
     return bozzaToBackup(esito.bozza, []).then(function(bk){
       if (!bk.miei.length){ obLavora(false, TXT.obNiente); return; }
-      ob.hidden = true; obDemo = null; setS(EKEY, "4");
+      ob.hidden = true; obPrimo = false; setS(EKEY, "4");
       anteprima(bk, TXT.obCrea, { soloSostituisci: true, suAnnulla: function(){ apriOnboarding(); } });
     });
   }, function(e){
@@ -2777,7 +2779,7 @@ function obCreaOra(){
   });
 }
 obCrea.addEventListener("click", obCreaOra);
-obEsempio.addEventListener("click", obEsempioOra);
+obEsempio.addEventListener("click", obZeroOra);
 obAnnulla.addEventListener("click", obFerma);
 obTesto.addEventListener("input", obPronto);
 
@@ -2948,7 +2950,7 @@ sZona.addEventListener("drop", function(e){
 migrate(); seedExamples(); ensureDefaultGroup(); ensureViews(); adoptOrphans(false);
 applyTexts(); applyTheme(); paintCats(); gcCats(); render(); gcImages();
 if (API) sumBtn.hidden = false;                          /* senza backend il pulsante non serve */
-if (obDemo) apriOnboarding();                            /* primo avvio con un backend configurato */
+if (obPrimo) apriOnboarding();                           /* primo avvio con un backend configurato */
 if (!LS) setTimeout(function(){ toast(TXT.soloMemoria, 6000); }, 400);
 })();
 </script>

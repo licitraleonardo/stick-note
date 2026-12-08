@@ -68,7 +68,7 @@ with sync_playwright() as p:
           pg.locator("#ob").is_visible() and pg.locator("#obQ").inner_text() == "Per cosa la userai?")
     ambiti = pg.evaluate("[...document.querySelectorAll('#obAmbiti .chip')].map(e => e.textContent)")
     check(f"i sei ambiti: {ambiti}", ambiti == ["Casa", "Lavoro", "Studio", "Sport", "Vita quotidiana", "Altro"])
-    check(f"l'esempio non si carica da solo ({carte(pg)} post-it dietro)", carte(pg) == 0)
+    check(f"dietro la bacheca è vuota, niente esempio addosso ({carte(pg)} stick)", carte(pg) == 0)
     check("«Crea la mia bacheca» è spento finché non scegli niente", pg.locator("#obCrea").is_disabled())
     pg.locator("#obAmbiti .chip", has_text="Casa").click()
     check("scelto un ambito, si accende", not pg.locator("#obCrea").is_disabled())
@@ -114,14 +114,18 @@ with sync_playwright() as p:
           pg.locator("#obStato .pts").count() == 0 and pg.locator("#obStato").is_hidden())
     ctx.close()
 
-    # ---- «Guarda un esempio» ----
+    # ---- «Inizia da zero»: la via d'uscita ----
     ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
+    check(f"il pulsante dice «{pg.locator('#obEsempio').inner_text()}»",
+          pg.locator("#obEsempio").inner_text() == "Inizia da zero")
     pg.click("#obEsempio"); pg.wait_for_timeout(1100)
-    check(f"«Guarda un esempio» carica l'esempio incorporato: {rows(pg)}",
-          not pg.locator("#ob").is_visible() and rows(pg)[0] == "*Università – Privato" and carte(pg) > 0)
+    check(f"porta a una bacheca vuota ({carte(pg)} stick, viste {rows(pg)})",
+          not pg.locator("#ob").is_visible() and carte(pg) == 0)
+    check("con la carta «+ Stick» per il primo",
+          pg.locator("#grid .start button .k").inner_text() == "+ Stick")
     check("e non chiama il server", len(viste) == 0)
     pg.reload(); pg.wait_for_timeout(900)
-    check("e l'onboarding non torna", not pg.locator("#ob").is_visible())
+    check("e l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 0)
     ctx.close()
 
     # ---- quota finita ----
@@ -129,7 +133,7 @@ with sync_playwright() as p:
     scegli_e_crea(pg)
     check(f"quota finita: '{pg.locator('#obStato').inner_text()}'",
           pg.locator("#obStato").inner_text() == "Le prove gratuite sono finite")
-    check("e l'esempio resta offerto", pg.locator("#obEsempio").is_visible() and pg.locator("#ob").is_visible())
+    check("e «Inizia da zero» resta la via d'uscita", pg.locator("#obEsempio").is_visible() and pg.locator("#ob").is_visible())
     ctx.close()
 
     # ---- il server risponde, ma male ----

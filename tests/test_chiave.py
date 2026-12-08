@@ -117,7 +117,7 @@ with sync_playwright() as p:
 
     # ---- con backend e chiave, vince la chiave ----
     ctx, pg, viste = apri(dove="file://" + CON_API)
-    pg.click("#obEsempio"); pg.wait_for_timeout(900)       # col backend l'onboarding si apre da solo
+    pg.click("#obEsempio"); pg.wait_for_timeout(900)       # col backend l'onboarding si apre da solo: lo chiudo
     metti_chiave(pg)
     crea(pg)
     pg.wait_for_selector("#prev:not([hidden])", timeout=15000)
