@@ -786,6 +786,7 @@ var TXT = {
   esportato: "Salvato «%s»",
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
+  sostituisciAvviso: "Cancella quello che hai adesso: %s stick e %g viste. Non si torna indietro.",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
   anteprimaQ: "Importare %s stick?",
@@ -1219,11 +1220,18 @@ var EXAMPLES = [].map.call(document.querySelectorAll("script.pack"), function(s)
   return { name: s.getAttribute("data-name"), colors: col, items: parseLines(s.textContent) };
 });
 function seedExamples(){
-  if (getS(EKEY) === "2" || getS(EKEY) === "3" || getS(EKEY) === "4") return;
+  var e = getS(EKEY);
+  if (e === "2" || e === "3" || e === "4") return;
+  /* l'onboarding era già stato offerto: niente esempi, e lo si rioffre finché la
+     bacheca è vuota di stick (se nel frattempo ne hai scritti, non ti si para davanti) */
+  if (e === "1"){ if (!mineAll().length && (API || chiaveTua())) obPrimo = true; return; }
   var fresh = !groups().length && !mineAll().length, first = null, demo = document.getElementById("demo"), o = null;
   if (demo && fresh){ try { o = JSON.parse(demo.textContent); } catch(e){} }
-  /* col backend ci pensa l'onboarding: la bacheca resta vuota, niente esempio addosso */
-  if (fresh && (API || chiaveTua())){ obPrimo = true; return; }
+  /* col backend ci pensa l'onboarding: la bacheca resta vuota, niente esempio addosso.
+     EKEY = "1" vuol dire "l'onboarding l'ho già offerto e non è ancora finito": serve
+     perché subito dopo di qui ensureDefaultGroup() crea «Generale», quindi al secondo
+     avvio la bacheca non è più "fresca" e senza questo segno partirebbero gli esempi. */
+  if (fresh && (API || chiaveTua())){ obPrimo = true; setS(EKEY, "1"); return; }
   if (o && importJSON(o, true, false)){ setS(EKEY, "4"); return; }
   if (fresh) createGroup(TXT.generale);
   EXAMPLES.forEach(function(p){
@@ -1378,14 +1386,22 @@ function anteprima(bk, label, opz){
   pBtns.innerHTML = "";
   prevAnnulla = opz.suAnnulla || null;
   var scelte = [{ label: TXT.annulla }];
-  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1, strong: opz.soloAggiungi ? 1 : 0 });
-  if (!opz.soloAggiungi) scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: 1 });
+  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1, strong: (opz.soloAggiungi || opz.preferisciAggiungi) ? 1 : 0 });
+  if (!opz.soloAggiungi) scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: opz.preferisciAggiungi ? 0 : 1 });
   scelte.forEach(function(bt){
     var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
     if (bt.strong) el.className = "strong";
     if (bt.imp) el.setAttribute("data-imp", "1");
     el.addEventListener("click", function(){
       if (!bt.imp){ closePrev(); return; }
+      /* "Sostituisci tutto" butta via la bacheca di adesso. Se c'è qualcosa da
+         perdere lo dice e vuole un secondo clic: una seconda finestra sopra
+         questa non si può, #prev è già un modale e coprirebbe la domanda. */
+      if (bt.rep && mineAll().length && !arm(el, TXT.conferma)){
+        pTxt.textContent = fmt(TXT.sostituisciAvviso, mineAll().length, views().length);
+        setTimeout(function(){ if (!el.classList.contains("armed")) conta(); }, 3100);
+        return;
+      }
       prevAnnulla = null; closePrev();
       var fuori = potaBackup(bk, tieni, opz), nuova = (fuori.viste[0] || {}).id;
       segnaNuovi(fuori.miei.map(function(m){ return m.id; }));
@@ -1393,6 +1409,7 @@ function anteprima(bk, label, opz){
       /* con Sostituisci tutto ci pensa importJSON; con Aggiungi no, ma la vista appena
          fatta è quella che l'utente si aspetta di vedere */
       if (!bt.rep && nuova && views().some(function(v){ return v.id === nuova; })) setS(CVKEY, nuova);
+      if (opz.suImport) opz.suImport();
     });
     pBtns.appendChild(el);
   });
@@ -2850,8 +2867,17 @@ function obCreaOra(){
     if (esito.guaio){ obLavora(false, esito.guaio); return; }
     return bozzaToBackup(esito.bozza, []).then(function(bk){
       if (!bk.miei.length){ obLavora(false, TXT.obNiente); return; }
-      ob.hidden = true; obPrimo = false; setS(EKEY, "4");
-      anteprima(bk, TXT.obCrea, { soloSostituisci: true, suAnnulla: function(){ apriOnboarding(); } });
+      /* la prima volta non c'è niente a cui aggiungere; dalla seconda in poi sì,
+         e la scelta sicura è quella forte. EKEY lo scriviamo solo quando l'import
+         è avvenuto davvero: se annulla, al prossimo avvio l'onboarding torna. */
+      var vuota = !mineAll().length;
+      ob.hidden = true;
+      anteprima(bk, TXT.obCrea, {
+        soloSostituisci: vuota,
+        preferisciAggiungi: !vuota,
+        suImport: function(){ obPrimo = false; setS(EKEY, "4"); },
+        suAnnulla: function(){ apriOnboarding(); }
+      });
     });
   }, function(e){
     obCorsa = null;

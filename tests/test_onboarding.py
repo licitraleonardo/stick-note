@@ -92,7 +92,7 @@ with sync_playwright() as p:
     check(f"mentre scrive dice quanti stick: {stati}", "Scrivo gli stick (7)" in stati)
     check("e intanto i tre puntini pulsano accanto al messaggio", 3 in pg.evaluate("window.__punti"))
     check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
-    check(f"l'onboarding non propone «Aggiungi»: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
+    check(f"a bacheca vuota non c'è niente a cui aggiungere: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
     corpo = json.loads(viste[0].post_data)
     check(f"manda ambiti e descrizione: {corpo['ambiti']}, '{corpo['descrizione']}'",
           corpo["ambiti"] == ["studio"] and corpo["descrizione"] == "tirocinio in tribunale")
@@ -112,6 +112,46 @@ with sync_playwright() as p:
           pg.locator("#ob").is_visible() and not pg.locator("#prev").is_visible() and carte(pg) == 0)
     check("e i puntini se ne sono andati col messaggio",
           pg.locator("#obStato .pts").count() == 0 and pg.locator("#obStato").is_hidden())
+    pg.reload(); pg.wait_for_timeout(900)
+    check("annullata l'anteprima, al ricaricamento l'onboarding torna: la prova non è bruciata",
+          pg.locator("#ob").is_visible() and carte(pg) == 0)
+    ctx.close()
+
+    # ---- la seconda bacheca non cancella la prima ----
+    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
+    scegli_e_crea(pg)
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
+    pg.click("#creaBtn"); pg.wait_for_timeout(300)
+    check("«Crea una bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
+    scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
+    check(f"con la bacheca piena compaiono tutte e tre le scelte: {pulsanti(pg)}",
+          pulsanti(pg) == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"])
+    forte = pg.evaluate("[...document.querySelectorAll('#pBtns button')].find(e => e.className === 'strong').textContent")
+    check(f"e la scelta forte è quella che non cancella: «{forte}»", forte == "Aggiungi a quelli che ho")
+    pg.locator("#pBtns button", has_text="Aggiungi a quelli che ho").click(); pg.wait_for_timeout(1100)
+    ids_dopo = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
+    check(f"«Aggiungi» conserva i {len(ids_prima)} stick di prima ({len(ids_dopo)} in tutto)",
+          all(i in ids_dopo for i in ids_prima) and len(ids_dopo) > len(ids_prima))
+    ctx.close()
+
+    # ---- «Sostituisci tutto» dice cosa cancella, e vuole un secondo clic ----
+    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
+    scegli_e_crea(pg)
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    prima = carte(pg)
+    pg.click("#creaBtn"); pg.wait_for_timeout(300)
+    scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(200)
+    avviso = pg.locator("#pTxt").inner_text()
+    check(f"il primo clic avverte invece di cancellare: '{avviso}'",
+          "Cancella quello che hai adesso" in avviso and str(prima) in avviso
+          and pg.locator("#prev").is_visible())
+    check("e il pulsante chiede conferma",
+          pg.evaluate("[...document.querySelectorAll('#pBtns button')].map(e => e.textContent)")[-1] == "Conferma")
+    pg.locator("#pBtns button", has_text="Conferma").click(); pg.wait_for_timeout(1100)
+    check(f"il secondo clic sostituisce davvero ({carte(pg)} stick)",
+          carte(pg) > 0 and pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).length") == carte(pg))
     ctx.close()
 
     # ---- «Inizia da zero»: la via d'uscita ----

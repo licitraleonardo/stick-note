@@ -118,7 +118,9 @@ with sync_playwright() as p:
     check("manda lo schema della bozza senza la testata",
           "gruppi" in corpo["output_config"]["format"]["schema"]["properties"] and "$id" not in corpo["output_config"]["format"]["schema"])
     check(f"e gli ambiti scelti: {corpo['messages'][0]['content'][:40]}", "studio" in corpo["messages"][0]["content"])
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1200)
+    # la bacheca ha già gli esempi: "Sostituisci tutto" avverte e vuole un secondo clic
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(200)
+    pg.locator("#pBtns button", has_text="Conferma").click(); pg.wait_for_timeout(1200)
     check(f"la bacheca arriva: {pg.locator('#grid > .card').count()} post-it",
           pg.locator("#grid > .card").count() == 20)
     ctx.close()

@@ -28,7 +28,13 @@ def aperti(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card
 def miei(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-miei") || "[]")')
 def cats(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-categorie") || "[]")')
 def mio(pg, k): return ([m for m in miei(pg) if m["k"] == k] or [None])[0]
-def premi(pg, testo): pg.locator("#pBtns button", has_text=testo).click(); pg.wait_for_timeout(1200)
+def premi(pg, testo):
+    """Clicca un pulsante dell'anteprima. Con la bacheca piena, "Sostituisci tutto"
+    avverte e chiede un secondo clic: qui lo diamo."""
+    pg.locator("#pBtns button", has_text=testo).click(); pg.wait_for_timeout(200)
+    conferma = pg.locator("#pBtns button", has_text="Conferma")
+    if conferma.count(): conferma.click()
+    pg.wait_for_timeout(1200)
 def valida_salvataggio(pg):
     with pg.expect_download() as dl:
         pg.click("#saveBtn")
