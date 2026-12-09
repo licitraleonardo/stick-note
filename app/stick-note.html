@@ -55,7 +55,11 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .it.m-only,.pop hr.m-only{display:none}   /* .it e .hr hanno due classi: per vincere ne servono tre */
 #menuBtn.nomenu{display:none}
 .vrow .pin{min-width:0;width:min(340px,100%);padding:2px 8px;border:1px solid var(--fg);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:19px;font-weight:700;letter-spacing:-.01em;outline:none}
-.modal{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
+/* 80 sta sopra l'onboarding (70). #modal e' la domanda di conferma, e va sopra anche
+   agli altri pannelli: a parita' di z-index vincerebbero loro, che nel documento
+   vengono dopo, e la domanda resterebbe sotto la schermata che l'ha fatta nascere. */
+#modal{z-index:90}
 .modal[hidden]{display:none}
 .mbox{width:100%;max-width:440px;padding:20px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--fg);box-shadow:var(--pop-shadow)}
 .mtxt{margin:0 0 18px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
@@ -81,15 +85,30 @@ button{-webkit-tap-highlight-color:transparent}
 .obamb{display:flex;flex-wrap:wrap;gap:6px}
 .obt{width:100%;box-sizing:border-box;min-height:62px;resize:vertical;font:inherit;font-size:15px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
 .obs{margin:0;font-size:14px}
-.ndet{display:flex;align-items:center;gap:10px}
-.dbtn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--fg);font:inherit;font-size:14px;cursor:pointer}
-.dbtn:hover{background:var(--hover)}
-.dbtn svg{width:14px;height:14px}
-.dbtn .dgo,.ndet.pausa .dbtn .dpau{display:none}
-.ndet.pausa .dbtn .dgo{display:block}
-.dsec{font-size:14px;font-variant-numeric:tabular-nums}
-.ndet .reco{flex:none;width:9px;height:9px;border-radius:50%;background:#E0564E;animation:pulsa 1.4s infinite}
-.ndet.pausa .reco{animation:none;opacity:.35}
+/* I tasti della dettatura stanno DENTRO la casella, in basso a destra. Fermo c'è
+   solo il microfono; mentre detti al suo posto compare la pausa, e accanto l'invio,
+   che fa la cosa principale del pannello. Il pallino rosso e i secondi dicono che
+   sta registrando. Li monta dettaMonta(), e solo col backend. */
+.tin{position:relative;display:flex;flex-direction:column}
+.tin .obt{padding-bottom:46px}
+.tctl{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:6px}
+.tb{width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--chip);color:var(--fg);cursor:pointer}
+.tb:hover{background:var(--hover)}
+.tb svg{width:16px;height:16px}
+.tb.go{border-color:var(--fg);background:var(--fg);color:var(--bg)}
+.tb.go:hover{opacity:.85;background:var(--fg)}
+.tb[disabled]{opacity:.4;cursor:default}
+.tctl .dsec{font-size:13px;font-variant-numeric:tabular-nums;padding-right:2px}
+.tctl .reco{flex:none;width:9px;height:9px;border-radius:50%;background:#E0564E;animation:pulsa 1.4s infinite}
+.tctl .reco,.tctl .dsec,.tctl .pau,.tctl .go{display:none}
+.tin.detta .tctl .reco{display:block}
+.tin.detta .tctl .dsec{display:inline}
+.tin.detta .tctl .pau,.tin.detta .tctl .go{display:grid}
+.tin.detta .tctl .mic{display:none}
+.tb .dgo{display:none}
+.tin.pausa .tb .dpau{display:none}
+.tin.pausa .tb .dgo{display:block}
+.tin.pausa .tctl .reco{animation:none;opacity:.35}
 @keyframes pulsa{0%,100%{opacity:1}50%{opacity:.25}}
 /* tre puntini che pulsano accanto al messaggio: l'attesa si vede anche quando il testo sta fermo */
 .obs .pts{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
@@ -396,7 +415,7 @@ body.lb-open{overflow:hidden}
   <p class="mtxt" id="sTxt" data-t="riassumi"></p>
   <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button></div>
   <input type="file" id="sFile" multiple hidden>
-  <textarea class="obt" id="sTesto" rows="2" data-tp="sumIncolla" data-ta="sumIncolla"></textarea>
+  <div class="tin"><textarea class="obt" id="sTesto" rows="2" data-tp="sumIncolla" data-ta="sumIncolla"></textarea></div>
   <div class="slist" id="sList"></div>
   <label class="sck"><input type="checkbox" id="sOk"><span data-t="sumConsenso"></span></label>
   <div class="smetti"><span data-t="sumMettiIn"></span><button type="button" class="chip" id="sNuova" aria-pressed="true" data-t="sumNuovaVista"></button><button type="button" class="chip" id="sQui" aria-pressed="false" data-t="sumVistaAttuale"></button></div>
@@ -420,11 +439,7 @@ body.lb-open{overflow:hidden}
 </div></div>
 
 <div class="modal" id="nota" hidden role="dialog" aria-modal="true" data-ta="notaTitolo"><div class="mbox chbox">
-  <textarea class="obt" id="nTesto" rows="3" maxlength="2000" data-tp="notaPh" data-ta="notaPh"></textarea>
-  <div class="ndet" id="nDet" hidden>
-    <button type="button" class="dbtn" id="nPausa"><svg class="dpau" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="7" y="5" width="4" height="14" rx="1"/><rect x="13" y="5" width="4" height="14" rx="1"/></svg><svg class="dgo" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg><span id="nPausaT"></span></button>
-    <span class="reco" aria-hidden="true"></span><span class="dsec" id="nSec"></span>
-  </div>
+  <div class="tin"><textarea class="obt" id="nTesto" rows="3" maxlength="2000" data-tp="notaPh" data-ta="notaPh"></textarea></div>
   <p class="obs" id="nStato" hidden></p>
   <div class="mbtns">
     <button type="button" id="nChiudi" data-t="annulla"></button>
@@ -435,7 +450,7 @@ body.lb-open{overflow:hidden}
 <div class="ob" id="ob" hidden role="dialog" aria-modal="true" aria-labelledby="obQ"><div class="obin">
   <h1 class="obq" id="obQ" data-t="obDomanda"></h1>
   <div class="obamb" id="obAmbiti" role="group" data-ta="obDomanda"></div>
-  <textarea class="obt" id="obTesto" rows="2" maxlength="2000" data-tp="obRacconta" data-ta="obRacconta"></textarea>
+  <div class="tin"><textarea class="obt" id="obTesto" rows="2" maxlength="2000" data-tp="obRacconta" data-ta="obRacconta"></textarea></div>
   <p class="obs" id="obStato" hidden></p>
   <div class="mbtns">
     <button type="button" id="obAnnulla" hidden data-t="annulla"></button>
@@ -817,6 +832,7 @@ var TXT = {
   dettaRiprendi: "Riprendi",
   dettaFinisco: "Finisco di ascoltare",
   dettaRipiego: "La dettatura dal vivo non è disponibile: registro e trascrivo alla fine",
+  dettaNiente: "La dettatura dal vivo non è disponibile",
   notaLavora: "Ci penso",
   notaTrascrivo: "Ascolto e trascrivo",
   notaBozze: "Bozze",
@@ -2880,6 +2896,7 @@ function obPronto(){
   var qualcosa = false;
   for (var k in obScelti){ if (obScelti.hasOwnProperty(k)) qualcosa = true; }
   obCrea.disabled = (!qualcosa && !obTesto.value.trim()) || !(API || suaChiave());
+  dettaSegue();
 }
 /* si: sta generando. testo: il messaggio di stato, "" per toglierlo */
 /* il messaggio di stato. Se sta lavorando si porta dietro i puntini: senza, nei
@@ -2917,6 +2934,7 @@ function obFerma(){
 function telefono(){ return !!window.matchMedia && matchMedia("(max-width:600px)").matches; }
 function obZeroOra(){
   obPrimo = false;
+  if (dettaViva()) dettaChiudi();
   obFerma(); ob.hidden = true;
   setS(EKEY, "4");
   /* è l'unica uscita da questa schermata: senza una riga che dica dov'è finito il
@@ -2934,6 +2952,7 @@ function obContesto(){
   });
 }
 function obCreaOra(){
+  if (dettaPrima(obCrea, obCreaOra)) return;             /* stava dettando qui: prima chiudo il microfono */
   var ambiti = [], descrizione = obTesto.value.trim();
   AMBITI.forEach(function(a){ if (obScelti[a[0]]) ambiti.push(a[0]); });
   obCorsa = typeof AbortController === "function" ? new AbortController() : null;
@@ -3002,6 +3021,7 @@ function sumLista(){
 function sumPronto(){
   var roba = sumFile.length || sTesto.value.trim();
   sVai.disabled = sumLavora || sumFinite || !roba || !sOk.checked;
+  dettaSegue();
 }
 function sumAggiungi(arrivati){
   [].forEach.call(arrivati || [], function(f){ if (sumFile.length < MAXFILE) sumFile.push(f); });
@@ -3018,7 +3038,7 @@ function sumFerma(){
   if (sumCorsa){ try { sumCorsa.abort(); } catch(e){} sumCorsa = null; }
   sumMostra(false, "");
 }
-function chiudiSum(){ sumFerma(); sum.hidden = true; }
+function chiudiSum(){ if (dettaViva()) dettaChiudi(); sumFerma(); sum.hidden = true; }
 function apriSum(){
   if (!API) return;
   closePops();
@@ -3070,6 +3090,7 @@ function sumFase(d){
   return "";
 }
 function sumInvia(){
+  if (dettaPrima(sVai, sumInvia)) return;                /* stava dettando qui: prima chiudo il microfono */
   var modulo = new FormData();
   sumFile.forEach(function(f){ modulo.append("file", f, f.name); });
   modulo.append("testo", sTesto.value.trim());
@@ -3141,8 +3162,7 @@ sZona.addEventListener("drop", function(e){
    titolo, e lo stick nasce nella vista "Bozze". Niente gruppi da scegliere, niente
    sezioni: se serve di piu' c'e' il "+". Senza backend i due pulsanti non ci sono. */
 var nota = $("nota"), nTesto = $("nTesto"), nStato = $("nStato"), nVai = $("nVai"),
-    notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec"),
-    nDet = $("nDet"), nPausa = $("nPausa"), nPausaT = $("nPausaT"), nSec = $("nSec");
+    notaBtn = $("notaBtn"), voceBtn = $("voceBtn"), voceSec = $("voceSec");
 var notaLavora = false, notaCorsa = null;
 var reg = null, regDati = [], regDa = 0, regTick = null, regButta = false;
 var REG_MAX = 120;                                       /* oltre non e' un appunto, e' una riunione */
@@ -3218,13 +3238,7 @@ function notaManda(){
 }
 nVai.addEventListener("click", function(){
   if (notaLavora) return;
-  if (dettaViva()){
-    /* chiudo il microfono e aspetto l'ultima trascrizione: se no le ultime parole
-       restano a meta' strada */
-    notaMostra(true, TXT.dettaFinisco);
-    dettaChiudi(function(){ notaMostra(false, ""); dettaDimentica(); notaManda(); });
-    return;
-  }
+  if (dettaPrima(nVai, notaManda)) return;
   notaManda();
 });
 nChiudi.addEventListener("click", chiudiNota);
@@ -3259,33 +3273,91 @@ function fermaVoce(){ if (reg) try { reg.stop(); } catch(e){ reg = null; voceSeg
 function annullaVoce(){ regButta = true; fermaVoce(); }
 
 /* ---- dettatura dal vivo ---- */
+/* Tre caselle possono dettare: l'appunto, l'onboarding e "carica e riassumi". I
+   tasti stanno dentro la casella, in basso a destra: fermo c'e' solo il microfono,
+   mentre detti al suo posto c'e' la pausa e accanto l'invio, che fa la cosa
+   principale del pannello (crea l'appunto, crea la bacheca, riassumi). Detta una
+   casella per volta: lo stato sta qui, non nella casella. */
 var detta = null, dettaCtx = null, dettaNodo = null, dettaFlusso = null, dettaTick = null;
 var dettaPausa = false, dettaDa = 0, dettaSec = 0, dettaPoi = null, dettaAspetta = null;
 var dettaBase = "", dettaFisso = "", dettaOrdine = [], dettaPz = {}, dettaScarta = {};
 var DETTA_RATE = 24000;                                  /* la sessione di trascrizione accetta solo questo */
+var CASELLE = [], dettaQui = null;
+
+var SVG_MIC = '<svg class="dmic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+var SVG_PAU = '<svg class="dpau" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+var SVG_RIP = '<svg class="dgo" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 5l11 7-11 7z"/></svg>';
+var SVG_SU  = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
+
+/* Monta i tasti dentro una casella. Senza backend non si monta niente: la casella
+   resta quella di prima, e la regola "senza data-api l'app fa come faceva" tiene. */
+function dettaMonta(conf){
+  if (!API) return;
+  var area = $(conf.id), tin = area.parentNode, c = document.createElement("div");
+  c.className = "tctl";
+  c.innerHTML = '<span class="reco" aria-hidden="true"></span><span class="dsec"></span>' +
+    '<button type="button" class="tb mic">' + SVG_MIC + '</button>' +
+    '<button type="button" class="tb pau">' + SVG_PAU + SVG_RIP + '</button>' +
+    '<button type="button" class="tb go">' + SVG_SU + '</button>';
+  tin.appendChild(c);
+  conf.area = area; conf.tin = tin;
+  conf.mic = c.querySelector(".mic"); conf.pau = c.querySelector(".pau");
+  conf.go = c.querySelector(".go"); conf.sec = c.querySelector(".dsec");
+  conf.mic.setAttribute("aria-label", TXT.notaDetta);
+  conf.mic.addEventListener("click", function(){ dettaChiede(conf); });
+  conf.pau.addEventListener("click", dettaSospendi);
+  conf.go.addEventListener("click", function(){ conf.capo.click(); });
+  /* Correggi a mano mentre parla: quello che c'e' nella casella diventa la nuova
+     base, e di quello che era in volo non si tiene conto, se no te lo riscrive sopra. */
+  area.addEventListener("input", function(){
+    if (!detta || dettaQui !== conf) return;
+    dettaOrdine.forEach(function(id){ dettaScarta[id] = 1; });
+    dettaBase = area.value; dettaFisso = ""; dettaOrdine = []; dettaPz = {};
+  });
+  CASELLE.push(conf);
+}
 
 function dettaViva(){ return !!detta; }
 function dettaSecondi(){ return dettaSec + (dettaPausa || !detta ? 0 : (Date.now() - dettaDa) / 1000); }
 
 function dettaDipingi(){
+  var c = dettaQui;
+  if (!c) return;
   var coda = [];
   for (var k = 0; k < dettaOrdine.length; k++){
     var t = dettaPz[dettaOrdine[k]];
     if (t) coda.push(t);
   }
-  nTesto.value = [dettaBase, dettaFisso, coda.join(" ")].filter(Boolean).join(" ").replace(/\s+/g, " ");
-  nTesto.scrollTop = nTesto.scrollHeight;
-  nVai.disabled = !nTesto.value.trim();
+  c.area.value = [dettaBase, dettaFisso, coda.join(" ")].filter(Boolean).join(" ").replace(/\s+/g, " ");
+  c.area.scrollTop = c.area.scrollHeight;
+  dettaPronto();
+}
+/* l'invio segue il pulsante principale: se quello non si puo' premere, neanche lui.
+   dettaSegue() lo chiamano anche i pannelli quando ricalcolano il loro pulsante
+   (spunti il consenso, scegli un ambito): se no l'invio resta indietro. */
+function dettaSegue(){
+  var c = dettaQui;
+  if (c && c.go) c.go.disabled = !!(c.capo.disabled || c.capo.hidden);
+}
+function dettaPronto(){
+  var c = dettaQui;
+  if (!c) return;
+  if (c.pronto) c.pronto();
+  dettaSegue();
 }
 function dettaOrologio(){
   var t = Math.floor(dettaSecondi()), sec = t % 60;
-  nSec.textContent = Math.floor(t / 60) + ":" + (sec < 10 ? "0" : "") + sec;
+  if (dettaQui) dettaQui.sec.textContent = Math.floor(t / 60) + ":" + (sec < 10 ? "0" : "") + sec;
   if (t >= REG_MAX) dettaFerma();                        /* lo stesso limite della registrazione */
 }
 function dettaSegno(){
-  nDet.hidden = !detta;
-  nDet.classList.toggle("pausa", !!dettaPausa);
-  nPausaT.textContent = dettaPausa ? TXT.dettaRiprendi : TXT.dettaPausa;
+  CASELLE.forEach(function(c){
+    var vivo = !!detta && dettaQui === c;
+    c.tin.classList.toggle("detta", vivo);
+    c.tin.classList.toggle("pausa", vivo && !!dettaPausa);
+    c.pau.setAttribute("aria-label", dettaPausa ? TXT.dettaRiprendi : TXT.dettaPausa);
+    c.go.setAttribute("aria-label", c.capo.textContent || TXT.notaVai);
+  });
   if (detta){ voceBtn.classList.add("rec"); voceBtn.setAttribute("aria-label", TXT.fabFerma); }
   else { voceBtn.classList.remove("rec"); voceBtn.setAttribute("aria-label", TXT.fabVoce); voceSec.textContent = ""; }
 }
@@ -3322,8 +3394,9 @@ function dettaRiceve(m){
     return;
   }
   if (m.t === "err"){
+    var c = dettaQui;
     dettaChiudi();
-    if (m.codice === "prove-finite" || m.codice === "tetto") notaMostra(false, TXT.obFinite);
+    if (m.codice === "prove-finite" || m.codice === "tetto"){ if (c) stato(c.stato, TXT.obFinite, false); }
     else dettaRipiego();
   }
 }
@@ -3360,10 +3433,39 @@ function dettaFine(){
   if (f) f();
 }
 function dettaFerma(){ dettaChiudi(); }
+function dettaSospendi(){
+  if (!detta) return;
+  if (dettaPausa){ dettaPausa = false; dettaDa = Date.now(); }
+  else { dettaSec = dettaSecondi(); dettaPausa = true; }
+  if (dettaFlusso) dettaFlusso.getTracks().forEach(function(t){ t.enabled = !dettaPausa; });
+  dettaSegno(); dettaOrologio();
+}
+/* Il pulsante principale di un pannello mentre quella casella detta: prima chiudo
+   il microfono e aspetto l'ultima trascrizione, se no le ultime parole restano a
+   meta' strada. Torna true se se n'e' occupato lui. */
+function dettaPrima(capo, poi){
+  var c = dettaQui;
+  if (!detta || !c || c.capo !== capo) return false;
+  stato(c.stato, TXT.dettaFinisco, true);
+  c.pau.disabled = true; c.go.disabled = true; capo.disabled = true;
+  dettaChiudi(function(){
+    stato(c.stato, "", false);
+    c.pau.disabled = false; capo.disabled = false;
+    dettaDimentica();
+    poi();
+  });
+  return true;
+}
 function dettaRipiego(){
-  /* niente ponte: la dettatura di prima, che manda la registrazione intera a fine giro */
-  toast(TXT.dettaRipiego, 5000);
-  vocePerVecchia();
+  var c = dettaQui;
+  if (c && c.vecchia){
+    /* niente ponte: la dettatura di prima, che manda la registrazione intera a fine giro */
+    toast(TXT.dettaRipiego, 5000);
+    vocePerVecchia();
+    return;
+  }
+  toast(TXT.dettaNiente, 5000);
+  dettaSegno();
 }
 function dettaInizia(){
   var w;
@@ -3372,11 +3474,12 @@ function dettaInizia(){
   var partito = false;
   w.addEventListener("open", function(){
     partito = true; detta = w;
-    /* il pannello si apre solo ora: se il ponte non c'e' si ricade sulla
-       registrazione di prima, che il pannello non lo vuole aperto (e coprirebbe
-       il microfono, che li' e' anche il tasto per fermare) */
-    apriNota(false);
-    dettaBase = ""; dettaFisso = ""; dettaOrdine = []; dettaPz = {}; dettaScarta = {};
+    /* il pannello dell'appunto si apre solo ora: se il ponte non c'e' si ricade
+       sulla registrazione di prima, che il pannello non lo vuole aperto (e
+       coprirebbe il microfono, che li' e' anche il tasto per fermare) */
+    if (dettaQui && dettaQui.apri) dettaQui.apri();
+    dettaBase = dettaQui ? dettaQui.area.value : "";     /* quello che hai gia' scritto resta: si detta in coda */
+    dettaFisso = ""; dettaOrdine = []; dettaPz = {}; dettaScarta = {};
     dettaMicrofono(w);
   });
   w.addEventListener("message", function(e){
@@ -3411,45 +3514,47 @@ function dettaMicrofono(w){
     };
     fonte.connect(dettaNodo); dettaNodo.connect(dettaCtx.destination);
     dettaDa = Date.now(); dettaSec = 0; dettaPausa = false;
-    dettaSegno(); dettaOrologio();
+    dettaSegno(); dettaOrologio(); dettaPronto();
     dettaTick = setInterval(dettaOrologio, 500);
   }, function(){
     detta = null; try { w.close(); } catch(e){}
+    dettaSegno();
     toast(TXT.notaMic);
   });
 }
-nPausa.addEventListener("click", function(){
-  if (!detta) return;
-  if (dettaPausa){ dettaPausa = false; dettaDa = Date.now(); }
-  else { dettaSec = dettaSecondi(); dettaPausa = true; }
-  if (dettaFlusso) dettaFlusso.getTracks().forEach(function(t){ t.enabled = !dettaPausa; });
-  dettaSegno(); dettaOrologio();
-});
-/* Correggi a mano mentre parla: quello che c'e' nella casella diventa la nuova base,
-   e di quello che era in volo non si tiene conto, se no te lo riscrive sopra. */
-nTesto.addEventListener("input", function(){
-  if (!detta) return;
-  dettaOrdine.forEach(function(id){ dettaScarta[id] = 1; });
-  dettaBase = nTesto.value; dettaFisso = ""; dettaOrdine = []; dettaPz = {};
-});
 
-/* ---- il pulsante del microfono ---- */
-var voceDetto = false;                                   /* dove va la registrazione: detto una volta */
-function voce(){
+/* ---- accendere il microfono ---- */
+var voceDetto = false;                                   /* dove va la registrazione: detto una volta sola, per tutte e tre le caselle */
+function dettaConsenso(poi){
+  if (voceDetto || zitto("voce")){ voceDetto = true; return true; }
+  ask(TXT.notaDoveVoce, [{ label: TXT.annulla },
+                         { label: TXT.notaDetta, strong: true, fn: function(){ voceDetto = true; poi(); } }],
+      { nonPiu: "voce" });
+  return false;
+}
+function dettaChiede(conf){
   if (detta || reg){ fermaTutto(); return; }
   /* Il pannello non ha piu' la riga che lo spiega, ma prima di aprire il microfono
      dove finisce la registrazione va detto: una volta per sessione, e si zittisce. */
-  if (!voceDetto && !zitto("voce")){
-    ask(TXT.notaDoveVoce, [{ label: TXT.annulla },
-                           { label: TXT.notaDetta, strong: true, fn: function(){ voceDetto = true; voce(); } }],
-        { nonPiu: "voce" });
-    return;
-  }
-  voceDetto = true;
+  if (!dettaConsenso(function(){ dettaChiede(conf); })) return;
   if (!API){ toast(TXT.notaMic); return; }
-  dettaInizia();                                         /* il pannello si apre quando il ponte risponde */
+  dettaQui = conf;
+  dettaInizia();
 }
+function voce(){ dettaChiede(CNOTA); }                   /* il pulsante flottante: il pannello si apre quando il ponte risponde */
 function fermaTutto(){ if (reg) fermaVoce(); else dettaFerma(); }
+/* Le tre caselle. `capo` e' il pulsante principale del pannello: l'invio dentro la
+   casella lo preme, e ne segue lo stato (spento quando e' spento lui). Solo
+   l'appunto ha il ripiego, perche' solo li' c'e' un endpoint che prende l'audio
+   intero; e solo l'appunto deve aprire il suo pannello. */
+var CNOTA = { id: "nTesto", stato: nStato, capo: nVai, vecchia: true,
+              apri: function(){ if (nota.hidden) apriNota(false); },
+              pronto: function(){ nVai.disabled = !nTesto.value.trim(); } };
+var COB   = { id: "obTesto", stato: obStato, capo: obCrea, pronto: obPronto };
+var CSUM  = { id: "sTesto",  stato: sStato,  capo: sVai,  pronto: sumPronto };
+dettaMonta(CNOTA); dettaMonta(COB); dettaMonta(CSUM);
+dettaSegno();
+
 /* la dettatura di prima, tutta in fondo: resta come ripiego */
 function vocePerVecchia(){
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder !== "function"){

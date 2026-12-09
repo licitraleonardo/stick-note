@@ -99,10 +99,27 @@ def guarda_le_fasi(pg):
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
 
-    def apri(modo="bene", rimaste=3):
+    detto = {"pezzi": 0, "ws": None}
+
+    def apri(modo="bene", rimaste=3, ponte=False):
         MODO["come"], MODO["rimaste"], MODO["ricevuto"] = modo, rimaste, None
-        ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+        ctx = b.new_context(viewport={"width":1280,"height":900},
+                            permissions=["microphone"] if ponte else [])
+        pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
+        if ponte:
+            detto["pezzi"], detto["ws"] = 0, None
+            def al_ponte(ws):
+                detto["ws"] = ws
+                def dal_browser(m):
+                    d = json.loads(m)
+                    if d["t"] == "a": detto["pezzi"] += 1
+                    elif d["t"] == "stop":
+                        ws.send(json.dumps({"t": "f", "id": "it1", "testo": "e il resto a voce"},
+                                           ensure_ascii=False))
+                        ws.close()
+                ws.on_message(dal_browser)
+            pg.route_web_socket("**/api/dettatura*", al_ponte)
         pg.goto(BASE); pg.wait_for_timeout(700)
         pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding: qui si prova il pannello
         pg.locator("#mBtns button").click(); pg.wait_for_timeout(500)   # e via il suo avviso
@@ -237,6 +254,34 @@ with sync_playwright() as p:
     pg.click("#sChiudi"); pg.wait_for_timeout(400)
     check("Annulla riporta al modulo senza chiudere il pannello",
           pg.locator("#sum").is_visible() and pg.locator("#sVai").is_visible() and pg.locator("#sStato").is_hidden())
+    ctx.close()
+
+    # ---- la dettatura nella casella del testo ----
+    ctx, pg = apri(ponte=True)
+    tasti = pg.evaluate("[...document.querySelectorAll('#sum .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"anche qui la casella ha il suo microfono: {tasti}", tasti == ["mic"])
+    pg.click("#sum .tctl .mic"); pg.wait_for_timeout(250)
+    pg.locator("#mBtns button", has_text="Detta").click(); pg.wait_for_timeout(1200)
+    tasti = pg.evaluate("[...document.querySelectorAll('#sum .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"dettando compaiono pausa e invio: {tasti}", tasti == ["pau", "go"])
+    check(f"i pezzi di audio partono ({detto['pezzi']})", detto["pezzi"] > 0)
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "due appunti"}))
+    pg.wait_for_timeout(400)
+    check(f"il testo compare nella casella: '{pg.input_value('#sTesto')}'",
+          "due appunti" in pg.input_value("#sTesto"))
+    check("senza consenso l'invio è spento, come «Riassumi»",
+          pg.locator("#sum .tb.go").is_disabled() and pg.locator("#sVai").is_disabled())
+    pg.check("#sOk"); pg.wait_for_timeout(200)
+    check(f"spuntato il consenso si accende: «{pg.locator('#sum .tb.go').get_attribute('aria-label')}»",
+          pg.locator("#sum .tb.go").is_enabled()
+          and pg.locator("#sum .tb.go").get_attribute("aria-label") == "Riassumi")
+    pg.click("#sum .tb.go"); pg.wait_for_timeout(3000)
+    check(f"premuto, chiude il microfono e riassume: {pulsanti(pg)}", pg.locator("#prev").is_visible())
+    grezzo = (MODO["ricevuto"] or b"").decode("utf-8", "replace")
+    check("col testo trascritto, non con l'audio",
+          "e il resto a voce" in grezzo and 'name="file"' not in grezzo)
     ctx.close()
 
     # ---- senza backend il pulsante non c'è ----

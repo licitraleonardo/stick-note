@@ -100,9 +100,22 @@ with sync_playwright() as p:
     ctx, pg, visti, detto = apri()
     pg.click("#notaBtn"); pg.wait_for_timeout(300)
     check("l'appunto apre il suo pannello", not pg.locator("#nota").is_hidden())
-    dentro = pg.evaluate("[...document.querySelectorAll('#nota .mbox > *')].filter(e => e.offsetParent).map(e => e.tagName)")
+    dentro = pg.evaluate("[...document.querySelectorAll('#nota .mbox > *')].filter(e => e.offsetParent)"
+                         ".map(e => e.tagName + (e.className ? '.' + e.className : ''))")
     check(f"dentro c'è solo la casella e i pulsanti, niente spiegazioni: {dentro}",
-          dentro == ["TEXTAREA", "DIV"])
+          dentro == ["DIV.tin", "DIV.mbtns"])
+    tasti = pg.evaluate("[...document.querySelectorAll('#nota .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"a riposo nella casella c'è solo il microfono: {tasti}", tasti == ["mic"])
+    ang = pg.evaluate("(() => { const a = document.getElementById('nTesto').getBoundingClientRect(),"
+                      " m = document.querySelector('#nota .tctl .mic').getBoundingClientRect();"
+                      " return [Math.round(a.right - m.right), Math.round(a.bottom - m.bottom)]; })()")
+    check(f"dentro la casella, in basso a destra ({ang[0]}px dal bordo destro, {ang[1]}px dal basso)",
+          0 <= ang[0] <= 16 and 0 <= ang[1] <= 16)
+    coperto = pg.evaluate("(() => { const a = document.getElementById('nTesto').getBoundingClientRect(),"
+                          " e = document.elementFromPoint(a.left + 12, a.bottom - 12);"
+                          " return e && e.id; })()")
+    check(f"e non copre dove si scrive (in basso a sinistra c'è «{coperto}»)", coperto == "nTesto")
     pg.fill("#nTesto", "il rubinetto della cucina perde")
     pg.click("#nVai"); pg.wait_for_timeout(900)
     check("il pannello si chiude", pg.locator("#nota").is_hidden())
@@ -158,9 +171,12 @@ with sync_playwright() as p:
     detta(pg); pg.wait_for_timeout(1500)
     check("dettando si apre il pannello dell'appunto, con la casella in vista",
           not pg.locator("#nota").is_hidden() and pg.locator("#nTesto").is_visible())
-    check("e la barra della dettatura compare", pg.locator("#nDet").is_visible())
+    tasti = pg.evaluate("[...document.querySelectorAll('#nota .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"il microfono lascia il posto a pausa e invio: {tasti}", tasti == ["pau", "go"])
+    check("e il pallino dice che registra", pg.locator("#nota .tctl .reco").is_visible())
     check(f"i pezzi di audio partono davvero ({detto['pezzi']})", detto["pezzi"] > 0)
-    sec = pg.locator("#nSec").inner_text()
+    sec = pg.locator("#nota .dsec").inner_text()
     check(f"e i secondi si contano nel pannello: «{sec}»", sec.startswith("0:"))
     # il parziale compare nella casella mentre parli
     detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "il rubinetto"}))
@@ -169,21 +185,23 @@ with sync_playwright() as p:
           "il rubinetto" in pg.input_value("#nTesto"))
     pg.screenshot(path=R + "/tests/shots/n1_dettatura.png")
     # pausa
-    pg.click("#nPausa"); pg.wait_for_timeout(200)
+    pg.click("#nota .tb.pau"); pg.wait_for_timeout(200)
     fermi = detto["pezzi"]
-    check("in pausa il pulsante lo dice", "Riprendi" in pg.locator("#nPausa").inner_text())
+    check("in pausa il pulsante lo dice",
+          pg.locator("#nota .tb.pau").get_attribute("aria-label") == "Riprendi")
     pg.wait_for_timeout(900)
     check(f"e non parte piu' audio ({fermi} -> {detto['pezzi']})", detto["pezzi"] == fermi)
-    fermo = pg.locator("#nSec").inner_text()
+    fermo = pg.locator("#nota .dsec").inner_text()
     pg.wait_for_timeout(900)
-    check(f"i secondi stanno fermi ({fermo} -> {pg.locator('#nSec').inner_text()})",
-          pg.locator("#nSec").inner_text() == fermo)
-    pg.click("#nPausa"); pg.wait_for_timeout(900)
+    check(f"i secondi stanno fermi ({fermo} -> {pg.locator('#nota .dsec').inner_text()})",
+          pg.locator("#nota .dsec").inner_text() == fermo)
+    pg.click("#nota .tb.pau"); pg.wait_for_timeout(900)
     check(f"ripresa, l'audio riparte ({fermi} -> {detto['pezzi']})", detto["pezzi"] > fermi)
     # "Crea" chiude il microfono, aspetta l'ultima trascrizione e manda
     pg.click("#nVai"); pg.wait_for_timeout(2000)
     check("il pannello si chiude", pg.locator("#nota").is_hidden())
-    check("la dettatura si spegne", pg.locator("#nDet").is_hidden()
+    check("la dettatura si spegne",
+          "detta" not in pg.evaluate("document.querySelector('#nota .tin').className")
           and "rec" not in (pg.locator("#voceBtn").get_attribute("class") or ""))
     check(f"all'API e' andato il testo, non l'audio ({len(visti)} chiamate)", len(visti) == 1)
     if visti:
@@ -192,6 +210,50 @@ with sync_playwright() as p:
               'name="testo"' in grezzo and "idraulico" in grezzo and 'name="audio"' not in grezzo)
     check(f"e lo stick nasce in Bozze: {titoli(pg)}",
           NOTA["titolo"] in titoli(pg) and attiva(pg) == "Bozze")
+    ctx.close()
+
+    # ---- il microfono dentro la casella, a pannello gia' aperto ----
+    ctx, pg, visti, detto = apri()
+    pg.click("#notaBtn"); pg.wait_for_timeout(300)
+    pg.click("#nota .tctl .mic"); pg.wait_for_timeout(250)
+    av = pg.locator("#mTxt")
+    check("la domanda di conferma non finisce sotto il pannello",
+          av.is_visible() and pg.evaluate("(() => { const b = document.getElementById('mTxt').getBoundingClientRect();"
+                                          "const e = document.elementFromPoint(b.left + 5, b.top + 5);"
+                                          "return !!(e && e.closest('#modal')); })()"))
+    pg.locator("#mBtns button", has_text="Detta").click(); pg.wait_for_timeout(1200)
+    check("e il microfono della casella detta come quello flottante",
+          "detta" in pg.evaluate("document.querySelector('#nota .tin').className") and detto["pezzi"] > 0)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    # e non ti cancella quello che avevi gia' scritto: ci detta in coda
+    pg.click("#notaBtn"); pg.wait_for_timeout(250)
+    pg.fill("#nTesto", "il rubinetto perde,")
+    pg.click("#nota .tctl .mic"); pg.wait_for_timeout(1400)
+    check(f"col pannello gia' aperto non cancella niente: '{pg.input_value('#nTesto')}'",
+          pg.input_value("#nTesto") == "il rubinetto perde,")
+    detto["ws"].send(json.dumps({"t": "p", "id": "it2", "testo": "e anche lo sciacquone"}))
+    pg.wait_for_timeout(400)
+    check(f"e ci detta in coda: '{pg.input_value('#nTesto')}'",
+          pg.input_value("#nTesto") == "il rubinetto perde, e anche lo sciacquone")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    ctx.close()
+
+    # ---- l'invio dentro la casella fa quello che fa «Crea» ----
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1200)
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "il rubinetto"}))
+    pg.wait_for_timeout(300)
+    check("l'invio dentro la casella è acceso", pg.locator("#nota .tb.go").is_enabled())
+    check(f"e si chiama come il pulsante principale: «{pg.locator('#nota .tb.go').get_attribute('aria-label')}»",
+          pg.locator("#nota .tb.go").get_attribute("aria-label") == "Crea")
+    pg.click("#nota .tb.go"); pg.wait_for_timeout(2000)
+    check("premuto, chiude il pannello", pg.locator("#nota").is_hidden())
+    check(f"e manda il testo a /api/nota ({len(visti)} chiamate)", len(visti) == 1)
+    if visti:
+        grezzo = (visti[0].post_data_buffer or b"").decode("utf-8", "replace")
+        check("il testo mandato è quello trascritto, non l'audio",
+              'name="testo"' in grezzo and "idraulico" in grezzo and 'name="audio"' not in grezzo)
+    check(f"lo stick nasce in Bozze: {titoli(pg)}", NOTA["titolo"] in titoli(pg))
     ctx.close()
 
     # ---- correggendo a mano, la dettatura non ti riscrive sopra ----

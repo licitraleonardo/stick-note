@@ -30,15 +30,30 @@ def pulsanti(pg): return pg.evaluate("[...document.querySelectorAll('#pBtns butt
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
 
-    def apri(risposta=None, stato=200, rompi=False, tieni=None):
-        """Apre l'app col backend finto. risposta=None e tieni: la richiesta resta appesa."""
-        ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    def apri(risposta=None, stato=200, rompi=False, tieni=None, ponte=False):
+        """Apre l'app col backend finto. risposta=None e tieni: la richiesta resta appesa.
+        ponte: finge anche il WebSocket della dettatura dal vivo."""
+        ctx = b.new_context(viewport={"width":1280,"height":900},
+                            permissions=["microphone"] if ponte else [])
+        pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
         # il 429 e il server giù li provochiamo noi: il browser li segnala in console,
         # ma non sono errori dell'app. Qui l'unica rete che c'è è l'API finta.
         pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text
               and errors.append(m.text))
         viste = []
+        if ponte:
+            def al_ponte(ws):
+                detto["ws"] = ws
+                def dal_browser(m):
+                    d = json.loads(m)
+                    if d["t"] == "a": detto["pezzi"] += 1
+                    elif d["t"] == "stop":
+                        ws.send(json.dumps({"t": "f", "id": "it1", "testo": "tirocinio in tribunale"},
+                                           ensure_ascii=False))
+                        ws.close()
+                ws.on_message(dal_browser)
+            pg.route_web_socket("**/api/dettatura*", al_ponte)
         def gestisci(route):
             viste.append(route.request)
             if tieni is not None: tieni.append(route); return
@@ -56,6 +71,8 @@ with sync_playwright() as p:
         pg.route("**/api/onboarding", gestisci)
         pg.goto("file://" + CON_API); pg.wait_for_timeout(800)
         return ctx, pg, viste
+
+    detto = {"pezzi": 0, "ws": None}
 
     def scegli_e_crea(pg, ambito="Studio", testo="tirocinio in tribunale"):
         pg.locator("#obAmbiti .chip", has_text=ambito).click()
@@ -241,6 +258,37 @@ with sync_playwright() as p:
     for r in appese:
         try: r.abort()
         except Exception: pass
+    ctx.close()
+
+    # ---- la dettatura nella casella dell'onboarding ----
+    detto["pezzi"], detto["ws"] = 0, None
+    ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1}, ponte=True)
+    tasti = pg.evaluate("[...document.querySelectorAll('#ob .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"anche qui la casella ha il suo microfono: {tasti}", tasti == ["mic"])
+    pg.click("#ob .tctl .mic"); pg.wait_for_timeout(250)
+    av = pg.locator("#mTxt").inner_text()
+    check(f"e dice una volta dove va la registrazione: '{av[:40]}…'", "OpenAI" in av)
+    pg.locator("#mBtns button", has_text="Detta").click(); pg.wait_for_timeout(1200)
+    tasti = pg.evaluate("[...document.querySelectorAll('#ob .tctl button')].filter(e => e.offsetParent)"
+                        ".map(e => e.className.replace('tb ', ''))")
+    check(f"dettando compaiono pausa e invio: {tasti}", tasti == ["pau", "go"])
+    check(f"i pezzi di audio partono ({detto['pezzi']})", detto["pezzi"] > 0)
+    detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "tirocinio in"}))
+    pg.wait_for_timeout(400)
+    check(f"il testo compare nella casella: '{pg.input_value('#obTesto')}'",
+          "tirocinio in" in pg.input_value("#obTesto"))
+    check(f"e l'invio si chiama come il pulsante principale: «{pg.locator('#ob .tb.go').get_attribute('aria-label')}»",
+          pg.locator("#ob .tb.go").get_attribute("aria-label") == "Crea la mia bacheca")
+    pg.click("#ob .tb.go"); pg.wait_for_timeout(2500)
+    check(f"premuto, chiude il microfono e genera ({len(viste)} chiamate)", len(viste) == 1)
+    if viste:
+        corpo = json.loads(viste[0].post_data or "{}")
+        check(f"col testo trascritto: '{corpo.get('descrizione', '')}'",
+              "tirocinio in tribunale" in corpo.get("descrizione", ""))
+    check(f"e arriva all'anteprima: {pulsanti(pg)}", pg.locator("#prev").is_visible())
+    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    check(f"la bacheca dettata nasce: {carte(pg)} stick", carte(pg) > 0)
     ctx.close()
 
     # ---- senza backend configurato non cambia niente ----
