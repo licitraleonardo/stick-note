@@ -279,7 +279,9 @@ button{-webkit-tap-highlight-color:transparent}
 .note .thb button:disabled{opacity:.3;cursor:default}
 
 /* bacheca */
-main{padding:18px 20px 96px}      /* in fondo ci sta il gruppo flottante */
+/* 22px ai lati, non 20: le frecce per spostare stanno 22px fuori dallo stick, e
+   con meno di cosi' quelle dell'ultima colonna allargavano la pagina di due pixel */
+main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;align-items:start}
 .grid.lay{grid-auto-rows:6px;row-gap:0}
 .grid > .empty{grid-column:1/-1}
@@ -466,9 +468,9 @@ body.lb-open{overflow:hidden}
     </div>
   </div>
   <div class="sotto">
-    <span class="cend" id="azioni"></span>
     <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
-    <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop left" id="ordPop" role="menu"></div></div>
+    <span class="cend" id="azioni"></span>
+    <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop" id="ordPop" role="menu"></div></div>
   </div>
 </header>
 
@@ -1974,11 +1976,15 @@ function primaDiSalvare(k){
 }
 function rimetti(o){
   var cera = {}; mineAll().forEach(function(m){ cera[m.id] = 1; });
-  var fl = {}; load(VWKEY).forEach(function(v){ fl[v.id] = v.flt; });
+  var ora = {}; load(VWKEY).forEach(function(v){ ora[v.id] = v; });
   STORIA.zitto = true;
   ST_KEYS.forEach(function(k){ if (k !== VWKEY) setS(k, o[k]); });
   var viste; try { viste = JSON.parse(o[VWKEY] || "[]"); } catch(e){ viste = []; }
-  (viste || []).forEach(function(v){ if (fl[v.id]) v.flt = fl[v.id]; });   /* i filtri restano come li hai */
+  (viste || []).forEach(function(v){
+    var q = ora[v.id];
+    if (!q) return;
+    v.flt = q.flt; v.lay = q.lay;        /* filtri e disposizione restano come li hai adesso */
+  });
   save(VWKEY, viste || []);
   STORIA.zitto = false;
   var tornati = mineAll().filter(function(m){ return !cera[m.id]; }).map(function(m){ return m.id; });
@@ -2460,7 +2466,7 @@ function views(){
   var v; try { v = JSON.parse(getS(VWKEY) || "[]"); } catch(e){ v = []; }
   return Array.isArray(v) ? v.filter(function(x){ return x && typeof x.id === "string" && typeof x.name === "string" && typeof x.sel === "string"; }) : [];
 }
-function saveViews(vs){ setS(VWKEY, JSON.stringify(vs)); }
+function saveViews(vs){ return save(VWKEY, vs); }   /* passa da save: cosi' "Annulla" se ne accorge */
 function curView(){ var vs = views(), id = getS(CVKEY); return vs.filter(function(v){ return v.id === id; })[0] || vs[0] || null; }
 function updateCur(fn){ var c = curView(); if (!c) return; saveViews(views().map(function(v){ if (v.id === c.id) fn(v); return v; })); }
 function getSel(){ var v = curView(); return v ? v.sel : (getS(SKEY) || ""); }

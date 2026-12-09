@@ -52,6 +52,16 @@ with sync_playwright() as p:
     # trascina un post-it chiuso all'inizio (prima chiudo gli aperti)
     azioni = pg.evaluate("[...document.querySelectorAll('#azioni .chip')].map(c => c.textContent)")
     check(f"le azioni stanno nella riga sotto: {azioni}", azioni == ["Annulla", "Avanti"])
+    riga = pg.evaluate("[...document.querySelector('.sotto').children].map(e => e.id || e.className)")
+    check(f"nell'ordine cerca, annulla, avanti, ordina: {riga}", riga == ["q", "azioni", "grow"])
+    # il pannellino dell'ordine si apre verso sinistra: non deve allargare la pagina
+    for w in (1280, 900, 700):
+        pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(250)
+        pg.click("#ordBtn"); pg.wait_for_selector("#ordPop.show")
+        sw, cw = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.clientWidth]")
+        check(f"a {w} px niente scorrimento laterale ({sw} su {cw})", sw <= cw)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(150)
+    pg.set_viewport_size({"width": 1280, "height": 900}); pg.wait_for_timeout(250)
     aperti0 = pg.evaluate("[...document.querySelectorAll('#grid > .card.open .k')].map(e => e.textContent)")
     check(f"più d'uno aperto ({len(aperti0)})", len(aperti0) > 1)
     while pg.locator("#grid > .card.open").count():

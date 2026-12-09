@@ -58,6 +58,39 @@ with sync_playwright() as p:
     gruppi = pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)")
     check(f"«Annulla» se lo riprende: {gruppi}", "Prove" not in gruppi)
 
+    # il testo di uno stick
+    card(pg, "Alfa").click(); pg.wait_for_timeout(200)
+    card(pg, "Alfa").locator("[data-a=edit]").click(); pg.wait_for_timeout(300)
+    pg.fill("#ft", "tutto un altro testo"); pg.click("#fSave"); pg.wait_for_timeout(400)
+    def testoAlfa(): return pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).find(m => m.k === 'Alfa').t")
+    check(f"cambiato il testo di Alfa: '{testoAlfa()}'", testoAlfa() == "tutto un altro testo")
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
+    check(f"«Annulla» rimette quello di prima: '{testoAlfa()}'", testoAlfa() == "testo di Alfa")
+
+    # una vista intera
+    def nviste(): return len(pg.evaluate("JSON.parse(localStorage.getItem('postit-viste') || '[]')"))
+    v0 = nviste()
+    pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
+    pg.click("#newViewBtn"); pg.wait_for_timeout(500)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    check(f"vista nuova ({v0} → {nviste()})", nviste() == v0 + 1)
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(500)
+    check(f"«Annulla» se la riprende ({nviste()})", nviste() == v0)
+
+    # un gruppo intero, coi suoi stick dentro: è la cosa che prima non tornava più
+    def quanti(): return len(pg.evaluate("JSON.parse(localStorage.getItem('postit-miei') || '[]')"))
+    def gruppi(): return len(pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi') || '[]')"))
+    pieno, gr0 = quanti(), gruppi()
+    pg.locator("#gchips .chip", has=pg.locator(".nm", has_text="Gergo")).locator(".x").click(); pg.wait_for_timeout(300)
+    check("la × su un gruppo che vive solo qui chiede conferma", pg.locator("#gchips .chip.armed").count() == 1)
+    pg.locator("#gchips .chip.armed").click(); pg.wait_for_timeout(600)
+    check(f"eliminato il gruppo se ne vanno anche i suoi stick ({pieno} → {quanti()})",
+          gruppi() == gr0 - 1 and quanti() < pieno - 20)
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(600)
+    check(f"«Annulla» rimette il gruppo e tutti i suoi stick ({quanti()})",
+          gruppi() == gr0 and quanti() == pieno and
+          "Gergo di progetto" in pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)"))
+
     # la pila sta in memoria: un ricaricamento la azzera, e lo dice
     pg.reload(); pg.wait_for_timeout(700)
     check("dopo un ricaricamento non c'è più niente da annullare",
