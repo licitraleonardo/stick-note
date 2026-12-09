@@ -345,6 +345,13 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card.open pre{display:block}
 .card .acts{display:none;flex:none;justify-content:flex-end;gap:2px;margin:12px -8px -8px 0;position:relative;z-index:3}
 .card.open .acts{display:flex}
+.card .vis{display:none}
+.card.open .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3}
+.card.open .vis button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
+.card.open .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
+.card.open .vis svg{width:18px;height:18px;display:block}
+/* i due pulsanti stanno nell'angolo: la riga sotto gli fa posto */
+.card.open .grp,.card.open .inner > .head:first-child{padding-right:72px}
 .card .acts button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.6}
 .card .acts button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
 .card .acts svg{width:18px;height:18px;display:block}
@@ -459,9 +466,9 @@ body.lb-open{overflow:hidden}
     </div>
   </div>
   <div class="sotto">
+    <span class="cend" id="azioni"></span>
     <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
     <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop left" id="ordPop" role="menu"></div></div>
-    <span class="cend" id="azioni"></span>
   </div>
 </header>
 
@@ -873,11 +880,9 @@ var TXT = {
   ordine: "Ordine",
   ordAz: "A–Z",
   ordZa: "Z–A",
-  ordNew: "Dal più nuovo",
-  ordOld: "Dal più vecchio",
+  ordNew: "Più recente",
+  ordOld: "Dal meno recente",
   ordMio: "Il mio ordine",
-  soloAperti: "Solo aperti",
-  soloApertiT: "Mostra solo gli stick che hai aperto",
   nascondi: "Nascondi",
   mostra: "Mostra",
   annullaMossa: "Annulla",
@@ -1912,22 +1917,15 @@ function renderSotto(){
   ordBtn.title = TXT.ordine; ordBtn.setAttribute("aria-label", TXT.ordine + ": " + ordLabel(m));
   if (ordPop.classList.contains("show")) renderOrdPop();
   azioni.innerHTML = "";
-  var aperti = L.open.filter(function(id){ return byId[id]; }).length;
-  if (!aperti && L.soloAperti){ L.soloAperti = false; setLay(L); }
-  if (aperti){
-    var sa = azioneChip(TXT.soloApertiT, TXT.soloAperti, function(){
-      var l = getLay(); l.soloAperti = !l.soloAperti; setLay(l); render();
-    });
-    sa.className = "chip"; sa.setAttribute("aria-pressed", String(!!L.soloAperti));
-    azioni.appendChild(sa);
-  }
   azioni.appendChild(azioneChip(TXT.annullaMossaT, TXT.annullaMossa, annulla, ANN, !STORIA.pila.length));
   azioni.appendChild(azioneChip(TXT.avantiT, TXT.avanti, rifai, RIF, !STORIA.avanti.length));
 }
 function renderOrdPop(){
   var m = ordMode(), h = "";
+  /* "il mio ordine" non e' una voce: ci si va trascinando uno stick, e il chip
+     allora lo dice */
   ORDINI.forEach(function(k){
-    if (k === "mio" && !getLay().order.length) return;
+    if (k === "mio") return;
     h += '<button type="button" class="it' + (k === m ? " on" : "") + '" data-ord="' + k + '"><span class="nm">' +
       esc(ordLabel(k)) + '</span></button>';
   });
@@ -2070,7 +2068,7 @@ function cleanLay(L){
   /* "ord": come sono ordinati gli stick; "hg"/"hc": i blocchi di chip chiusi;
      "soloAperti": l'interruttore della riga sotto. Tutto per vista. */
   var o = { manual: !!L.manual, order: ids(L.order), size: size,
-            open: ids(L.open), hg: !!L.hg, hc: !!L.hc, soloAperti: !!L.soloAperti };
+            open: ids(L.open), hg: !!L.hg, hc: !!L.hc };
   if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
   return o;
 }
@@ -2193,7 +2191,6 @@ function renderGrid(){
 
   var q = norm(state.q);
   var shown = items.filter(function(i){
-    if (L.soloAperti && L.open.indexOf(i.id) < 0) return false;
     if (cOn.length && cOn.indexOf(chipKey(i, allv)) < 0) return false;
     return !q || norm(i.k + " " + i.t + " " + i.secs.map(function(x){ return x.title + " " + (x.body || ""); }).join(" ")).indexOf(q) > -1;
   });
@@ -2209,7 +2206,10 @@ function renderGrid(){
     c.style.gridColumn = "span " + spanOf(z, open, cols);
     if (hh) c.style.height = hh + "px";
     c.innerHTML = dentro(i, allv) +
-      '<div class="acts">' + btn("focus", TXT.focus, EYE) + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
+      /* in alto a destra quello che riguarda il guardarlo: focus e rimpicciolisci.
+         In basso quello che lo cambia. */
+      '<div class="vis">' + btn("focus", TXT.focus, EYE) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
+      '<div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + '</div>' +
       (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
