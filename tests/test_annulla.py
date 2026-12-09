@@ -91,6 +91,23 @@ with sync_playwright() as p:
           gruppi() == gr0 and quanti() == pieno and
           "Gergo di progetto" in pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)"))
 
+    # dove stanno e quanto sono grandi: anche quello e' una mossa
+    c = card(pg, "Alfa"); c.click(); pg.wait_for_timeout(300)
+    largo0 = c.bounding_box()["width"]
+    h = c.locator(".rz-x").bounding_box()
+    pg.mouse.move(h["x"] + 2, h["y"] + 40); pg.mouse.down()
+    pg.mouse.move(h["x"] + 260, h["y"] + 40, steps=10); pg.mouse.up(); pg.wait_for_timeout(400)
+    largo1 = card(pg, "Alfa").bounding_box()["width"]
+    check(f"allargato lo stick ({largo0:.0f} → {largo1:.0f})", largo1 > largo0 + 100)
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(500)
+    check(f"«Annulla» lo rimette com'era ({card(pg, 'Alfa').bounding_box()['width']:.0f})",
+          abs(card(pg, "Alfa").bounding_box()["width"] - largo0) < 3)
+    check("e lo stick resta aperto: quello che guardi non torna indietro",
+          "open" in card(pg, "Alfa").get_attribute("class"))
+    chip(pg, "Avanti").click(); pg.wait_for_timeout(500)
+    check(f"«Avanti» lo riallarga ({card(pg, 'Alfa').bounding_box()['width']:.0f})",
+          card(pg, "Alfa").bounding_box()["width"] > largo0 + 100)
+
     # la pila sta in memoria: un ricaricamento la azzera, e lo dice
     pg.reload(); pg.wait_for_timeout(700)
     check("dopo un ricaricamento non c'è più niente da annullare",

@@ -347,11 +347,15 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card.open pre{display:block}
 .card .acts{display:none;flex:none;justify-content:flex-end;gap:2px;margin:12px -8px -8px 0;position:relative;z-index:3}
 .card.open .acts{display:flex}
-.card .vis{display:none}
-.card.open .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3}
-.card.open .vis button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
-.card.open .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
-.card.open .vis svg{width:18px;height:18px;display:block}
+.card .vis{display:none;position:absolute;top:8px;right:8px;gap:2px;z-index:3}
+.card.open .vis,.card.fissato .vis{display:flex}
+/* da chiuso si vede solo la puntina, e solo se e' fissato: serve a riconoscerlo e a liberarlo */
+.card:not(.open) .vis [data-a=focus],.card:not(.open) .vis [data-a=close]{display:none}
+.card:not(.open).fissato .grp,.card:not(.open).fissato .inner > .head:first-child{padding-right:30px}
+.card .vis button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
+.card .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
+.card .vis button.on{opacity:1;background:color-mix(in srgb, currentColor 14%, transparent)}
+.card .vis svg{width:18px;height:18px;display:block}
 /* i due pulsanti stanno nell'angolo: la riga sotto gli fa posto */
 .card.open .grp,.card.open .inner > .head:first-child{padding-right:72px}
 .card .acts button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.6}
@@ -894,6 +898,8 @@ var TXT = {
   annullato: "Annullato",
   rifatto: "Rifatto",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
+  fissa: "Fissa qui: non si sposta più",
+  libera: "Liberalo: torna a spostarsi",
   focus: "Focus: guardalo e basta",
   focusPrima: "Lo stick prima",
   focusDopo: "Lo stick dopo",
@@ -1953,12 +1959,14 @@ ordPop.addEventListener("click", function(e){
    un clic su un chip. Sta in memoria e un ricaricamento la azzera: trenta copie
    della bacheca in localStorage mangerebbero lo spazio che serve alla bacheca. */
 function istantanea(){ var o = {}; ST_KEYS.forEach(function(k){ o[k] = getS(k) || ""; }); return o; }
-/* le viste portano dentro anche i filtri accesi: per capire se e' cambiato
-   qualcosa di vero, quelli non li guardo */
+/* Cosa conta come "mossa": il contenuto, e come hai messo gli stick - dove
+   stanno e quanto sono grandi. Non conta come stai guardando la bacheca:
+   filtri accesi, ordine scelto, stick aperti, blocchi di chip chiusi. */
 function senzaFiltri(o){
   var l; try { l = JSON.parse(o[VWKEY] || "[]"); } catch(e){ l = []; }
   return o[KEY] + "|" + o[CKEY] + "|" + o[GKEY] + "|" + JSON.stringify((l || []).map(function(v){
-    return [v.id, v.name, v.sel];
+    var y = v.lay || {};
+    return [v.id, v.name, v.sel, y.order || [], y.size || {}];
   }));
 }
 function primaDiSalvare(k){
@@ -1983,7 +1991,12 @@ function rimetti(o){
   (viste || []).forEach(function(v){
     var q = ora[v.id];
     if (!q) return;
-    v.flt = q.flt; v.lay = q.lay;        /* filtri e disposizione restano come li hai adesso */
+    /* torna indietro dove stavano e quanto erano grandi; filtri, ordine, aperti
+       e fissati restano come li hai adesso */
+    var y = q.lay || {}, s = v.lay || {};
+    v.flt = q.flt;
+    v.lay = { manual: y.manual, ord: y.ord, open: y.open, hg: y.hg, hc: y.hc, pin: y.pin,
+              order: s.order || [], size: s.size || {} };
   });
   save(VWKEY, viste || []);
   STORIA.zitto = false;
@@ -2025,6 +2038,8 @@ function copy(text, btn){
   if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); setTimeout(fallback, 700); }
   else fallback();
 }
+/* la puntina: questo stick non si sposta */
+var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v1.5H7v-1.5l3.3-3.3z"/><path d="M12 13.5V21"/></svg>';
 /* l'occhio: guarda e basta, non modifica */
 var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 var ICLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
@@ -2074,7 +2089,7 @@ function cleanLay(L){
   /* "ord": come sono ordinati gli stick; "hg"/"hc": i blocchi di chip chiusi;
      "soloAperti": l'interruttore della riga sotto. Tutto per vista. */
   var o = { manual: !!L.manual, order: ids(L.order), size: size,
-            open: ids(L.open), hg: !!L.hg, hc: !!L.hc };
+            open: ids(L.open), pin: ids(L.pin), hg: !!L.hg, hc: !!L.hc };
   if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
   return o;
 }
@@ -2088,6 +2103,24 @@ function openCard(id, scroll){
 }
 function closeCard(id){ var L = getLay(); L.open = L.open.filter(function(x){ return x !== id; }); setLay(L); render(); }
 function lastOpen(){ var o = getLay().open.filter(function(id){ return byId[id]; }); return o[o.length - 1]; }
+/* "Fissa": questo stick tiene il suo posto mentre gli altri si rimescolano, e
+   non si trascina piu' (le frecce per spostarlo non compaiono nemmeno). Sta
+   nella disposizione della vista, come l'ordine: fissato qui, non altrove. */
+function fissato(id){ return getLay().pin.indexOf(id) > -1; }
+function fissa(id){
+  var L = getLay(), k = L.pin.indexOf(id);
+  if (k > -1) L.pin.splice(k, 1); else L.pin.push(id);
+  setLay(L); render();
+}
+/* i fissati tornano al posto che avevano: gli altri gli scorrono intorno */
+function tieniFissi(full, prima){
+  var fissi = getLay().pin.filter(function(id){ return prima.indexOf(id) > -1; });
+  if (!fissi.length) return full;
+  var pos = fissi.map(function(id){ return [prima.indexOf(id), id]; }).sort(function(a, b){ return a[0] - b[0]; });
+  var resto = full.filter(function(id){ return fissi.indexOf(id) < 0; });
+  pos.forEach(function(x){ resto.splice(Math.min(x[0], resto.length), 0, x[1]); });
+  return resto;
+}
 /* Quando e' nato: l'id se lo porta dietro (uid = prefisso + Date.now in base 36),
    quindi "dal piu' nuovo" non chiede niente ai dati. Gli stick arrivati insieme
    da un import hanno lo stesso istante: fra loro restano in ordine alfabetico. */
@@ -2206,7 +2239,7 @@ function renderGrid(){
   shown.forEach(function(i){
     var c = document.createElement("article"), open = L.open.indexOf(i.id) > -1, z = L.size[i.id],
         hh = big && open ? (z && z.h ? z.h : squarePx(cols)) : 0;
-    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "") + (nati && nati[i.id] ? " nato" : "");
+    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "") + (nati && nati[i.id] ? " nato" : "") + (fissato(i.id) ? " fissato" : "");
     c.tabIndex = 0;
     c.setAttribute("data-id", i.id);
     c.style.gridColumn = "span " + spanOf(z, open, cols);
@@ -2214,9 +2247,10 @@ function renderGrid(){
     c.innerHTML = dentro(i, allv) +
       /* in alto a destra quello che riguarda il guardarlo: focus e rimpicciolisci.
          In basso quello che lo cambia. */
-      '<div class="vis">' + btn("focus", TXT.focus, EYE) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
+      '<div class="vis">' + (fissato(i.id) ? '<button type="button" data-a="pin" class="on" title="' + esc(TXT.libera) + '" aria-label="' + esc(TXT.libera) + '" aria-pressed="true">' + PIN + '</button>' : btn("pin", TXT.fissa, PIN)) +
+        btn("focus", TXT.focus, EYE) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
       '<div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + '</div>' +
-      (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big ? MVS : '');
+      (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
       var mvb = e.target.closest && e.target.closest("[data-mv]");
@@ -2224,6 +2258,7 @@ function renderGrid(){
       var ab = e.target.closest && e.target.closest("[data-a]"), a = ab && ab.getAttribute("data-a"),
           cpb = e.target.closest && e.target.closest("[data-cp]");
       if (cpb){ copy(i.secs[+cpb.getAttribute("data-cp")].body, cpb); return; }
+      if (a === "pin"){ e.stopPropagation(); fissa(i.id); return; }
       if (a === "focus"){ apriFocus(i.id); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
@@ -2337,6 +2372,7 @@ grid.addEventListener("pointermove", function(e){
 });
 grid.addEventListener("pointerleave", clearNear);
 function moveCard(id, dir){
+  if (fissato(id)) return;                       /* fissato: non si sposta */
   var cards = [].filter.call(grid.querySelectorAll(":scope > .card"), function(c){ return c.offsetParent !== null; }),
       ids = cards.map(function(c){ return c.getAttribute("data-id"); }), k = ids.indexOf(id), me = cards[k], target = null, after = false;
   if (k < 0) return;
@@ -2366,10 +2402,11 @@ function moveCard(id, dir){
     else if (dir === "up"){ if (!k) return; target = ids[0]; }
     else { if (k === ids.length - 1) return; target = ids[ids.length - 1]; after = true; }
   }
-  var full = ordered(all()).map(function(i){ return i.id; }).filter(function(x){ return x !== id; }), p = full.indexOf(target);
+  var prima = ordered(all()).map(function(i){ return i.id; });
+  var full = prima.filter(function(x){ return x !== id; }), p = full.indexOf(target);
   if (p < 0) return;
   full.splice(after ? p + 1 : p, 0, id);
-  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = full; setLay(L);
+  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = tieniFissi(full, prima); setLay(L);
   render();
   /* la freccia resta selezionata: Invio o le frecce della tastiera continuano a spostarlo */
   var el = grid.querySelector('.card[data-id="' + id + '"]');
@@ -2385,6 +2422,7 @@ grid.addEventListener("pointerdown", function(e){
   var card = e.target.closest(".card");
   if (!card || card.parentNode !== grid) return;
   if (e.target.closest("button, input, textarea, select, .cell, .imgs")) return;
+  if (fissato(card.getAttribute("data-id"))) return;   /* fissato: non si trascina */
   if (card.classList.contains("open") && !e.target.closest(".head, .grp")) return;
   drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false, t: 0 };
 });
@@ -2413,10 +2451,11 @@ function endDrag(save){
   /* il nuovo ordine: il post-it spostato va prima del suo nuovo vicino (anche se alcuni sono nascosti dai filtri) */
   var ids = [].map.call(grid.querySelectorAll(":scope > .card"), function(c){ return c.getAttribute("data-id"); });
   var k = ids.indexOf(d.id), next = ids[k + 1], prev = ids[k - 1];
-  var full = ordered(all()).map(function(i){ return i.id; }).filter(function(x){ return x !== d.id; });
+  var prima = ordered(all()).map(function(i){ return i.id; });
+  var full = prima.filter(function(x){ return x !== d.id; });
   var p = next ? full.indexOf(next) : (prev ? full.indexOf(prev) + 1 : full.length);
   full.splice(p < 0 ? full.length : p, 0, d.id);
-  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = full; setLay(L);
+  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = tieniFissi(full, prima); setLay(L);
   render();
 }
 document.addEventListener("pointerup", function(){ if (rsz) endResize(); else endDrag(true); });

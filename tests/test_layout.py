@@ -124,6 +124,26 @@ with sync_playwright() as p:
           pg.locator("#ordBtn").inner_text() == "Ordine: Il mio ordine" and ids(pg)[0] == "Postman")
     pg.reload(); pg.wait_for_timeout(600)
     check(f"e resta dopo un ricaricamento ({ids(pg)[0]})", ids(pg)[0] == "Postman")
+
+    # «Fissa»: questo tiene il suo posto, gli altri gli scorrono intorno
+    def trascina(src_loc, dst_loc):
+        src = src_loc.bounding_box(); dst = dst_loc.bounding_box()
+        pg.mouse.move(src["x"] + 40, src["y"] + 20); pg.mouse.down()
+        pg.mouse.move(src["x"] + 60, src["y"] + 20, steps=3)
+        pg.mouse.move(dst["x"] + 10, dst["y"] + 20, steps=18); pg.mouse.up(); pg.wait_for_timeout(350)
+    terzo = pg.locator("#grid > .card").nth(2); nome = terzo.locator(".k").inner_text()
+    terzo.click(); pg.wait_for_timeout(200)
+    terzo.locator("[data-a=pin]").click(); pg.wait_for_timeout(300)
+    pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
+    check(f"«{nome}» fissato: niente frecce per spostarlo, e la puntina si vede anche da chiuso",
+          pg.locator("#grid > .card.fissato .mv").count() == 0
+          and pg.locator("#grid > .card.fissato .vis [data-a=pin]").is_visible())
+    trascina(pg.locator("#grid > .card").first, pg.locator("#grid > .card").nth(5))
+    check(f"spostando gli altri resta al suo posto: {ids(pg)[:4]}", ids(pg)[2] == nome)
+    trascina(pg.locator("#grid > .card.fissato"), pg.locator("#grid > .card").first)
+    check(f"e lui non si trascina ({ids(pg)[2]})", ids(pg)[2] == nome)
+    pg.locator("#grid > .card.fissato .vis [data-a=pin]").click(); pg.wait_for_timeout(300)
+    check("liberato, torna uno come gli altri", pg.locator("#grid > .card.fissato").count() == 0)
     with pg.expect_download() as dl:
         pg.click("#saveBtn")
     data = json.load(open(dl.value.path(), encoding="utf-8"))
