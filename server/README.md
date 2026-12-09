@@ -198,14 +198,14 @@ Deve rispondere `{"ok": true, ..., "chiave": true, "spesa_oggi": 0.0, "tetto": 1
 
 ### 5. Provalo con l'app, senza pubblicare niente
 
-`ALLOWED_ORIGINS` in `fly.toml` dice `http://localhost:8000`, quindi l'app
-servita da lì parla già col servizio appena messo su:
+`ALLOWED_ORIGINS` in `fly.toml` elenca `localhost` sulla 5173 e sulla 8000,
+quindi l'app servita da lì parla già col servizio appena messo su:
 
 ```
-$env:API = "https://stick-note-demo.fly.dev"; python tools/pubblica.py sito; python -m http.server 8000 --directory sito
+$env:API = "https://stick-note-demo.fly.dev"; python tools/pubblica.py sito; python -m http.server 5173 --directory sito
 ```
 
-Apri <http://localhost:8000>: alla prima apertura esce l'onboarding, e nel menu
+Apri <http://localhost:5173>: alla prima apertura esce l'onboarding, e nel menu
 `⋯` c'è «Carica e riassumi». Questa è anche la prima volta che qualcuno chiama
 l'API davvero, quindi è il momento in cui si scopre se la forma delle richieste
 è giusta. I log stanno qui:

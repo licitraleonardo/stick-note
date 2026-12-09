@@ -36,6 +36,9 @@ primary_region = "fra"
   # il tetto vero è MAX_DETTATURA_SEC, che chiude la sessione a due minuti
   QUOTA_DETTATURA = "10"
   MAX_DETTATURA_SEC = "120"
-  # per provare da locale. Quando il sito è pubblicato, qui va
-  # https://TUONOME.github.io e poi serve un `flyctl deploy`.
-  ALLOWED_ORIGINS = "http://localhost:8000"
+  # per provare da locale: 5173 è la porta su cui serviamo sito/ (la 8000 resta
+  # perché il README la cita). Il CORS non vale per i WebSocket, quindi questa
+  # lista è anche il solo controllo sull'Origin della dettatura.
+  # Quando il sito è pubblicato, qui va https://TUONOME.github.io e poi serve
+  # un altro `flyctl deploy`.
+  ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8000,http://127.0.0.1:8000"

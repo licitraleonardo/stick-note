@@ -10,6 +10,15 @@ from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
+def aspetta_pezzi(pg, detto, ms=4000):
+    """Chrome manda l'audio finto a pacchetti e il primo a volte tarda: aspetto
+    che arrivi invece di fidarmi di una pausa fissa, se no il test fallisce una
+    volta su dieci senza che niente sia rotto."""
+    for _ in range(int(ms / 100)):
+        if detto["pezzi"] > 0: break
+        pg.wait_for_timeout(100)
+    return detto["pezzi"]
+
 BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
 DIST = "file://" + R + "/dist/stick-note.html"
 
@@ -273,7 +282,7 @@ with sync_playwright() as p:
     tasti = pg.evaluate("[...document.querySelectorAll('#ob .tctl button')].filter(e => e.offsetParent)"
                         ".map(e => e.className.replace('tb ', ''))")
     check(f"dettando compaiono pausa e invio: {tasti}", tasti == ["pau", "go"])
-    check(f"i pezzi di audio partono ({detto['pezzi']})", detto["pezzi"] > 0)
+    check(f"i pezzi di audio partono ({aspetta_pezzi(pg, detto)})", detto["pezzi"] > 0)
     detto["ws"].send(json.dumps({"t": "p", "id": "it1", "testo": "tirocinio in"}))
     pg.wait_for_timeout(400)
     check(f"il testo compare nella casella: '{pg.input_value('#obTesto')}'",

@@ -15,6 +15,15 @@ from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
+def aspetta_pezzi(pg, detto, ms=4000):
+    """Chrome manda l'audio finto a pacchetti e il primo a volte tarda: aspetto
+    che arrivi invece di fidarmi di una pausa fissa, se no il test fallisce una
+    volta su dieci senza che niente sia rotto."""
+    for _ in range(int(ms / 100)):
+        if detto["pezzi"] > 0: break
+        pg.wait_for_timeout(100)
+    return detto["pezzi"]
+
 SENZA_API = "file://" + R + "/dist/stick-note.html"
 _src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
 CON_API = os.path.join(tempfile.gettempdir(), "stick-note-nota-api.html")
@@ -175,7 +184,7 @@ with sync_playwright() as p:
                         ".map(e => e.className.replace('tb ', ''))")
     check(f"il microfono lascia il posto a pausa e invio: {tasti}", tasti == ["pau", "go"])
     check("e il pallino dice che registra", pg.locator("#nota .tctl .reco").is_visible())
-    check(f"i pezzi di audio partono davvero ({detto['pezzi']})", detto["pezzi"] > 0)
+    check(f"i pezzi di audio partono davvero ({aspetta_pezzi(pg, detto)})", detto["pezzi"] > 0)
     sec = pg.locator("#nota .dsec").inner_text()
     check(f"e i secondi si contano nel pannello: «{sec}»", sec.startswith("0:"))
     # il parziale compare nella casella mentre parli
