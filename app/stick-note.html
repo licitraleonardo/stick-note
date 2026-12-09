@@ -161,7 +161,7 @@ button{-webkit-tap-highlight-color:transparent}
 /* tutto su una riga: la vista, i suoi gruppi col "+", le categorie. Quando non
    ci sta va a capo da sola, che su un computer e' meglio dello scorrimento
    laterale; e i due blocchi si possono chiudere col chevron sull'etichetta. */
-.sotto{display:flex;gap:10px;align-items:center;margin-top:10px}
+.sotto{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
 .fcols{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start;padding-top:3px}
 .fcols > *{min-width:0}
 .grow{position:relative}
@@ -403,7 +403,7 @@ body.lb-open{overflow:hidden}
   #menuBtn.nomenu{display:inline-grid}
   .pop .it.m-only{display:flex}
   .pop hr.m-only{display:block}
-  .sotto{flex-wrap:wrap;gap:8px;margin-top:8px}
+  .sotto{flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:8px}
   #q{flex:1 1 100%;width:100%;font-size:16px;padding:10px 12px}
   .icon{width:40px;height:40px}
   .add{width:40px;height:40px;padding:0;font-size:22px;font-weight:500;line-height:1}
