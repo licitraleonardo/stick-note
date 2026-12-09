@@ -269,7 +269,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
             d, costo = await asyncio.to_thread(
                 app.state.chiedi, config.MODEL_FAST, system,
                 [{"role": "user", "content": P.riempi(modello, {"testo": quello_che_dice})}],
-                schemi.NOTA, 400)
+                schemi.NOTA, 1200)        # fino a cinque stick, non uno
             speso += costo
         except AU.ErroreAudio as e:
             q.rendi(id_cliente, "nota")
@@ -283,15 +283,18 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
             q.segna_spesa(speso)
             return JSONResponse(status_code=502, content={"codice": getattr(e, "codice", "modello")})
         q.segna_spesa(speso)
-        titolo = str(d.get("titolo") or "").strip()[:60]
-        descrizione = str(d.get("descrizione") or "").strip()[:400]
-        if not titolo:
+        note = []
+        for n in (d.get("note") or [])[:schemi.MAX_NOTE]:
+            titolo = str((n or {}).get("titolo") or "").strip()[:60]
+            if not titolo: continue
+            note.append({"titolo": titolo,
+                         "descrizione": str((n or {}).get("descrizione") or "").strip()[:400]})
+        if not note:
             q.rendi(id_cliente, "nota")
             return JSONResponse(status_code=502, content={"codice": "bozza"})
-        log.info("nota: %.1fs, %.4f euro, %s", time.monotonic() - partito, speso,
-                 "dettata" if dati else "scritta")
-        return {"nota": {"titolo": titolo, "descrizione": descrizione},
-                "rimaste": q.rimaste(id_cliente, "nota")}
+        log.info("nota: %.1fs, %.4f euro, %s, %d stick", time.monotonic() - partito, speso,
+                 "dettata" if dati else "scritta", len(note))
+        return {"note": note, "rimaste": q.rimaste(id_cliente, "nota")}
 
     @app.websocket("/api/dettatura")
     async def dettatura(ws: WebSocket, cliente: str = Query("")):

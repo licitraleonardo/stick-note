@@ -158,7 +158,9 @@ with sync_playwright() as p:
     check(f"che riporta alla bacheca di prima, intatta ({carte(pg)} stick)",
           not pg.locator("#ob").is_visible() and carte(pg) > 0)
     check("senza spiegare niente: il comando l'hai appena usato",
-          not pg.locator("#modal").is_visible() and pg.locator("#toast.show").count() == 0)
+          not pg.locator("#modal").is_visible()
+          and "in alto a destra" not in pg.locator("#toast").inner_text()
+          and pg.locator("#creaBtn.indica").count() == 0)
     pg.click("#creaBtn"); pg.wait_for_timeout(300)
     scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
     check(f"con la bacheca piena compaiono tutte e tre le scelte: {pulsanti(pg)}",

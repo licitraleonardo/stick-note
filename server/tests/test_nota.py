@@ -6,7 +6,8 @@ from app import audio as AU, config, schemi
 from app.main import crea_app
 
 CLIENTE = {config.INTESTAZIONE_CLIENTE: "prova-nota"}
-RISPOSTA = {"titolo": "Idraulico", "descrizione": "Il rubinetto della cucina perde: chiamare l'idraulico."}
+NOTA = {"titolo": "Idraulico", "descrizione": "Il rubinetto della cucina perde: chiamare l'idraulico."}
+RISPOSTA = {"note": [NOTA]}
 
 
 @pytest.fixture
@@ -56,7 +57,7 @@ def test_appunto_scritto_torna_titolo_e_descrizione(con_chiave, chiedi_nota):
     chiedi = chiedi_nota()
     r = client(chiedi).post("/api/nota", data={"testo": "il rubinetto perde"}, headers=CLIENTE)
     assert r.status_code == 200
-    assert r.json()["nota"] == RISPOSTA
+    assert r.json()["note"] == [NOTA]
     assert r.json()["rimaste"] == config.QUOTA_NOTA - 1
     assert len(chiedi.chiamate) == 1
     c = chiedi.chiamate[0]
@@ -67,24 +68,56 @@ def test_appunto_scritto_torna_titolo_e_descrizione(con_chiave, chiedi_nota):
 
 
 def test_il_titolo_lungo_viene_tagliato(con_chiave, chiedi_nota):
-    lunga = {"titolo": "t" * 200, "descrizione": "d" * 900}
+    lunga = {"note": [{"titolo": "t" * 200, "descrizione": "d" * 900}]}
     r = client(chiedi_nota(lunga)).post("/api/nota", data={"testo": "x"}, headers=CLIENTE)
-    assert len(r.json()["nota"]["titolo"]) == 60
-    assert len(r.json()["nota"]["descrizione"]) == 400
+    assert len(r.json()["note"][0]["titolo"]) == 60
+    assert len(r.json()["note"][0]["descrizione"]) == 400
 
 
 def test_senza_titolo_e_un_errore_e_la_prova_torna(con_chiave, chiedi_nota):
-    c = client(chiedi_nota({"titolo": "  ", "descrizione": "qualcosa"}))
+    c = client(chiedi_nota({"note": [{"titolo": "  ", "descrizione": "qualcosa"}]}))
     r = c.post("/api/nota", data={"testo": "x"}, headers=CLIENTE)
     assert r.status_code == 502 and r.json()["codice"] == "bozza"
     assert c.get("/api/quota", params={"tipo": "nota"}, headers=CLIENTE).json()["rimaste"] == config.QUOTA_NOTA
+
+
+def test_un_appunto_con_cose_diverse_diventa_piu_stick(con_chiave, chiedi_nota):
+    """Prima tornava sempre un solo stick, e tre cose infilate in un appunto
+    finivano schiacciate insieme."""
+    tre = {"note": [{"titolo": "Idraulico", "descrizione": "chiamarlo domani"},
+                    {"titolo": "Spesa", "descrizione": "pane e caffè"},
+                    {"titolo": "Dentista", "descrizione": "spostare l'appuntamento"}]}
+    r = client(chiedi_nota(tre)).post("/api/nota", data={"testo": "tre cose"}, headers=CLIENTE)
+    assert r.status_code == 200
+    assert [n["titolo"] for n in r.json()["note"]] == ["Idraulico", "Spesa", "Dentista"]
+
+
+def test_oltre_cinque_stick_si_tagliano(con_chiave, chiedi_nota):
+    """Oltre non è un appunto preso di fretta."""
+    molte = {"note": [{"titolo": "t%d" % i, "descrizione": "d"} for i in range(9)]}
+    r = client(chiedi_nota(molte)).post("/api/nota", data={"testo": "x"}, headers=CLIENTE)
+    assert len(r.json()["note"]) == schemi.MAX_NOTE == 5
+
+
+def test_gli_stick_senza_titolo_si_buttano(con_chiave, chiedi_nota):
+    due = {"note": [{"titolo": "  ", "descrizione": "niente"},
+                    {"titolo": "Spesa", "descrizione": "pane"}]}
+    r = client(chiedi_nota(due)).post("/api/nota", data={"testo": "x"}, headers=CLIENTE)
+    assert [n["titolo"] for n in r.json()["note"]] == ["Spesa"]
+
+
+def test_lo_schema_chiede_una_lista_di_note(con_chiave, chiedi_nota):
+    chiedi = chiedi_nota()
+    client(chiedi).post("/api/nota", data={"testo": "x"}, headers=CLIENTE)
+    schema = chiedi.chiamate[0]["schema"]
+    assert schema["required"] == ["note"] and schema["properties"]["note"]["type"] == "array"
 
 
 def test_appunto_dettato_passa_dalla_trascrizione(con_chiave, chiedi_nota, trascrivi_finto):
     chiedi, trascrivi = chiedi_nota(), trascrivi_finto(testo="detto a voce", secondi=42)
     r = client(chiedi, trascrivi).post(
         "/api/nota", files={"audio": ("appunto.webm", b"RIFF-finto", "audio/webm")}, headers=CLIENTE)
-    assert r.status_code == 200 and r.json()["nota"] == RISPOSTA
+    assert r.status_code == 200 and r.json()["note"] == [NOTA]
     assert len(trascrivi.chiamate) == 1
     assert trascrivi.chiamate[0]["nome"] == "appunto.webm"
     assert "detto a voce" in chiedi.chiamate[0]["messaggi"][0]["content"]

@@ -63,7 +63,7 @@ POST /api/onboarding   { ambiti: ["casa","lavoro",...], descrizione: "testo libe
 POST /api/ingest       multipart: file[] (max 10), testo, contesto (JSON)
                        → 200 text/event-stream: eventi "fase" {nome, fatto, totale} … ultimo evento "bozza" {bozza}
 POST /api/nota         multipart: testo *oppure* audio (uno dei due)
-                       → 200 { nota: {titolo, descrizione}, rimaste }  (nessun SSE: una chiamata sola)
+                       → 200 { note: [{titolo, descrizione}], rimaste }  (da 1 a 5; nessun SSE: una chiamata sola)
 WS   /api/dettatura    ?cliente=…  (l'id va nell'indirizzo: un WebSocket del browser non porta intestazioni)
                        ← {t:"a", b:"<pcm16 24 kHz in base64>"} i pezzi, {t:"stop"} alla fine
                        → {t:"p"|"f", id, testo} parziale e definitiva, {t:"err", codice}, {t:"fine", motivo}
@@ -99,7 +99,7 @@ Eventi di avanzamento per l'interfaccia: `prepara`, `estrai n/N`, `raggruppa`, `
 Nessun grafo: un grafo da un nodo non aggiungerebbe niente.
 
 1. Se arriva una registrazione, va a Whisper (`server/app/audio.py`) e i minuti entrano nel tetto di spesa. Senza chiave OpenAI l'audio è rifiutato in partenza (503).
-2. Il testo (scritto o trascritto) va a `MODEL_FAST` con `schemi.NOTA`, `prompts/nota.md` e `max_tokens=400`: torna `{titolo, descrizione}`.
+2. Il testo (scritto o trascritto) va a `MODEL_FAST` con `schemi.NOTA`, `prompts/nota.md` e `max_tokens=1200`: torna `{note: [{titolo, descrizione}]}`. Quasi sempre una sola, ma se nell'appunto ci sono infilate cose davvero separate il modello le divide, fino a cinque (`schemi.MAX_NOTE`): il server butta quelle senza titolo e taglia le altre. Nascono tutte in «Bozze», il gruppo lo scegli tu.
 3. Il prompt dice di **non aggiungere niente**: il titolo lo inventa, la descrizione è lo stesso appunto ripulito dagli inciampi del parlato. Se non si capisce di cosa parla, il testo resta com'è e il titolo è generico.
 4. Limiti: 2000 caratteri scritti (`MAX_NOTA`), 5 MB di registrazione (`MAX_NOTA_BYTE`, circa cinque minuti di webm). L'app smette comunque di registrare a due minuti.
 

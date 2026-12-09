@@ -33,7 +33,8 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 ## Stick
 - Titolo + descrizione + sezioni stile quaderno: "+ Sezione", "+ Codice", "+ Immagine"; ogni sezione con titolo facoltativo e icona copia dentro la cella; immagini piccola/standard, "+" per aggiungerne altre, clic per ingrandire.
 - Chiuso: una colonna, forma piccola. Aperto: quadrato di due colonne con scorrimento interno; se l'hai ridimensionato si riapre all'ultima misura. "Chiudi" lo riporta piccolo.
-- In basso a destra da aperto: matita (modifica), cestino (primo clic "Conferma"), chiudi (frecce verso l'interno).
+- In basso a destra da aperto: matita (modifica), freccia che esce (inoltra), cestino (primo clic "Conferma"), chiudi (frecce verso l'interno).
+- **Inoltra** apre un pannellino dentro lo stick: i gruppi, divisi fra quelli di questa vista e quelli delle altre («mandarlo in un'altra vista» vuol dire metterlo in un gruppo che sta là). Il nome del gruppo lo **sposta**, la doppia scatola accanto lo **copia**. La categoria non lo segue: nel gruppo nuovo si cerca una categoria con lo stesso nome, come fa l'import, e se non c'è lo stick diventa una Nota. Le immagini sono condivise per id, quindi una copia non le duplica. Con un gruppo solo il comando non compare: non c'è dove mandarlo.
 - Ridimensionamento dai bordi destro/inferiore e dall'angolo, a scatti di colonna; doppio clic sul bordo = misura di base. Solo da aperto.
 - Spostamento: trascinamento, oppure frecce che compaiono avvicinandosi a un bordo (ferme a metà lato); dopo un clic anche Invio e frecce della tastiera.
 - La modifica si apre al posto dello stick, con la stessa misura. **Lo stick nuovo invece si apre in una finestra centrata**: non ha ancora un posto nella bacheca, e in cima alla pagina finiva in mezzo agli altri senza essere nessuno di loro.

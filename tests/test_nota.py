@@ -69,7 +69,7 @@ with sync_playwright() as p:
             if route.request.method == "OPTIONS":
                 route.fulfill(status=204, headers=CORS); return
             visti.append(route.request)
-            corpo = risposta if risposta is not None else {"nota": NOTA, "rimaste": 9}
+            corpo = risposta if risposta is not None else {"note": [NOTA], "rimaste": 9}
             route.fulfill(status=stato, content_type="application/json",
                           headers=CORS, body=json.dumps(corpo, ensure_ascii=False))
         pg.route("https://backend.esempio.test/**", al_server)
@@ -167,6 +167,31 @@ with sync_playwright() as p:
           not pg.locator("#modal").is_visible())
     check(f"il secondo appunto riusa la stessa vista: {viste(pg)}",
           len([v for v in viste(pg) if v == "Bozze"]) == 1 and len(visti) == 2)
+    ctx.close()
+
+    # ---- un appunto che parla di cose diverse diventa più stick ----
+    # prima tornava sempre un solo stick, e tre cose infilate in un appunto finivano
+    # schiacciate insieme. Restano tutte in Bozze: il gruppo lo scegli tu
+    TRE = [{"titolo": "Idraulico", "descrizione": "chiamarlo domani"},
+           {"titolo": "Spesa", "descrizione": "pane e caffè"},
+           {"titolo": "Dentista", "descrizione": "spostare l'appuntamento"}]
+    ctx, pg, visti, detto = apri(risposta={"note": TRE, "rimaste": 8})
+    pg.click("#notaBtn"); pg.wait_for_timeout(250)
+    pg.fill("#nTesto", "chiamare l'idraulico, pane e caffè, e spostare il dentista")
+    pg.click("#nVai"); pg.wait_for_timeout(800)
+    fatto = pg.locator("#mTxt").inner_text()
+    check(f"dice quanti stick sono venuti fuori: '{fatto}'",
+          pg.locator("#modal").is_visible() and "3 stick" in fatto)
+    pg.locator("#mBtns button").click(); pg.wait_for_timeout(250)
+    check(f"e nascono tutti e tre in Bozze: {titoli(pg)}",
+          sorted(titoli(pg)) == ["Dentista", "Idraulico", "Spesa"] and attiva(pg) == "Bozze")
+    check(f"accesi per un attimo, così si vede quali sono ({pg.locator('#grid > .card.nato').count()})",
+          pg.locator("#grid > .card.nato").count() == 3)
+    check("e nessuno si apre da solo, che coprirebbe la bacheca",
+          pg.locator("#grid > .card.open").count() == 0)
+    testi = {m["k"]: m["t"] for m in miei(pg)}
+    check(f"ognuno con la sua descrizione: {list(testi.values())}",
+          testi["Spesa"] == "pane e caffè" and testi["Dentista"] == "spostare l'appuntamento")
     ctx.close()
 
     # ---- Escape, e il pannello che non manda niente a vuoto ----

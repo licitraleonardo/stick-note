@@ -53,6 +53,44 @@ with sync_playwright() as p:
     check(f"elimina vista: '{t}'", "Gergo di progetto, Palestra ci sono solo qui" in t and "35 stick" in t)
     pg.keyboard.press("Escape")
     check("nessuna finestra del browser", not dialogs)
+
+    # ---- «Inoltra»: mandare uno stick in un altro gruppo, spostandolo o copiandolo ----
+    ctx2 = b.new_context(viewport={"width": 1280, "height": 900})
+    p2 = ctx2.new_page(); p2.on("pageerror", lambda e: errors.append("inoltra: " + str(e)))
+    p2.goto("file://" + R + "/app/stick-note.html"); p2.wait_for_timeout(500)
+    miei2 = lambda: p2.evaluate("JSON.parse(localStorage.getItem('postit-miei'))")
+    grp2 = lambda nome: p2.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).filter(g => g.name === '%s')[0].id" % nome)
+    p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
+    titolo = p2.locator("#grid > .card.open .k").first.inner_text()
+    check('lo stick aperto ha anche "Inoltra"', p2.locator('#grid > .card.open [data-a="fwd"]').count() == 1)
+    p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
+    etichette = p2.locator(".card.open .pop.fwd .lbl").all_inner_texts()
+    gruppi2 = p2.locator(".card.open .pop.fwd .rowg .nm").all_inner_texts()
+    check(f"offre gli altri gruppi, divisi per vista: {etichette} {gruppi2}",
+          "Basi tech" in gruppi2 and [e.lower() for e in etichette] == ["nelle altre viste"])
+    p2.screenshot(path=R + "/tests/shots/92_inoltra.png")
+    p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Basi tech")).locator("[data-fwd]:not(.mini)").click()
+    p2.wait_for_timeout(500)
+    dentro = [m for m in miei2() if m["k"] == titolo]
+    check(f"il nome lo sposta: «{titolo}» ora è in Basi tech ({len(dentro)} stick con quel nome)",
+          len(dentro) == 1 and dentro[0]["grp"] == grp2("Basi tech"))
+    check(f"e lo dice: '{p2.locator('#toast').inner_text()}'",
+          p2.locator("#toast").inner_text() == "Spostato in «Basi tech»")
+    check("sparendo dalla vista di prima", p2.locator("#grid > .card .k", has_text=titolo).count() == 0)
+    # la copia: lo stesso stick in due posti
+    p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
+    t2 = p2.locator("#grid > .card.open .k").first.inner_text()
+    p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
+    p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Casa")).locator("[data-copia]").click()
+    p2.wait_for_timeout(500)
+    copie = [m for m in miei2() if m["k"] == t2]
+    check(f"la doppia scatola lo copia: «{t2}» in due posti ({[m['grp'] == grp2('Casa') for m in copie]})",
+          len(copie) == 2 and any(m["grp"] == grp2("Casa") for m in copie)
+          and len(set(m["id"] for m in copie)) == 2)
+    check(f"e resta anche dov'era: {p2.locator('#grid > .card .k', has_text=t2).count()} in questa vista",
+          p2.locator("#grid > .card .k", has_text=t2).count() == 1)
+    check("il pannellino si chiude da solo", p2.locator(".pop.fwd").count() == 0)
+    ctx2.close()
     b.close()
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2)

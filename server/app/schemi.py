@@ -6,14 +6,24 @@ backend e possono cambiare senza toccare l'app.
 """
 from .bozza import PALETTE
 
-# nota: un appunto preso di fretta, scritto o dettato
+# nota: un appunto preso di fretta, scritto o dettato. Può valere più di uno stick:
+# se nell'appunto ci sono infilate cose separate, si dividono invece di schiacciarle
+# insieme. Restano tutte in "Bozze": il gruppo lo scegli tu.
 NOTA = {
-    "type": "object", "additionalProperties": False, "required": ["titolo", "descrizione"],
-    "properties": {
-        "titolo": {"type": "string", "description": "Di cosa parla l’appunto. Massimo 40 caratteri, senza punto finale."},
-        "descrizione": {"type": "string", "description": "Lo stesso appunto, ripulito. Massimo 280 caratteri. Niente di aggiunto."},
-    },
+    "type": "object", "additionalProperties": False, "required": ["note"],
+    "properties": {"note": {
+        "type": "array",
+        "description": "Uno stick per ogni cosa di cui l’appunto parla. Quasi sempre uno solo: si divide soltanto se le cose sono davvero separate.",
+        "items": {
+            "type": "object", "additionalProperties": False, "required": ["titolo", "descrizione"],
+            "properties": {
+                "titolo": {"type": "string", "description": "Di cosa parla questo pezzo. Massimo 40 caratteri, senza punto finale."},
+                "descrizione": {"type": "string", "description": "Lo stesso appunto, ripulito. Massimo 280 caratteri. Niente di aggiunto."},
+            },
+        },
+    }},
 }
+MAX_NOTE = 5                     # oltre non è un appunto preso di fretta
 
 # estrai: gli appunti ricavati da un file solo
 APPUNTI = {

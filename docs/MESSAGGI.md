@@ -24,6 +24,8 @@ Alcune finestre hanno la spunta **«Non mostrare più questo messaggio»**: zitt
 | premo «Crea» e sta lavorando | stato | Ci penso | `notaLavora` | |
 | l'appunto è fatto, **la prima volta** | finestra, con la spunta | Appunto creato, è in Bozze. Il testo è passato da Claude, che gli ha trovato un titolo. | `notaFattoLungo` | |
 | l'appunto è fatto, le volte dopo | toast | In Bozze | `notaFatto` | |
+| l'appunto parlava di cose diverse, **la prima volta** | finestra, con la spunta | L'appunto parlava di cose diverse: è diventato 3 stick, in Bozze. | `notaFattiLungo` | |
+| l'appunto parlava di cose diverse, le volte dopo | toast | 3 stick in Bozze | `notaFatti` | |
 | nella registrazione non c'era voce | stato | Nella registrazione non c'era parlato | `notaVuoto` | |
 | è andata male | stato | Non è riuscito, puoi riprovare | `obRiprova` | |
 | il server non risponde | stato | Il server non risponde | `obGiu` | |
@@ -55,12 +57,12 @@ Il nome del posto dove finisce l'appunto è un testo anche lui: **«Bozze»** (`
 | è andata male | stato | Non è riuscito, puoi riprovare | `obRiprova` | |
 | il server non risponde | stato | Il server non risponde | `obGiu` | |
 | prove finite | stato | Le prove gratuite sono finite | `obFinite` | |
-| premo «Inizia da zero», **la prima volta** | finestra, con la spunta | La bacheca la puoi far scrivere quando vuoi: scegli un ambito e premi «Crea la mia bacheca». **+** Il comando è il pulsante «Crea una bacheca», in alto a destra nella barra. *(sul telefono: Il comando è «Crea una bacheca», nel menu ⋯ in alto a destra.)* | `obZero` + `obZeroDsk`/`obZeroTel` | |
+| premo «Inizia da zero» | toast, 5 secondi, e il pulsante «Crea una bacheca» lampeggia | Puoi sempre creare la tua bacheca dal pulsante in alto a destra | `obZero` | |
 
 **Questo è quello di cui parlavamo.** Diventa una riga sola che passa da sola, col pulsante «Crea una bacheca» che lampeggia. Scrivi qui la riga che vuoi — la tua era: *«Puoi sempre creare la tua bacheca cliccando sul pulsante bacheca in alto a destra»*.
 E dimmi anche: questa riga va mostrata o no a chi è arrivato lì **dettando**?
 
-Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per cosa la userai?** (`obDomanda`), **Raccontami in due righe** (`obRacconta`), **Crea la mia bacheca** (`obCrea`), **Inizia da zero** (`obEsempio`).
+Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per cosa la userai?** (`obDomanda`), **Raccontami in due righe** (`obRacconta`), **Crea la mia bacheca** (`obCrea`), **Inizia da zero** (`obEsempio`), che diventa **Torna alla bacheca** (`obTorna`) quando degli stick ci sono già: con due pulsanti che andavano avanti sembrava di aver perso la bacheca di prima.
 
 ## 4. Carico e riassumo
 
@@ -98,6 +100,9 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 |---|---|---|---|---|
 | premo il cestino su uno stick | il pulsante stesso, per 3 s | Conferma | `conferma` | |
 | premo la × su un filtro di categoria | il chip stesso, per 3 s | Eliminare «Strumenti»? | `eliminaCatQ` | |
+| premo «Togli questa sezione» nel modulo, e qualcosa c'era scritto | il pulsante stesso, per 3 s | Confermi? | `viaSezQ` | |
+| mando uno stick in un altro gruppo | toast | Spostato in «Clienti» | `inoltrato` | |
+| …o lo copio | toast | Copiato in «Clienti» | `inoltratoCopia` | |
 | elimino una vista | finestra | Eliminare la vista «Lavoro»? | `eliminaVistaQ` | |
 | …e quella vista è l'unica casa di un gruppo | finestra | Eliminare la vista «Lavoro»? Clienti c'è solo qui: si elimina anche, con 12 stick. | `eliminaVistaGruppiQ` | |
 | …di più gruppi | finestra | Eliminare la vista «Lavoro»? Clienti, Fornitori ci sono solo qui: si eliminano anche, con 12 stick. | `eliminaVistaGruppiQn` | |

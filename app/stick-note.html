@@ -176,6 +176,9 @@ button{-webkit-tap-highlight-color:transparent}
 /* popover: gruppi e menu */
 .pop{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:10;min-width:240px;max-width:min(320px,calc(100vw - 28px));padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--chip);box-shadow:var(--pop-shadow);font-size:14px;font-weight:400;letter-spacing:0;white-space:normal}
 .pop.left{left:0;right:auto}
+/* "Inoltra": il pannellino sta dentro la card, sopra la riga dei comandi. Il colore
+   lo prende dal tema e non dalla card, se no in scuro sarebbe scuro su scuro. */
+.card .pop.fwd{top:auto;bottom:46px;right:12px;z-index:20;min-width:190px;max-width:calc(100% - 24px);max-height:240px;overflow:auto;color:var(--fg);cursor:default}
 .pop.show{display:block}
 .pop .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px 4px}
 .pop .it{display:flex;flex:1;width:100%;min-width:0;align-items:center;gap:10px;text-align:left;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;font-size:14px}
@@ -779,6 +782,13 @@ var TXT = {
   chiudi: "Chiudi",
   nonPiu: "Non mostrare più questo messaggio",
   modifica: "Modifica",
+  inoltra: "Manda in un altro gruppo",
+  inoltraQui: "In questa vista",
+  inoltraAltrove: "Nelle altre viste",
+  inoltraIn: "Sposta in «%s»",
+  inoltraCopiaIn: "Copia in «%s»",
+  inoltrato: "Spostato in «%s»",
+  inoltratoCopia: "Copiato in «%s»",
   elimina: "Elimina",
   conferma: "Conferma",
   rinomina: "Rinomina",
@@ -848,6 +858,8 @@ var TXT = {
   notaBozze: "Bozze",
   notaFatto: "In Bozze",
   notaFattoLungo: "Appunto creato, è in Bozze. Il testo è passato da Claude, che gli ha trovato un titolo.",
+  notaFatti: "%s stick in Bozze",
+  notaFattiLungo: "L'appunto parlava di cose diverse: è diventato %s stick, in Bozze.",
   notaMic: "Il microfono non è disponibile",
   notaVuoto: "Nella registrazione non c’era parlato",
   obDomanda: "Per cosa la userai?",
@@ -1537,6 +1549,8 @@ var PEN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="curre
 var XMARK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 var DUP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
 var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+/* "Inoltra": una freccia che esce dalla scatola */
+var FWD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l6 6-6 6"/><path d="M19 11H9a4 4 0 0 0-4 4v4"/></svg>';
 var grpAdd = false;
 function renderGrpPop(){
   var gs = groups(), s = selGroups(), counts = {};
@@ -1704,6 +1718,7 @@ $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePo
 function closePops(){
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
   grpPop.classList.remove("show");
+  chiudiFwd();                        /* "Inoltra" nasce e muore dentro la card */
   var gb = document.getElementById("grpBtn"); if (gb) gb.setAttribute("aria-expanded", "false");
 }
 menuBtn.addEventListener("click", function(e){
@@ -1995,7 +2010,7 @@ function renderGrid(){
           : '<div class="cell">' + cpb + '<div class="txt">' + esc(x.body) + '</div></div>';
         return '<section class="sec sec-' + x.type + '">' + head + body + '</section>';
       }).join("") + '</div>' : '') +
-      '</div><div class="acts">' + btn("edit", TXT.modifica, PEN) + btn("del", TXT.elimina, TRASH) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
+      '</div><div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
       (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
@@ -2011,7 +2026,10 @@ function renderGrid(){
         saveMine(mineAll().filter(function(m){ return m.id !== i.id; }));
         render(); gcImages(); gcCats(); return;
       }
-      if (a === "close"){ closeCard(i.id); return; }
+      var fb = e.target.closest && e.target.closest("[data-fwd]");
+      if (fb){ inoltra(i, fb.getAttribute("data-fwd"), fb.hasAttribute("data-copia")); return; }
+      if (a === "fwd"){ e.stopPropagation(); apriFwd(c, i, ab); return; }
+      if (a === "close"){ chiudiFwd(); closeCard(i.id); return; }
       if (e.target.classList && e.target.classList.contains("im")){ openLb(e.target.src); return; }
       if (isOpen(i.id)) return;
       openCard(i.id, true);
@@ -2026,6 +2044,63 @@ function renderGrid(){
     grid.appendChild(c);
   });
   [].forEach.call(grid.querySelectorAll(".card.open"), hydrate);
+}
+
+/* ============ INOLTRA: mandare uno stick in un altro gruppo ============ */
+/* Il pannellino sta dentro la card, sopra la riga dei comandi. I gruppi sono divisi
+   fra quelli di questa vista e quelli delle altre, perché "mandarlo in un'altra
+   vista" vuol dire metterlo in un gruppo che sta là: le viste scelgono gruppi.
+   Il nome del gruppo lo sposta, la doppia scatola accanto lo copia. */
+function chiudiFwd(){
+  var p = grid.querySelector(".pop.fwd");
+  if (p && p.parentNode) p.parentNode.removeChild(p);
+}
+function apriFwd(card, m, bottone){
+  var aperto = !!card.querySelector(".pop.fwd");
+  closePops();                                           /* chiude anche questo */
+  if (bottone) bottone.setAttribute("aria-expanded", aperto ? "false" : "true");
+  if (aperto) return;                                    /* era aperto: il clic lo chiude */
+  var qui = selGroups(), altri = [], miei = [];
+  groups().forEach(function(g){
+    if (g.id === m.grp) return;
+    (qui.indexOf(g.id) > -1 ? miei : altri).push(g);
+  });
+  function righe(gs){
+    return gs.map(function(g){
+      return '<div class="rowg"><button type="button" class="it" data-fwd="' + g.id + '"' +
+        lbl(fmt(TXT.inoltraIn, g.name)) + '><span class="nm">' + esc(g.name) + '</span></button>' +
+        '<button type="button" class="mini" data-fwd="' + g.id + '" data-copia="1"' +
+        lbl(fmt(TXT.inoltraCopiaIn, g.name)) + '>' + DUP + '</button></div>';
+    }).join("");
+  }
+  var p = document.createElement("div");
+  p.className = "pop fwd show"; p.setAttribute("role", "menu");
+  p.innerHTML = (miei.length ? '<div class="lbl">' + esc(TXT.inoltraQui) + '</div>' + righe(miei) : "") +
+                (altri.length ? '<div class="lbl">' + esc(TXT.inoltraAltrove) + '</div>' + righe(altri) : "");
+  card.appendChild(p);
+  var primo = p.querySelector("button"); if (primo) primo.focus();
+}
+/* La categoria non segue lo stick, perché le categorie appartengono al gruppo: nel
+   gruppo nuovo si cerca una categoria con lo stesso nome (come fa l'import) e se non
+   c'è lo stick diventa una Nota. Le immagini sono condivise per id: copiare non le
+   duplica. */
+function inoltra(m, gid, copia){
+  var dove = groups().filter(function(g){ return g.id === gid; })[0];
+  if (!dove) return;
+  var vecchia = catOf(m.cat), uguale = vecchia && findCat(gid, vecchia.name),
+      cat = uguale ? uguale.id : "mio", tutti = mineAll(), id = m.id;
+  if (copia){
+    var nuovo = JSON.parse(JSON.stringify(m));
+    nuovo.id = id = uid("m"); nuovo.grp = gid; nuovo.cat = cat;
+    tutti.push(nuovo);
+  } else {
+    tutti.forEach(function(x){ if (x.id === m.id){ x.grp = gid; x.cat = cat; } });
+  }
+  if (!saveMine(tutti)) return;
+  chiudiFwd();
+  segnaNuovi([id]);
+  render(); gcCats();
+  toast(fmt(copia ? TXT.inoltratoCopia : TXT.inoltrato, dove.name));
 }
 
 /* ============ FRECCE: spostare un post-it di un posto ============ */
@@ -3250,20 +3325,32 @@ function chiudiNota(){
   dettaChiudi();                                         /* se stava dettando, il microfono si spegne qui */
   notaMostra(false, ""); nota.hidden = true; nTesto.hidden = false;
 }
-/* lo stick: titolo dal modello, descrizione dal testo, nessuna sezione */
-function notaSalva(titolo, descrizione){
-  var gid = ensureGroup(TXT.notaBozze), m = mineAll(),
-      rec = { id: uid("m"), grp: gid, cat: "mio", k: titolo.slice(0, 60), t: descrizione, secs: [] };
-  m.push(rec);
+/* Gli stick: titolo dal modello, descrizione dal testo, nessuna sezione. Sono piu'
+   d'uno quando nell'appunto c'erano infilate cose separate: il modello le divide,
+   ma restano tutte in Bozze, perche' il gruppo lo scegli tu (e ora c'e' "Inoltra"). */
+function notaSalva(note){
+  var gid = ensureGroup(TXT.notaBozze), m = mineAll(), appena = [];
+  note.forEach(function(n){
+    var rec = { id: uid("m"), grp: gid, cat: "mio",
+                k: String(n.titolo || "").slice(0, 60), t: String(n.descrizione || ""), secs: [] };
+    m.push(rec); appena.push(rec.id);
+  });
+  if (!appena.length) return;
   if (!saveMine(m)) return;
   var v = views().filter(function(x){ return x.name === TXT.notaBozze; })[0];
   if (v) switchView(v.id);
   else addView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
   addToView([gid]);
   setFlt({ g: [], c: [] });                              /* l'appunto nuovo non lo nasconde un filtro */
-  render(); openCard(rec.id);
-  avviso("nota", TXT.notaFattoLungo, null, TXT.notaFatto);
-  var el = grid.querySelector('.card[data-id="' + rec.id + '"]');
+  /* uno si apre; piu' d'uno restano chiusi, se no si copre la bacheca: si accendono
+     tutti per un attimo, che e' il modo in cui l'app dice "questi sono nuovi".
+     segnaNuovi prima del disegno, se no le carte nascono senza il segno */
+  segnaNuovi(appena);
+  if (appena.length === 1) openCard(appena[0]); else render();
+  if (appena.length > 1) avviso("nota", fmt(TXT.notaFattiLungo, appena.length), null,
+                                fmt(TXT.notaFatti, appena.length));
+  else avviso("nota", TXT.notaFattoLungo, null, TXT.notaFatto);
+  var el = grid.querySelector('.card[data-id="' + appena[0] + '"]');
   if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 function notaGuaio(d){
@@ -3284,10 +3371,10 @@ function mandaNota(corpo, testo){
     notaCorsa = null;
     if (nota.hidden) return;                             /* l'ha chiuso mentre aspettava */
     if (e.codice === 429){ notaMostra(false, TXT.obFinite); return; }
-    var n = e.d && e.d.nota;
-    if (!e.ok || !n || !n.titolo){ notaMostra(false, notaGuaio(e.d)); return; }
+    var n = e.d && e.d.note;
+    if (!e.ok || !n || !n.length || !n[0].titolo){ notaMostra(false, notaGuaio(e.d)); return; }
     chiudiNota();
-    notaSalva(n.titolo, n.descrizione || "");
+    notaSalva(n);
   }, function(err){
     notaCorsa = null;
     if (err && err.name === "AbortError") return;        /* l'ha chiuso lui */
