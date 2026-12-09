@@ -82,13 +82,13 @@ with sync_playwright() as p:
     n0 = pg.locator("#grid > .card.open").count(); pg.keyboard.press("Escape")
     check(f"Esc chiude l'ultimo aperto ({n0} -> {pg.locator('#grid > .card.open').count()})", pg.locator("#grid > .card.open").count() == n0 - 1)
     # la vista attuale si salva da sola; il + ne apre una pulita subito sotto
-    pg.click("#newViewBtn")
+    pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show"); pg.click("#newViewBtn")
     check(f"+ apre una vista vuota ('{pg.locator('#grpName').inner_text()}', post-it {len(ids(pg))})", pg.locator("#grpName").inner_text() == "Nuova vista" and len(ids(pg)) == 0)
     pg.keyboard.press("Escape")
     go(pg, "Casa")
-    # la vista nuova ora nasce in fondo: la prima e' fuori dalle tre visibili, quindi
-    # apro l'elenco col "..." e la cerco per nome invece che per posizione
-    if pg.locator("#vlist [data-vmore]").count(): pg.locator("#vlist [data-vmore]").click(); pg.wait_for_timeout(200)
+    # la vista nuova nasce in fondo, quindi la cerco per nome invece che per posizione
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(330)
+    pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
     pg.locator("#vlist [data-vsw]", has_text="Basi tech").first.click(); pg.wait_for_timeout(300)
     check(f"la prima vista è rimasta com'era: gruppo '{pg.locator('#grpName').inner_text()}', primo '{ids(pg)[0]}', aperti {pg.locator('#grid > .card.open').count()}",
           pg.locator("#grpName").inner_text() == "Basi tech" and ids(pg)[0] == "Postman" and pg.locator("#grid > .card.open").count() >= 1)
@@ -132,14 +132,18 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     check("ed Escape la chiude", pg.locator("#fwrap").is_hidden()
           and "show" not in (pg.locator("#form").get_attribute("class") or ""))
-    # la modifica resta dentro la griglia
+    # anche la modifica e' una finestra, e con della roba dentro non si chiude per sbaglio
     card(pg, "MERGE").click(); pg.wait_for_timeout(200)
     card(pg, "MERGE").locator('[data-a="edit"]').click(); pg.wait_for_timeout(400)
-    check("la modifica resta al posto dello stick",
-          pg.locator("#fwrap").is_hidden() and pg.evaluate("document.getElementById('form').parentNode.id") == "grid")
+    check("la modifica si apre in finestra",
+          not pg.locator("#fwrap").is_hidden() and pg.evaluate("document.getElementById('form').parentNode.id") == "fwrap")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-    check("e Escape non la chiude: li' non e' una finestra",
+    check("ed Escape non butta via quello che c'era scritto",
           "show" in (pg.locator("#form").get_attribute("class") or ""))
+    pg.mouse.click(5, 400); pg.wait_for_timeout(300)
+    check("nemmeno il fondale", "show" in (pg.locator("#form").get_attribute("class") or ""))
+    pg.click("#fCancel"); pg.wait_for_timeout(300)
+    check("Annulla si'", pg.locator("#fwrap").is_hidden())
     ctx.close()
 
     # telefono: niente maniglie, aperto a tutta larghezza

@@ -41,15 +41,20 @@ button{-webkit-tap-highlight-color:transparent}
 /* barra */
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px 10px}
 .top{display:flex;gap:10px;align-items:flex-start}
-.brand{position:relative;display:flex;align-items:flex-start;min-width:0;max-width:45%}
-.vlist{display:flex;flex-direction:column;gap:1px;min-width:0;max-width:100%}
+.brand{position:relative;display:flex;align-items:center;min-width:0;max-width:60%}
+.vlist{display:flex;flex-direction:column;gap:1px;min-width:0;max-height:min(46vh,340px);overflow:auto}
 .vrow{display:flex;align-items:center;gap:4px;min-width:0;border-radius:8px;touch-action:none}
 .vbtn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
 .vbtn:hover{background:var(--hover)}
 .vrow.drag{background:var(--hover);box-shadow:var(--pop-shadow);cursor:grabbing}
 .vrow.drag *{cursor:grabbing}
-.vmore{flex:none;padding:0 8px 4px 4px;height:22px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:16px;font-weight:700;letter-spacing:.06em;line-height:1;cursor:pointer}
-.vmore:hover,.vmore[aria-expanded="true"]{background:var(--hover)}
+/* le viste stanno dentro il pannello, quindi hanno la misura delle sue voci */
+.pop .vrow{border-radius:6px}
+.pop .vbtn{flex:1;padding:9px 10px;font-size:14px}
+.pop .vrow.on{background:var(--hover)}
+.pop .vrow.on .vbtn{font-weight:700}
+.pop .vnew{width:100%;padding:9px 10px;opacity:.75}
+.vact{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .pop .ck svg{width:14px;height:14px;display:block;margin:auto}
 .pop .addl{margin:2px 0 4px 18px;padding-left:6px;border-left:1px solid var(--line)}
 .pop .it.m-only,.pop hr.m-only{display:none}   /* .it e .hr hanno due classi: per vincere ne servono tre */
@@ -150,9 +155,13 @@ button{-webkit-tap-highlight-color:transparent}
 .grpbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grpbtn svg{flex:none;width:15px;height:15px;opacity:.55}
 .grpbtn:hover,.grpbtn[aria-expanded="true"]{background:var(--hover)}
-.vnew{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;cursor:pointer;opacity:.65}
+.vnew{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer;opacity:.65}
 .vnew:hover{background:var(--hover);opacity:1}
-#q{flex:1 1 220px;min-width:0;max-width:460px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
+/* la ricerca cerca dentro la vista che guardi: sta coi filtri, non col titolo */
+.filtri{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
+.fcols{flex:1 1 auto;min-width:0}
+.grow{position:relative}
+#q{flex:0 0 220px;min-width:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
 #q:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
 .tools{display:flex;gap:6px;align-items:center;margin-left:auto;position:relative}
 .icon[hidden]{display:none}
@@ -160,9 +169,11 @@ button{-webkit-tap-highlight-color:transparent}
 .icon svg{width:18px;height:18px;display:block}
 .icon[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .add{height:36px;font-size:13px;font-weight:600;padding:0 12px;border-radius:8px;border:1px solid var(--mio-ink);background:var(--mio);color:var(--mio-ink);cursor:pointer;white-space:nowrap}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.fcols > .chips,.fcols .grow + .chips{margin-top:6px}
+.fcols > .grow:first-child .chips{margin-top:0}
 .gchips .chip{border-radius:8px;font-weight:600}
-.gchips + .chips{margin-top:6px}
+.grow .chips{margin-top:0}
 .chip{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 /* le azioni in fondo alla riga dei filtri: non sono filtri, quindi non hanno il loro aspetto */
 .cend{display:flex;gap:6px;margin-left:auto;align-items:center}
@@ -170,8 +181,13 @@ button{-webkit-tap-highlight-color:transparent}
 .chip.azione:hover{background:var(--hover);color:var(--fg)}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .chip .n{opacity:.6;margin-left:4px}
+.gchips .pin{width:auto;max-width:200px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:0}
 .chip .x{margin-left:8px;font-weight:700;opacity:.75}
 .chip .x:hover{opacity:1}
+/* la x del gruppo si fa vedere quando ci passi sopra: non e' un comando di tutti i giorni */
+.gchips .chip .x{opacity:0}
+.gchips .chip:hover .x,.gchips .chip:focus-visible .x,.gchips .chip.armed .x{opacity:.8}
+@media (hover:none){.gchips .chip .x{opacity:.8}}
 
 /* popover: gruppi e menu */
 .pop{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:10;min-width:240px;max-width:min(320px,calc(100vw - 28px));padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--chip);box-shadow:var(--pop-shadow);font-size:14px;font-weight:400;letter-spacing:0;white-space:normal}
@@ -216,7 +232,6 @@ button{-webkit-tap-highlight-color:transparent}
 .nin > *{min-width:0}
 .note{scroll-margin-top:120px}
 .grid > .note{grid-column:1/-1;margin:0;max-width:none}
-.grid > .card.editing{display:none}
 .note input,.note textarea,.note select{min-width:0;padding:7px 10px;border-radius:6px;border:1px solid var(--line);background:var(--chip);color:var(--fg)}
 .note input:focus,.note textarea:focus,.note select:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
 .note textarea{grid-column:1/-1;min-height:70px;resize:vertical}
@@ -365,10 +380,12 @@ body.lb-open{overflow:hidden}
   #menuBtn.nomenu{display:inline-grid}
   .pop .it.m-only{display:flex}
   .pop hr.m-only{display:block}
-  #q{order:3;flex:1 1 100%;max-width:none;font-size:16px;padding:10px 12px}
+  .filtri{flex-direction:column;align-items:stretch;gap:0}
+  #q{order:-1;flex:1 1 auto;width:100%;margin-bottom:10px;font-size:16px;padding:10px 12px}
   .icon{width:40px;height:40px}
   .add{width:40px;height:40px;padding:0;font-size:22px;font-weight:500;line-height:1}
-  .chips{flex-wrap:nowrap;overflow-x:auto;margin:10px -14px 0;padding:0 14px 2px;scrollbar-width:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none}
+  .fcols > .chips,.fcols .grow + .chips{margin-top:6px}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px}
   .pop .it{padding:11px 10px}
@@ -399,10 +416,12 @@ body.lb-open{overflow:hidden}
 <header class="bar">
   <div class="top">
     <div class="brand">
-      <div class="vlist" id="vlist" role="list" data-ta="viste"></div>
-      <div class="pop left" id="grpPop" role="menu"></div>
+      <div class="btitle" id="btitle"></div>
+      <div class="pop left" id="vPop" role="menu">
+        <div class="vlist" id="vlist" role="list" data-ta="viste"></div>
+        <div class="vact" id="vact"></div>
+      </div>
     </div>
-    <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
     <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
@@ -413,8 +432,13 @@ body.lb-open{overflow:hidden}
       <div class="pop" id="menu" role="menu"></div>
     </div>
   </div>
-  <div class="chips gchips" id="gchips" role="group"></div>
-  <div class="chips" id="chips" role="group" data-ta="filtra"></div>
+  <div class="filtri">
+    <div class="fcols">
+      <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
+      <div class="chips" id="chips" role="group" data-ta="filtra"></div>
+    </div>
+    <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
+  </div>
 </header>
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><label class="sck" id="mCk" hidden><input type="checkbox" id="mCkIn"><span data-t="nonPiu"></span></label><div class="mbtns" id="mBtns"></div></div></div>
@@ -745,7 +769,9 @@ var TXT = {
   nessuno: "Nessuno stick",
   menu: "Menu",
   gruppi: "Gruppi",
-  scegliGruppo: "Scegli il gruppo",
+  scegliVista: "Scegli la vista",
+  togliDaVista: "Togli da questa vista",
+  toltoDaVista: "«%s» tolto da questa vista",
   importa: "Carica da file",
   importaBtn: "Importa",
   backup: "Salva su file",
@@ -791,12 +817,8 @@ var TXT = {
   inoltratoCopia: "Copiato in «%s»",
   elimina: "Elimina",
   conferma: "Conferma",
-  rinomina: "Rinomina",
   eliminaGruppo: "Elimina gruppo",
-  eliminaGruppoQ: "Eliminare %s da questa vista o da tutte?",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
-  soloQuesta: "Solo questa vista",
-  inTutte: "In tutte le viste",
   eliminaCat: "Elimina categoria",
   eliminaCatQ: "Eliminare «%s»?",
   copia: "Copia",
@@ -815,7 +837,6 @@ var TXT = {
   eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g stick.",
   eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g stick.",
   eliminaGruppoSoloQ: "Eliminare %s?",
-  altreViste: "Altre viste",
   ordineAZ: "Ordine alfabetico",
   ordineAZc: "A–Z",
   ordineMio: "Torna all'ordine che ti eri fatto",
@@ -838,6 +859,7 @@ var TXT = {
   esportato: "Salvato «%s»",
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
+  creaQuesta: "Crea la bacheca",
   obZero: "Puoi sempre creare la tua bacheca dal pulsante in alto a destra",
   sostituisciAvviso: "Cancella quello che hai adesso: %s stick e %g viste. Non si torna indietro.",
   aggiungiMiei: "Aggiungi a quelli che ho",
@@ -919,7 +941,7 @@ function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).r
 /* ============ DOM ============ */
 function $(id){ return document.getElementById(id); }
 var grid = $("grid"), chips = $("chips"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
-    creaBtn = $("creaBtn"), vlist = $("vlist"), grpPop = $("grpPop"),
+    creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
     impFile = $("impFile"), toastEl = $("toast"),
@@ -1474,9 +1496,15 @@ function anteprima(bk, label, opz){
   }
   pBtns.innerHTML = "";
   prevAnnulla = opz.suAnnulla || null;
+  /* A bacheca vuota non c'e' niente da sostituire ne' a cui aggiungere: un
+     pulsante solo, che dice quello che fa. Il modo di importare non cambia -
+     sostituisce dove sostituiva, aggiunge dove aggiungeva. */
   var scelte = [{ label: TXT.annulla }];
-  if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1, strong: (opz.soloAggiungi || opz.preferisciAggiungi) ? 1 : 0 });
-  if (!opz.soloAggiungi) scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: opz.preferisciAggiungi ? 0 : 1 });
+  if (!mineAll().length) scelte.push({ label: TXT.creaQuesta, imp: 1, rep: opz.soloAggiungi ? 0 : 1, strong: 1 });
+  else {
+    if (!opz.soloSostituisci) scelte.push({ label: TXT.aggiungiMiei, imp: 1, strong: (opz.soloAggiungi || opz.preferisciAggiungi) ? 1 : 0 });
+    if (!opz.soloAggiungi) scelte.push({ label: TXT.sostituisci, imp: 1, rep: 1, strong: opz.preferisciAggiungi ? 0 : 1 });
+  }
   scelte.forEach(function(bt){
     var el = document.createElement("button"); el.type = "button"; el.textContent = bt.label;
     if (bt.strong) el.className = "strong";
@@ -1508,38 +1536,27 @@ function anteprima(bk, label, opz){
 
 /* ============ INTESTAZIONE: il nome del gruppo ============ */
 var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-var vState = { all: false, start: 0 }, VMAX = 3;
-/* quali viste si vedono: al massimo 3 di fila, sempre con quella attiva; "…" le mostra tutte */
-function shownViews(){
-  var vs = views(), c = curView(), a = 0;
-  vs.forEach(function(v, k){ if (c && v.id === c.id) a = k; });
-  if (vState.all || vs.length <= VMAX) return { list: vs, more: vs.length > VMAX };
-  if (a < vState.start) vState.start = a;
-  if (a > vState.start + VMAX - 1) vState.start = a - VMAX + 1;
-  vState.start = Math.max(0, Math.min(vState.start, vs.length - VMAX));
-  return { list: vs.slice(vState.start, vState.start + VMAX), more: true };
-}
+/* Nella barra c'e' una riga sola: la vista che guardi, che fa da titolo. Tutto il
+   resto delle viste - cambiarla, riordinarle, rinominarle, duplicare, eliminare -
+   sta nel pannello che si apre cliccandola. Prima l'elenco era una colonna sempre
+   aperta (3 viste, poi "…", poi "+ Nuova vista"): 142 px di intestazione, sempre
+   li', anche mentre guardi gli stick. */
 function renderHeader(){
-  var c = curView(), lb = viewLabels(), sh = shownViews(), h = "", open = grpPop.classList.contains("show");
-  sh.list.forEach(function(v, k){
-    var on = c && v.id === c.id;
-    h += '<div class="vrow' + (on ? " on" : "") + '" data-id="' + v.id + '" role="listitem">' +
-      (on ? '<button type="button" class="grpbtn" id="grpBtn" aria-haspopup="true" aria-expanded="' + open + '" title="' + esc(TXT.scegliGruppo) + '"><span id="grpName">' + esc(lb[v.id]) + '</span>' + CHEV + '</button>'
-          : '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button>') +
-      '</div>';
+  var c = curView(), lb = viewLabels(), h = "", open = vPop.classList.contains("show"),
+      name = c ? lb[c.id] : selLabel(getSel());
+  btitle.innerHTML = '<button type="button" class="grpbtn" id="viewBtn" aria-haspopup="true" aria-expanded="' + open +
+    '" title="' + esc(TXT.scegliVista) + '"><span id="grpName">' + esc(name || TXT.app) + '</span>' + CHEV + '</button>';
+  views().forEach(function(v){
+    h += '<div class="vrow' + (c && v.id === c.id ? " on" : "") + '" data-id="' + v.id + '" role="listitem">' +
+      '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button></div>';
   });
-  if (sh.more) h += '<div class="vrow vmorerow"><button type="button" class="vmore" data-vmore="1" aria-expanded="' + vState.all + '" title="' + esc(TXT.altreViste) + '" aria-label="' + esc(TXT.altreViste) + '">…</button></div>';
-  /* il "+" non e' una vista: sta in fondo, sempre nello stesso posto, anche quando
-     l'elenco e' troncato dal "…". Nella riga della vista attiva sembrava legato a
-     quella, ed e' da li' che veniva l'idea che la vista nuova la "seguisse". */
-  h += '<div class="vrow vnewrow"><button type="button" class="vnew" id="newViewBtn" title="' + esc(TXT.nuovaVista) + '"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button></div>';
+  /* il "+" non e' una vista: sta in fondo, sempre nello stesso posto */
+  h += '<div class="vrow vnewrow"><button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button></div>';
   vlist.innerHTML = h;
-  if (open) placeGrpPop();
-  var name = c ? lb[c.id] : selLabel(getSel());
+  vact.innerHTML = '<button type="button" class="it" data-vdup="1"><span class="ck">' + DUP + '</span><span class="nm">' + esc(TXT.duplicaVista) + '</span></button>' +
+    (views().length > 1 ? '<button type="button" class="it" data-vdel="1"><span class="ck">' + TRASH + '</span><span class="nm">' + esc(TXT.eliminaVista) + '</span></button>' : '');
   document.title = name ? name + " · " + TXT.app : TXT.app;
 }
-/* il menu dei gruppi si apre sotto la vista attiva */
-function placeGrpPop(){ var r = vlist.querySelector(".vrow.on"); grpPop.style.top = r ? (r.offsetTop + r.offsetHeight + 6) + "px" : ""; }
 var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function cbox(on, attr, label){
   return '<button type="button" class="cb' + (on ? " on" : "") + '" ' + attr + ' role="menuitemcheckbox" aria-checked="' + on +
@@ -1551,36 +1568,10 @@ var DUP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="curre
 var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 /* "Inoltra": una freccia che esce dalla scatola */
 var FWD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l6 6-6 6"/><path d="M19 11H9a4 4 0 0 0-4 4v4"/></svg>';
-var grpAdd = false;
-function renderGrpPop(){
-  var gs = groups(), s = selGroups(), counts = {};
-  mineAll().forEach(function(m){ counts[m.grp] = (counts[m.grp] || 0) + 1; });
-  var mine = s.map(function(id){ return gs.filter(function(g){ return g.id === id; })[0]; }), others = gs.filter(function(g){ return s.indexOf(g.id) < 0; });
-  var h = mine.length ? '<div class="lbl">' + esc(TXT.gruppi) + '</div>' : '';
-  mine.forEach(function(g){
-    h += '<div class="rowg"><button type="button" class="it" data-ren="' + g.id + '" title="' + esc(TXT.rinomina) + '"><span class="ck"></span><span class="nm">' + esc(g.name) +
-      '</span><span class="n">' + (counts[g.id] || 0) + '</span></button>' +
-      '<button type="button" class="mini" data-del="' + g.id + '" title="' + esc(TXT.eliminaGruppo) + '" aria-label="' + esc(TXT.eliminaGruppo) + '">' + TRASH + '</button></div>';
-  });
-  h += '<button type="button" class="it" data-new="1"><span class="ck">+</span><span class="nm">' + esc(TXT.nuovoGruppoMenu) + '</span></button>';
-  if (others.length){
-    h += '<button type="button" class="it' + (grpAdd ? " sel" : "") + '" data-addopen="1" aria-expanded="' + grpAdd + '"><span class="ck">+</span><span class="nm">' + esc(TXT.aggiungiGruppo) + '</span></button>';
-    if (grpAdd){
-      h += '<div class="addl">';
-      others.forEach(function(g){
-        h += '<button type="button" class="it" data-add="' + g.id + '"><span class="nm">' + esc(g.name) + '</span><span class="n">' + (counts[g.id] || 0) + '</span></button>';
-      });
-      if (others.length > 1) h += '<button type="button" class="it" data-addall="1"><span class="nm">' + esc(TXT.tuttiGruppi) + '</span></button>';
-      h += '</div>';
-    }
-  }
-  h += '<hr><button type="button" class="it" data-vdup="1"><span class="ck">' + DUP + '</span><span class="nm">' + esc(TXT.duplicaVista) + '</span></button>';
-  if (views().length > 1) h += '<button type="button" class="it" data-vdel="1"><span class="ck">' + TRASH + '</span><span class="nm">' + esc(TXT.eliminaVista) + '</span></button>';
-  grpPop.innerHTML = h;
-}
-function openGrpPop(){
-  var gb = document.getElementById("grpBtn"); closePops();
-  renderGrpPop(); placeGrpPop(); grpPop.classList.add("show"); if (gb) gb.setAttribute("aria-expanded", "true");
+function openVPop(){
+  closePops(); renderHeader();
+  vPop.classList.add("show");
+  var b = document.getElementById("viewBtn"); if (b) b.setAttribute("aria-expanded", "true");
 }
 function askDeleteView(){
   var c = curView(); if (!c || views().length < 2) return;
@@ -1593,50 +1584,45 @@ function askDeleteView(){
     deleteView(c.id);
   } }]);
 }
-function askDeleteGroup(id){
-  var n = mineAll().filter(function(m){ return m.grp === id; }).length,
-      what = "«" + groupName(id) + "»" + (n ? " (" + n + " stick)" : ""), here = canRemoveHere(id), btns = [{ label: TXT.annulla }];
-  if (here) btns.push({ label: TXT.soloQuesta, fn: function(){ removeFromView(id); render(); } });
-  btns.push({ label: TXT.inTutte, strong: true, fn: function(){ deleteGroup(id); render(); } });
-  if (!here) btns = [{ label: TXT.annulla }, { label: TXT.elimina, strong: true, fn: function(){ deleteGroup(id); render(); } }];
-  ask(fmt(here ? TXT.eliminaGruppoQ : TXT.eliminaGruppoSoloQ, what), btns);
-}
 function inlineInput(el, value, saveOnBlur, done, ph, allowEmpty){
-  var inp = document.createElement("input"), finished = false, inHdr = vlist.contains(el);
+  var inp = document.createElement("input"), finished = false, inHdr = !!el.closest(".bar");
   inp.type = "text"; inp.className = "pin"; inp.maxLength = 30; inp.value = value;
   inp.placeholder = ph || TXT.nomeGruppo; inp.setAttribute("aria-label", ph || TXT.nomeGruppo);
   el.replaceWith(inp); inp.focus(); inp.select();
-  function fin(ok){ if (finished) return; finished = true; var v = inp.value.trim(); if (ok && (v || allowEmpty)) done(v); else if (inHdr) renderHeader(); else if (grpPop.classList.contains("show")) renderGrpPop(); }
+  function fin(ok){ if (finished) return; finished = true; var v = inp.value.trim(); if (ok && (v || allowEmpty)) done(v); else if (inHdr) render(); }
   inp.addEventListener("keydown", function(e){
     if (e.key === "Enter"){ e.preventDefault(); fin(true); }
     if (e.key === "Escape"){ e.preventDefault(); e.stopPropagation(); fin(false); }
   });
   inp.addEventListener("blur", function(){ fin(saveOnBlur); });
 }
+/* il titolo: un clic apre il pannello delle viste, il doppio clic rinomina */
+btitle.addEventListener("click", function(e){
+  e.stopPropagation();
+  if (!e.target.closest("#viewBtn")) return;
+  var c = curView(), rid = c ? c.id : "", now = Date.now();
+  clearTimeout(vTimer);
+  if (vLast.id === rid && now - vLast.t < 280){ vLast = { id: "", t: 0 }; closePops(); renameViewInline(); return; }
+  vLast = { id: rid, t: now };
+  vTimer = setTimeout(function(){
+    var open = vPop.classList.contains("show"); closePops();
+    if (!open) openVPop();
+  }, 280);
+});
 vlist.addEventListener("click", function(e){
   e.stopPropagation();
   if (Date.now() - vDragged < 250) return;
   var b = e.target.closest("button"); if (!b) return;
   if (b.id === "newViewBtn"){ closePops(); newView(); return; }
-  if (b.id === "grpBtn"){
-    /* un clic apre i gruppi, il doppio clic rinomina la vista */
-    var rid = b.closest(".vrow").getAttribute("data-id"), now = Date.now();
-    clearTimeout(vTimer);
-    if (vLast.id === rid && now - vLast.t < 280){ vLast = { id: "", t: 0 }; closePops(); renameViewInline(); return; }
-    vLast = { id: rid, t: now };
-    vTimer = setTimeout(function(){
-      var gb = document.getElementById("grpBtn"), open = grpPop.classList.contains("show"); closePops();
-      if (!open && gb){ grpAdd = !selGroups().length; openGrpPop(); }
-    }, 280);
-    return;
-  }
-  if (b.getAttribute("data-vmore")){ closePops(); vState.all = !vState.all; renderHeader(); return; }
   var id = b.getAttribute("data-vsw");
-  if (id){ closePops(); vState.all = false; vLast = { id: id, t: Date.now() }; switchView(id); }
+  if (!id) return;
+  closePops();
+  if (curView() && curView().id === id) return;              /* e' gia' questa */
+  vLast = { id: id, t: Date.now() }; switchView(id);
 });
 var vLast = { id: "", t: 0 }, vTimer = null;
 function renameViewInline(){
-  var c = curView(), btn = document.getElementById("grpBtn"); if (!c || !btn) return;
+  var c = curView(), btn = document.getElementById("viewBtn"); if (!c || !btn) return;
   inlineInput(btn, c.name || selLabel(c.sel), true, function(v){ renameView(c.id, v === selLabel(c.sel) ? "" : v); renderHeader(); }, TXT.nomeVista, true);
 }
 /* trascinando una vista ne cambi il posto nella pila */
@@ -1650,12 +1636,12 @@ document.addEventListener("pointermove", function(e){
   if (!vDrag) return;
   if (!vDrag.on){
     if (Math.abs(e.clientY - vDrag.y) < 6) return;
-    vDrag.on = true; vDrag.row.classList.add("drag"); closePops();
+    vDrag.on = true; vDrag.row.classList.add("drag");   /* niente closePops: le viste stanno dentro il pannello */
   }
   e.preventDefault();
   var rows = [].slice.call(vlist.querySelectorAll(".vrow[data-id]")).filter(function(r){ return r !== vDrag.row; }), before = null;
   for (var i = 0; i < rows.length; i++){ var rc = rows[i].getBoundingClientRect(); if (e.clientY < rc.top + rc.height / 2){ before = rows[i]; break; } }
-  if (!before) before = vlist.querySelector(".vmorerow, .vnewrow");
+  if (!before) before = vlist.querySelector(".vnewrow");
   if (vDrag.row.nextSibling !== before) vlist.insertBefore(vDrag.row, before);
 });
 function endVDrag(){
@@ -1663,7 +1649,6 @@ function endVDrag(){
   var d = vDrag; vDrag = null; d.row.classList.remove("drag");
   if (!d.on) return;
   vDragged = Date.now();
-  /* le viste nascoste restano al loro posto, quelle visibili prendono il nuovo ordine */
   var vs = views(), byId = {}, seq = [].map.call(vlist.querySelectorAll(".vrow[data-id]"), function(r){ return r.getAttribute("data-id"); }), slots = [];
   vs.forEach(function(v, k){ byId[v.id] = v; if (seq.indexOf(v.id) > -1) slots.push(k); });
   slots.forEach(function(p, k){ vs[p] = byId[seq[k]]; });
@@ -1671,25 +1656,11 @@ function endVDrag(){
 }
 document.addEventListener("pointerup", endVDrag);
 document.addEventListener("pointercancel", endVDrag);
-grpPop.addEventListener("click", function(e){
+vPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
-  if (b.getAttribute("data-addopen")){ grpAdd = !grpAdd; renderGrpPop(); return; }
-  var ad = b.getAttribute("data-add");
-  if (ad){ addToView([ad]); renderGrpPop(); render(); return; }
-  if (b.getAttribute("data-addall")){ addToView(groups().map(function(g){ return g.id; })); grpAdd = false; renderGrpPop(); render(); return; }
   if (b.getAttribute("data-vdup")){ closePops(); duplicateView(); return; }
   if (b.getAttribute("data-vdel")){ askDeleteView(); return; }
-  var r = b.getAttribute("data-ren");
-  if (r){
-    inlineInput(b, groupName(r), true, function(v){ renameGroup(r, v); renderGrpPop(); renderHeader(); });
-    return;
-  }
-  var d = b.getAttribute("data-del");
-  if (d){ askDeleteGroup(d); return; }
-  if (b.getAttribute("data-new")){
-    inlineInput(b, "", false, function(v){ addToView([ensureGroup(v)]); renderGrpPop(); render(); });
-  }
 });
 
 /* ============ MENU ⋯ ============ */
@@ -1717,9 +1688,9 @@ $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePo
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
 function closePops(){
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
-  grpPop.classList.remove("show");
+  vPop.classList.remove("show"); gPop.classList.remove("show");
   chiudiFwd();                        /* "Inoltra" nasce e muore dentro la card */
-  var gb = document.getElementById("grpBtn"); if (gb) gb.setAttribute("aria-expanded", "false");
+  var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
 }
 menuBtn.addEventListener("click", function(e){
   e.stopPropagation();
@@ -1739,26 +1710,103 @@ menu.addEventListener("click", function(e){
 });
 document.addEventListener("click", function(){ closePops(); });
 
-/* ============ FILTRI PER GRUPPO (se la vista ne ha più di uno) ============ */
-var gchips = $("gchips");
+/* ============ I GRUPPI DELLA VISTA ============ */
+/* La riga c'e' sempre, anche con un gruppo solo: e' la casa dei gruppi. Il chip
+   filtra, la x al passaggio del mouse toglie il gruppo da questa vista (il gruppo
+   resta, lo rimetti col "+"), il doppio clic sul nome lo rinomina, e il "+" in
+   fondo apre i gruppi da aggiungere e il nuovo. Prima tutto questo stava in un
+   menu sotto il titolo della vista, cioe' dove non lo cercavi. */
+var gchips = $("gchips"), gPop = $("gPop");
 function renderGChips(items, on){
-  var s = selGroups(); gchips.innerHTML = "";
-  gchips.style.display = s.length > 1 && items.length ? "" : "none";
-  if (s.length < 2) return;
-  var n = {}; items.forEach(function(i){ n[i.grp] = (n[i.grp] || 0) + 1; });
-  [{ id: "", name: TXT.gruppi, n: items.length }].concat(s.map(function(id){ return { id: id, name: groupName(id), n: n[id] || 0 }; })).forEach(function(g){
+  var s = selGroups(), n = {};
+  gchips.innerHTML = "";
+  items.forEach(function(i){ n[i.grp] = (n[i.grp] || 0) + 1; });
+  var tutti = s.length > 1 ? [{ id: "", name: TXT.gruppi, n: items.length }] : [];
+  tutti.concat(s.map(function(id){ return { id: id, name: groupName(id), n: n[id] || 0 }; })).forEach(function(g){
     var b = document.createElement("button"), active = g.id ? on.indexOf(g.id) > -1 : !on.length;
     b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(active));
-    b.innerHTML = esc(g.name) + '<span class="n">' + g.n + '</span>';
-    b.onclick = function(){
-      var f = flt();
-      if (!g.id) f.g = [];
-      else { var k = on.indexOf(g.id); f.g = on.slice(); if (k > -1) f.g.splice(k, 1); else f.g.push(g.id); if (f.g.length >= s.length) f.g = []; }
+    if (g.id) b.setAttribute("data-grp", g.id);
+    b.innerHTML = '<span class="nm">' + esc(g.name) + '</span><span class="n">' + g.n + '</span>' +
+      (g.id ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>' : '');
+    function filtra(){
+      var f = flt(), k = on.indexOf(g.id);
+      f.g = on.slice(); if (k > -1) f.g.splice(k, 1); else f.g.push(g.id);
+      if (f.g.length >= s.length) f.g = [];
       setFlt(f); render();
+    }
+    b.onclick = function(e){
+      if (e.target.tagName === "INPUT") return;              /* lo stai rinominando */
+      if (!g.id){ setFlt({ g: [], c: flt().c }); render(); return; }
+      /* la x: via da questa vista, o - se questa e' l'unica sua casa - via del tutto */
+      if (b.classList.contains("armed")){ deleteGroup(g.id); render(); return; }
+      if (e.target.getAttribute && e.target.getAttribute("data-viagrp")){
+        if (!canRemoveHere(g.id)){
+          var q = mineAll().filter(function(m){ return m.grp === g.id; }).length;
+          arm(b, fmt(TXT.eliminaGruppoSoloQ, "«" + g.name + "»" + (q ? " (" + q + " stick)" : "")));
+          return;
+        }
+        removeFromView(g.id); render(); toast(fmt(TXT.toltoDaVista, g.name));
+        return;
+      }
+      /* Il filtro scatta subito: aspettare il doppio clic per 280 ms si sentiva.
+         Il secondo clic allora rifa' il giro - che rimette il filtro com'era - e
+         apre il campo per rinominare, sul chip appena ridisegnato. */
+      var now = Date.now(), doppio = gLast.id === g.id && now - gLast.t < 280;
+      gLast = doppio ? { id: "", t: 0 } : { id: g.id, t: now };
+      filtra();
+      if (!doppio) return;
+      /* il campo prende il posto del chip intero, non del nome dentro: dentro un
+         pulsante la barra spaziatrice lo avrebbe premuto a ogni parola */
+      var nb = gchips.querySelector('[data-grp="' + g.id + '"]');
+      if (nb) inlineInput(nb, g.name, true, function(v){ renameGroup(g.id, v); render(); });
     };
     gchips.appendChild(b);
   });
+  var piu = document.createElement("button");
+  piu.type = "button"; piu.className = "chip azione"; piu.id = "piuGrp";
+  piu.setAttribute("aria-haspopup", "true"); piu.setAttribute("aria-expanded", gPop.classList.contains("show"));
+  piu.title = TXT.aggiungiGruppo; piu.setAttribute("aria-label", TXT.aggiungiGruppo);
+  piu.textContent = "+";
+  piu.onclick = function(e){
+    e.stopPropagation();
+    var aperto = gPop.classList.contains("show"); closePops();
+    if (!aperto) apriGPop();
+  };
+  gchips.appendChild(piu);
 }
+var gLast = { id: "", t: 0 };
+/* il pannellino del "+": i gruppi che non sono in questa vista, e il nuovo */
+function apriGPop(){
+  var s = selGroups(), counts = {}, h = "";
+  mineAll().forEach(function(m){ counts[m.grp] = (counts[m.grp] || 0) + 1; });
+  var altri = groups().filter(function(g){ return s.indexOf(g.id) < 0; });
+  if (altri.length){
+    h += '<div class="lbl">' + esc(TXT.aggiungiGruppo) + '</div>';
+    altri.forEach(function(g){
+      h += '<button type="button" class="it" data-add="' + g.id + '"><span class="nm">' + esc(g.name) +
+        '</span><span class="n">' + (counts[g.id] || 0) + '</span></button>';
+    });
+  }
+  h += '<button type="button" class="it" data-new="1"><span class="ck">+</span><span class="nm">' + esc(TXT.nuovoGruppoMenu) + '</span></button>';
+  gPop.innerHTML = h;
+  var b = document.getElementById("piuGrp");
+  gPop.style.left = "0";
+  gPop.classList.add("show");
+  /* si apre sotto il "+", ma senza uscire dallo schermo */
+  if (b){
+    var largo = gPop.offsetWidth, posto = gPop.parentNode.clientWidth - largo;
+    gPop.style.left = Math.max(0, Math.min(b.offsetLeft, posto)) + "px";
+  }
+  if (b) b.setAttribute("aria-expanded", "true");
+}
+gPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("button"); if (!b) return;
+  var ad = b.getAttribute("data-add");
+  if (ad){ closePops(); addToView([ad]); render(); return; }
+  if (b.getAttribute("data-new"))
+    inlineInput(b, "", false, function(v){ closePops(); addToView([ensureGroup(v)]); render(); });
+});
 
 /* ============ FILTRI PER CATEGORIA ============ */
 function renderChips(total, list, on){
@@ -1919,36 +1967,24 @@ window.addEventListener("resize", function(){
   rT = setTimeout(function(){ if (gridCols() !== lastCols) render(); else observeGrid(); }, 150);
 });
 
-/* il modulo di modifica prende il posto del post-it nella bacheca */
+/* quando e' chiuso il modulo torna qui, fuori dai piedi */
 var formHome = document.createComment("modulo");
 form.parentNode.insertBefore(formHome, form);
 function homeForm(){ if (form.previousSibling !== formHome) formHome.parentNode.insertBefore(form, formHome.nextSibling); }
-/* Tre posti per il modulo: dentro la griglia al posto dello stick che stai
-   modificando; in una finestra centrata quando lo stick e' nuovo (non ha un
-   posto suo nella bacheca, e in cima alla pagina si perdeva); fuori dai piedi,
-   al suo segnaposto, quando e' chiuso. */
+/* Il modulo e' una finestra, sempre: al centro dello schermo, sopra la bacheca, e
+   finche' e' aperta non si tocca il resto. Prima la modifica prendeva il posto
+   dello stick dentro la griglia, e bastava cambiare vista perche' restasse li'
+   sopra, aperta su uno stick che in quella bacheca non c'e' piu'. */
 function placeForm(){
-  [].forEach.call(grid.querySelectorAll(".card.editing"), function(c){ c.classList.remove("editing"); });
-  var aperto = form.classList.contains("show"), id = aperto && form.dataset.edit;
-  var card = id && grid.querySelector('.card[data-id="' + id + '"]');
-  document.body.classList.toggle("fopen", !!aperto);
-  if (card){
-    /* il modulo tiene la stessa misura che hai dato al post-it */
-    fwrap.hidden = true;
-    grid.insertBefore(form, card); card.classList.add("editing");
-    form.style.gridColumn = card.style.gridColumn;
-    var fx = card.classList.contains("fixed");
-    form.style.height = fx ? card.style.height : ""; form.classList.toggle("fixed", fx);
-  } else {
-    form.style.gridColumn = ""; form.style.height = ""; form.classList.remove("fixed");
-    if (aperto){ fwrap.hidden = false; if (form.parentNode !== fwrap) fwrap.appendChild(form); }
-    else { fwrap.hidden = true; homeForm(); }
-  }
+  var aperto = form.classList.contains("show");
+  document.body.classList.toggle("fopen", aperto);
+  if (aperto){ fwrap.hidden = false; if (form.parentNode !== fwrap) fwrap.appendChild(form); }
+  else { fwrap.hidden = true; homeForm(); }
   observeGrid();
 }
-/* Il fondale chiude la finestra solo se non ci hai ancora scritto niente: gli
-   altri modali non hanno niente da perdere, questo si'. Con roba dentro restano
-   Annulla ed Escape. */
+/* Il fondale e Escape chiudono la finestra solo se non ci hai ancora scritto
+   niente: gli altri modali non hanno niente da perdere, questo si'. Con della
+   roba dentro si esce da Annulla, che e' una scelta e non un dito storto. */
 function formVuoto(){
   if (fk.value.trim() || ft.value.trim()) return false;
   return !formSecs.some(function(x){
@@ -2060,11 +2096,10 @@ function apriFwd(card, m, bottone){
   closePops();                                           /* chiude anche questo */
   if (bottone) bottone.setAttribute("aria-expanded", aperto ? "false" : "true");
   if (aperto) return;                                    /* era aperto: il clic lo chiude */
-  var qui = selGroups(), altri = [], miei = [];
-  groups().forEach(function(g){
-    if (g.id === m.grp) return;
-    (qui.indexOf(g.id) > -1 ? miei : altri).push(g);
-  });
+  /* i gruppi divisi per vista, col nome della vista: "mandalo in un'altra vista"
+     vuol dire metterlo in un gruppo che sta la', e senza il nome non si sa quale.
+     Un gruppo che vive in piu' viste compare una volta sola, sotto la prima. */
+  var c = curView(), lb = viewLabels(), visto = {}, h = "";
   function righe(gs){
     return gs.map(function(g){
       return '<div class="rowg"><button type="button" class="it" data-fwd="' + g.id + '"' +
@@ -2073,10 +2108,17 @@ function apriFwd(card, m, bottone){
         lbl(fmt(TXT.inoltraCopiaIn, g.name)) + '>' + DUP + '</button></div>';
     }).join("");
   }
+  views().forEach(function(v){
+    var gs = selIds(v.sel).filter(function(id){
+      if (id === m.grp || visto[id]) return false;
+      visto[id] = 1; return true;
+    }).map(function(id){ return { id: id, name: groupName(id) }; });
+    if (!gs.length) return;
+    h += '<div class="lbl">' + esc(c && v.id === c.id ? TXT.inoltraQui : lb[v.id]) + '</div>' + righe(gs);
+  });
   var p = document.createElement("div");
   p.className = "pop fwd show"; p.setAttribute("role", "menu");
-  p.innerHTML = (miei.length ? '<div class="lbl">' + esc(TXT.inoltraQui) + '</div>' + righe(miei) : "") +
-                (altri.length ? '<div class="lbl">' + esc(TXT.inoltraAltrove) + '</div>' + righe(altri) : "");
+  p.innerHTML = h;
   card.appendChild(p);
   var primo = p.querySelector("button"); if (primo) primo.focus();
 }
@@ -2316,7 +2358,7 @@ function insertView(v){
   vs.forEach(function(x, k){ if (c && x.id === c.id) i = k; });
   vs.splice(i + 1, 0, v); saveViews(vs); switchView(v.id);
 }
-function newView(){ addView({ id: uid("v"), name: "", sel: "", lay: cleanLay(null) }); grpAdd = true; openGrpPop(); }
+function newView(){ addView({ id: uid("v"), name: "", sel: "", lay: cleanLay(null) }); apriGPop(); }
 /* Duplica: la stessa vista, con gli stessi gruppi, post-it aperti, misure e ordine */
 function duplicateView(){
   var c = curView(); if (!c) return;
@@ -2344,7 +2386,7 @@ document.addEventListener("keydown", function(e){
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
   if (!fwrap.hidden){
-    if (e.key === "Escape"){ e.preventDefault(); if (!lb.hidden) closeLb(); else closeForm(); }
+    if (e.key === "Escape"){ e.preventDefault(); if (!lb.hidden) closeLb(); else if (formVuoto()) closeForm(); }
     return;
   }
   var ae = document.activeElement,
@@ -2360,8 +2402,16 @@ document.addEventListener("keydown", function(e){
 });
 
 /* ============ MODULO ============ */
+/* I gruppi di questa vista, non tutti: il modulo vive dentro una vista, e per
+   mandare uno stick fuori c'e' "Inoltra", che lo fa meglio. Il gruppo in cui lo
+   stick sta adesso resta scegliibile anche se la vista non ce l'ha - lo stesso
+   trucco che fillCats fa con le categorie. */
 function fillGroups(sel){
-  var gs = groups();
+  var qui = selGroups(), gs = groups().filter(function(g){ return qui.indexOf(g.id) > -1; });
+  if (sel && sel !== "__new" && !gs.some(function(g){ return g.id === sel; })){
+    var fuori = groups().filter(function(g){ return g.id === sel; })[0];
+    if (fuori) gs = gs.concat([fuori]);
+  }
   fg.innerHTML = gs.map(function(g){ return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join("") +
     '<option value="__new">' + esc(TXT.nuovoGruppo) + '</option>';
   fg.value = sel === "__new" || gs.some(function(g){ return g.id === sel; }) ? sel : (gs.length ? gs[0].id : "__new");
@@ -2437,7 +2487,6 @@ function openForm(item){
   if (!formSecs.length) formSecs = [{ type: "text", title: "", body: "" }];
   renderSecs();
   form.classList.add("show"); paintForm(); placeForm();
-  if (item && form.parentNode === grid) form.scrollIntoView({ block: "start", behavior: "smooth" });
   if (!item) fk.focus();
 }
 function saveForm(){
@@ -2777,7 +2826,7 @@ function bozzaToBackup(bozza, files, opz){
 }
 function importJSON(o, replace, doneMsg){
   if (!o || typeof o !== "object" || !Array.isArray(o.miei)){ toast(TXT.nonValido); return false; }
-  if (replace){ save(GKEY, []); save(CKEY, []); saveMine([]); saveViews([]); delS(CVKEY); vState.all = false; vState.start = 0; }
+  if (replace){ save(GKEY, []); save(CKEY, []); saveMine([]); saveViews([]); delS(CVKEY); }
   /* gruppi: stesso id o stesso nome = stesso gruppo */
   var gs = groups(), gmap = {};
   (Array.isArray(o.gruppi) ? o.gruppi : []).forEach(function(g){
@@ -3114,7 +3163,6 @@ function obCreaOra(){
       var vuota = !mineAll().length;
       ob.hidden = true;
       anteprima(bk, TXT.obCrea, {
-        soloSostituisci: vuota,
         preferisciAggiungi: !vuota,
         suImport: function(){ obPrimo = false; setS(EKEY, "4"); },
         suAnnulla: function(){ apriOnboarding(); }

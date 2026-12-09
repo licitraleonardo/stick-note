@@ -9,23 +9,25 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - Nell'interfaccia un biglietto si chiama **stick**, mai "post-it": la parola resta solo nei dati (chiavi `postit-*`, campo `postit` degli schemi), dove cambiarla romperebbe i salvataggi già fatti.
 
 ## Viste (in alto a sinistra)
-- Pila delle viste, una per riga, nel loro ordine. Quella attiva è grande.
-- Si vedono al massimo 3 viste; se sono di più compare una riga "…" che le mostra tutte.
-- Clic su un'altra vista: ci passi. Clic sul nome della vista attiva: menu dei gruppi. Doppio clic sul nome: rinomina sul posto (nome vuoto = si chiama come i suoi gruppi).
-- Le righe si riordinano trascinandole.
-- **"+ Nuova vista" è l'ultima riga della pila**, sotto il "…" quando c'è: non è una vista, quindi non sta dentro la riga di nessuna. Crea una vista vuota **in fondo** — sempre nello stesso posto, qualunque sia quella attiva — e apre il menu con "Aggiungi gruppo".
+- **Nella barra c'è una riga sola: la vista che stai guardando, che fa da titolo.** Prima la pila era sempre aperta (3 viste, poi "…", poi "+ Nuova vista"): 142 px di intestazione sempre lì, anche mentre guardi gli stick, e accanto la casella "Cerca" lasciava 100 px di vuoto. Ora l'intestazione sta in ~140 px invece di ~240.
+- Clic sul titolo: **il pannello delle viste**, che è tutto quello che riguarda le viste e nient'altro — l'elenco completo (clic per cambiarla, trascinamento per riordinarle), "+ Nuova vista", "Duplica questa vista", "Elimina questa vista". Doppio clic sul titolo: rinomina sul posto (nome vuoto = si chiama come i suoi gruppi).
+- Niente più "…": dentro un pannello ci stanno tutte, e si scorre se sono tante.
+- **"+ Nuova vista" è l'ultima riga dell'elenco**: non è una vista, quindi non sta dentro la riga di nessuna. Crea una vista vuota **in fondo** — sempre nello stesso posto, qualunque sia quella attiva — e apre il pannellino dei gruppi da aggiungere, perché una vista senza gruppi non mostra niente.
 - Il **duplicato** invece nasce subito sotto il suo originale: si chiama "X · 2" e quel nome si capisce solo lì accanto.
-- Nel menu: Duplica questa vista (copia gruppi, filtri, disposizione), Elimina questa vista (finestra di conferma; se porta via gruppi che esistono solo lì, lo dice).
+- Elimina questa vista: finestra di conferma; se porta via gruppi che esistono solo lì, lo dice.
 - Ogni vista ricorda: gruppi, filtri accesi, ordine, stick aperti, misure.
 
 ## Gruppi
 - Ogni gruppo vive in almeno una vista; un gruppo può stare in più viste (stessi stick).
-- Menu della vista: solo i gruppi di quella vista (clic sul nome = rinomina, numero di stick, cestino), poi "+ Nuovo gruppo", "+ Aggiungi gruppo" (gli altri gruppi, più "Tutti i gruppi").
-- Cestino: finestra in sovrimpressione. Se il gruppo sta anche in altre viste: "Solo questa vista" / "In tutte le viste". Se sta solo lì: "Eliminare «X» (N stick)?" con Elimina.
+- **Dei gruppi ci si occupa sulla riga dei gruppi**, non in un menu sotto il titolo della vista: interagisci con la vista e ti occupi della vista, interagisci con il gruppo e ti occupi del gruppo. (Nei dati «quali gruppi stanno in questa vista» resta una proprietà della vista — `vista.sel` — ma il posto dove quella cosa la senti è la riga dei gruppi.)
+- Il chip filtra. La **×**, che si fa vedere passandoci sopra, **toglie il gruppo da questa vista**: il gruppo resta al mondo, con i suoi stick, e lo rimetti col "+". Se però questa è la sua **unica** vista, toglierlo lo farebbe sparire: allora la × chiede conferma ("Eliminare «X» (N stick)?", primo clic arma, secondo esegue) e lo elimina davvero.
+- **Doppio clic sul nome**: rinomina sul posto. Il campo prende il posto del chip intero, non del nome dentro: dentro un pulsante la barra spaziatrice lo premerebbe a ogni parola.
+- Il **"+"** in fondo alla riga apre i gruppi che non sono in questa vista (coi loro stick) e "Nuovo gruppo". Aggiungere un gruppo non lo crea né lo copia: lo mette a disposizione di questa vista.
 - I gruppi rimasti fuori da ogni vista (dati vecchi, import) prendono una vista loro; quelli vuoti spariscono.
 
 ## Filtri (sotto la barra)
-- Riga dei gruppi (solo se la vista ne ha più di uno): "Gruppi N" + un interruttore per gruppo.
+- **La ricerca sta a destra, in cima alla riga dei filtri**: cerca dentro la vista che guardi, quindi sta coi filtri e non col titolo. Sul telefono resta la sua riga intera, sopra i filtri, perché là la riga dei chip scorre di lato e la casella scomparirebbe scorrendo.
+- Riga dei gruppi: c'è **sempre**, anche con un gruppo solo, perché è la casa dei gruppi. "Gruppi N" compare solo da due gruppi in su; il "+" sempre.
 - Riga delle categorie: "Categorie N" + un interruttore per categoria. Con più gruppi, le categorie con lo stesso nome si sommano.
 - Più interruttori accesi insieme; spento l'ultimo = tutti.
 - "+ Stick" usa il primo gruppo acceso e, se è accesa una sola categoria, la propone. Uno stick appena salvato accende il suo gruppo e la sua categoria.
@@ -34,18 +36,18 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - Titolo + descrizione + sezioni stile quaderno: "+ Sezione", "+ Codice", "+ Immagine"; ogni sezione con titolo facoltativo e icona copia dentro la cella; immagini piccola/standard, "+" per aggiungerne altre, clic per ingrandire.
 - Chiuso: una colonna, forma piccola. Aperto: quadrato di due colonne con scorrimento interno; se l'hai ridimensionato si riapre all'ultima misura. "Chiudi" lo riporta piccolo.
 - In basso a destra da aperto: matita (modifica), freccia che esce (inoltra), cestino (primo clic "Conferma"), chiudi (frecce verso l'interno).
-- **Inoltra** apre un pannellino dentro lo stick: i gruppi, divisi fra quelli di questa vista e quelli delle altre («mandarlo in un'altra vista» vuol dire metterlo in un gruppo che sta là). Il nome del gruppo lo **sposta**, la doppia scatola accanto lo **copia**. La categoria non lo segue: nel gruppo nuovo si cerca una categoria con lo stesso nome, come fa l'import, e se non c'è lo stick diventa una Nota. Le immagini sono condivise per id, quindi una copia non le duplica. Con un gruppo solo il comando non compare: non c'è dove mandarlo.
+- **Inoltra** apre un pannellino dentro lo stick: i gruppi divisi **per vista**, col nome della vista come etichetta («mandarlo in un'altra vista» vuol dire metterlo in un gruppo che sta là, e senza il nome non sai quale). Un gruppo che vive in più viste compare una volta sola, sotto la prima. Il nome del gruppo lo **sposta**, la doppia scatola accanto lo **copia**. La categoria non lo segue: nel gruppo nuovo si cerca una categoria con lo stesso nome, come fa l'import, e se non c'è lo stick diventa una Nota. Le immagini sono condivise per id, quindi una copia non le duplica. Con un gruppo solo il comando non compare: non c'è dove mandarlo.
 - Ridimensionamento dai bordi destro/inferiore e dall'angolo, a scatti di colonna; doppio clic sul bordo = misura di base. Solo da aperto.
 - Spostamento: trascinamento, oppure frecce che compaiono avvicinandosi a un bordo (ferme a metà lato); dopo un clic anche Invio e frecce della tastiera.
-- La modifica si apre al posto dello stick, con la stessa misura. **Lo stick nuovo invece si apre in una finestra centrata**: non ha ancora un posto nella bacheca, e in cima alla pagina finiva in mezzo agli altri senza essere nessuno di loro.
-- Da quella finestra si esce con Annulla, con Escape, o cliccando il fondale — ma il fondale chiude solo se non hai ancora scritto niente: gli altri modali non hanno niente da perdere, questo sì. Escape invece non chiude la **modifica**, che sta dentro la griglia e non è una finestra: là si esce con Annulla.
+- **Il modulo è sempre una finestra centrata**, sia per uno stick nuovo sia per la modifica, e finché è aperta non si tocca il resto. Prima la modifica prendeva il posto dello stick dentro la griglia, con la stessa misura: bastava cambiare vista perché restasse lì sopra, aperta su uno stick che in quella bacheca non c'è.
+- Da quella finestra si esce con Annulla. **Escape e il clic sul fondale la chiudono solo se non hai scritto niente**: con della roba dentro un Escape distratto ti butterebbe via le correzioni.
 
 ## Barra in alto
 - Cerca, "⋯", Crea una bacheca (una griglia con il "+"), Carica e riassumi (scintilla), Carica (freccia), Salva (floppy), tema.
 - **Sul computer il menu "⋯" non c'è.** Ogni comando ha un pulsante suo nella barra, e un menu che si apre su una voce sola è un clic buttato. "Ordine alfabetico" e "Chiudi tutti gli stick" stanno in fondo alla riga dei filtri, dove si vedono senza aprire niente, e sono **due interruttori, non due comandi a senso unico**: "A–Z" diventa "Il mio ordine" e l'ordine fatto a mano si mette da parte invece di cancellarsi, "Chiudi tutti" diventa "Riapri" e rimette quelli che hai chiuso (si ricorda nella disposizione della vista, quindi resiste a un ricaricamento; apri uno stick a mano e il "riapri" si azzera, perché hai scelto tu). Prima si potevano premere una volta sola: sparivano, e non si tornava indietro; "Chiave tua" non c'è — nessuno incolla la propria chiave API per provare un'app di appunti — e torna solo con `?chiave` nell'indirizzo, che è anche l'unica cosa capace di far ricomparire i "⋯" su un computer.
 - **Sul telefono il "⋯" resta**, perché sotto i 600 px la barra non ha spazio per i pulsanti: dentro ci va quello che da fuori sparisce — Crea una bacheca, Carica e riassumi, Carica, Salva.
 - "Crea una bacheca" e la scintilla ci sono solo con un backend configurato (`data-api`) o con una chiave propria: senza, sarebbero pulsanti che non fanno niente. L'icona della bacheca è una griglia di riquadri con un "+" nell'angolo: dice "bacheca" e "crea" senza prendere in prestito le scintille, che vogliono dire "ci pensa il modello".
-- Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto.
+- Salva scarica `Stick Note AAAA-MM-GG HH-MM.json`. Carica chiede: Annulla / Aggiungi a quelli che ho / Sostituisci tutto. **A bacheca vuota c'è un pulsante solo, "Crea la bacheca"**: non c'è niente da sostituire né a cui aggiungere, e due pulsanti che fanno la stessa cosa sono una domanda finta.
 - Dopo un import dall'anteprima, la vista appena creata diventa quella attiva: è quella che l'utente si aspetta di vedere.
 - La finestra della chiave, che si raggiunge con `?chiave`, dice in una riga, a piena leggibilità e non in grigio, dove va a finire: è una cosa che chi incolla una chiave ha il diritto di sapere, quindi non è un testo d'aiuto di quelli che evitiamo.
 

@@ -105,18 +105,33 @@ with sync_playwright() as p:
     check("il secondo clic la toglie", pg.locator("#fsecs .sec").count() == 0)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
 
-    # modifica al posto del post-it
+    # la modifica e' una finestra: prima prendeva il posto dello stick nella griglia,
+    # e bastava cambiare vista perche' restasse li' sopra, aperta su uno stick che in
+    # quella bacheca non c'era
     go(pg, "Basi tech")
     card(pg, "MERGE").click()
-    mid = card(pg, "MERGE").get_attribute("data-id")
-    before = pg.evaluate("(id) => [...document.querySelectorAll('#grid > *')].findIndex(e => e.dataset && e.dataset.id === id)", mid)
-    card(pg, "MERGE").locator("[data-a=edit]").click()
-    pos = pg.evaluate("[...document.querySelectorAll('#grid > *')].findIndex(e => e.id === 'form')")
-    check(f"Modifica si apre al posto del post-it (posizione {pos} = {before})", pos == before and pg.locator('.card.editing').count() == 1)
+    card(pg, "MERGE").locator("[data-a=edit]").click(); pg.wait_for_timeout(300)
+    check("la modifica si apre in una finestra, non dentro la griglia",
+          pg.evaluate("document.getElementById('form').parentElement.id") == "fwrap"
+          and not pg.locator("#fwrap").is_hidden())
+    check("e lo stick resta al suo posto sotto", card(pg, "MERGE").count() == 1)
     pg.wait_for_timeout(500)
-    pg.screenshot(path=R + "/tests/shots/b0_modifica_sul_posto.png")
-    pg.click("#fCancel")
-    check("Annulla: il modulo torna su e il post-it ricompare", pg.evaluate("document.getElementById('form').parentElement.id !== 'grid'") and pg.locator('.card.editing').count() == 0)
+    pg.screenshot(path=R + "/tests/shots/b0_modifica_finestra.png")
+    # finche' e' aperta non si tocca il resto: il fondale copre la barra
+    coperto = pg.evaluate("""() => {
+      const t = document.getElementById('grpBtn') || document.querySelector('#vlist button');
+      if (!t) return 'niente titolo';
+      const r = t.getBoundingClientRect();
+      const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return e && e.closest('#fwrap') ? 'coperto' : 'cliccabile';
+    }""")
+    check(f"e il resto non si tocca: la barra e' {coperto}", coperto == "coperto")
+    pg.fill("#fk", "MERGE corretto")
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    check("Escape non butta via quello che hai scritto", not pg.locator("#fwrap").is_hidden())
+    pg.click("#fCancel"); pg.wait_for_timeout(250)
+    check("Annulla chiude", pg.locator("#fwrap").is_hidden()
+          and pg.evaluate("document.getElementById('form').parentElement.id !== 'fwrap'"))
     # solo titolo: basta
     pg.click("#addBtn"); pg.fill("#fk", "Solo titolo"); pg.click("#fSave")
     check("si salva anche con il solo titolo", "open" in card(pg, "Solo titolo").get_attribute("class"))

@@ -84,6 +84,7 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 |---|---|---|---|---|
 | apro un salvataggio da file | finestra | Caricare «backup 2026-12-01»? | `caricaQ` | |
 | i pulsanti di quella finestra | | Annulla · Aggiungi a quelli che ho · Sostituisci tutto | `annulla`, `aggiungiMiei`, `sostituisci` | |
+| …ma a bacheca vuota ce n'è uno solo | | Annulla · Crea la bacheca | `annulla`, `creaQuesta` | |
 | l'anteprima, in cima | | Importare 14 stick? | `anteprimaQ` | |
 | sto per sostituire tutto, secondo clic | | Cancella quello che hai adesso: 42 stick e 3 viste. Non si torna indietro. | `sostituisciAvviso` | |
 | …e il pulsante diventa | | Conferma | `conferma` | |
@@ -106,9 +107,8 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | elimino una vista | finestra | Eliminare la vista «Lavoro»? | `eliminaVistaQ` | |
 | …e quella vista è l'unica casa di un gruppo | finestra | Eliminare la vista «Lavoro»? Clienti c'è solo qui: si elimina anche, con 12 stick. | `eliminaVistaGruppiQ` | |
 | …di più gruppi | finestra | Eliminare la vista «Lavoro»? Clienti, Fornitori ci sono solo qui: si eliminano anche, con 12 stick. | `eliminaVistaGruppiQn` | |
-| elimino un gruppo che sta in più viste | finestra | Eliminare «Clienti» (12 stick) da questa vista o da tutte? | `eliminaGruppoQ` | |
-| i pulsanti di quella finestra | | Annulla · Solo questa vista · In tutte le viste | `annulla`, `soloQuesta`, `inTutte` | |
-| elimino un gruppo che sta solo qui | finestra | Eliminare «Clienti» (12 stick)? | `eliminaGruppoSoloQ` | |
+| premo la × su un gruppo che sta anche in altre viste | toast | «Clienti» tolto da questa vista | `toltoDaVista` | |
+| premo la × su un gruppo che sta solo qui | il chip stesso, per 3 s | Eliminare «Clienti» (12 stick)? | `eliminaGruppoSoloQ` | |
 | copio il testo di una sezione | il pulsante, per 1,2 s | Copiato | `copiato` | |
 | la bacheca filtrata è vuota | al centro | Nessuno stick | `nessuno` | |
 | un gruppo è ancora vuoto | al centro | + Stick · Il primo di questo gruppo | `primo`, `primoT` | |

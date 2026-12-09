@@ -8,19 +8,25 @@ def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
 def ids(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card')].map(c => c.querySelector('.k').textContent)")
-def gchips(pg): return pg.evaluate("[...document.querySelectorAll('#gchips .chip')].map(c => c.textContent)")
+def gchips(pg): return pg.evaluate("[...document.querySelectorAll('#gchips .chip')].map(c => c.textContent.replace('×', ''))")
 def cchips(pg): return pg.evaluate("[...document.querySelectorAll('#chips .chip:not(.azione)')].map(c => c.textContent)")
+def viste(pg):
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
+    pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
 def gov(pg, name):
     if pg.locator("#grpName").inner_text() == name: return
-    if pg.locator("#vlist [data-vsw]", has_text=name).count() == 0: pg.click("#vlist .vmore")
+    viste(pg)
     pg.locator("#vlist [data-vsw]", has_text=name).first.click(); pg.wait_for_timeout(400)
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
-    check(f"primo avvio: {rows(pg)} + …", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio"] and pg.locator("#vlist .vmore").count() == 1)
-    check(f"filtro gruppi: {gchips(pg)}", gchips(pg) == ["Gruppi32", "Diritto privato15", "Latino giuridico17"] and cchips(pg)[0] == "Categorie32")
+    check(f"primo avvio: nella barra solo la vista attiva, le altre nel pannello {rows(pg)}",
+          pg.locator("#grpName").inner_text() == "Università – Privato"
+          and rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"])
+    check(f"filtro gruppi, col «+» in fondo: {gchips(pg)}",
+          gchips(pg) == ["Gruppi32", "Diritto privato15", "Latino giuridico17", "+"] and cchips(pg)[0] == "Categorie32")
     check(f"ordine e aperti: {ids(pg)[:4]}", ids(pg)[:4] == ["Contratto", "Requisiti del contratto", "Pacta sunt servanda", "Fatto illecito"] and pg.locator("#grid > .card.open").count() == 2)
     pg.screenshot(path=R + "/tests/shots/p0_privato.png")
     pg.locator("#gchips .chip", has_text="Latino giuridico").click(); pg.wait_for_timeout(200)
@@ -35,7 +41,7 @@ with sync_playwright() as p:
     pg.locator("#chips .chip", has_text="Contratti").click(); pg.wait_for_timeout(150)
     check(f"due categorie insieme: {len(ids(pg))} post-it", len(ids(pg)) == 10 and pg.locator("#chips .chip[aria-pressed=true]").count() == 2)
     gov(pg, "Tirocinio")
-    check(f"Tirocinio: {gchips(pg)}", gchips(pg) == ["Gruppi29", "Tirocinio10", "Diritto penale9", "Casa10"] and pg.locator("#gchips .chip[aria-pressed=true]").inner_text().startswith("Gruppi"))
+    check(f"Tirocinio: {gchips(pg)}", gchips(pg) == ["Gruppi29", "Tirocinio10", "Diritto penale9", "Casa10", "+"] and pg.locator("#gchips .chip[aria-pressed=true]").inner_text().startswith("Gruppi"))
     pe = card(pg, "Pene sostitutive").bounding_box()
     check(f"Pene sostitutive aperto largo ({pe['width']:.0f}), Registro ore con il modello", pe["width"] > 700 and card(pg, "Registro ore").locator("pre").count() == 1)
     pg.screenshot(path=R + "/tests/shots/p2_tirocinio.png")
@@ -48,27 +54,28 @@ with sync_playwright() as p:
     check(f"riaperto alla sua misura ({re_['width']:.0f})", abs(re_["width"] - pe["width"]) < 2)
     # più gruppi e più categorie insieme
     pg.locator("#gchips .chip", has_text="Tirocinio").click(); pg.locator("#gchips .chip", has_text="Casa").click(); pg.wait_for_timeout(150)
-    act = pg.locator("#gchips .chip[aria-pressed=true]").all_inner_texts()
+    act = [t.replace("×", "") for t in pg.locator("#gchips .chip[aria-pressed=true]").all_inner_texts()]
     check(f"due gruppi insieme: {act}, {len(ids(pg))} post-it", act == ["Tirocinio10", "Casa10"] and len(ids(pg)) == 20)
     pg.locator("#chips .chip", has_text="Pene sostitutive").click(); pg.locator("#chips .chip", has_text="Ricette").click(); pg.wait_for_timeout(150)
     check(f"e due categorie: {ids(pg)}", sorted(ids(pg)) == sorted(["Pene sostitutive", "Lavoro di pubblica utilità", "Messa alla prova", "Carbonara", "Pasta e patate"]))
     pg.screenshot(path=R + "/tests/shots/p4_filtri_multipli.png")
     gov(pg, "Università – Privato"); gov(pg, "Tirocinio")
     check("tornando alla vista i filtri sono come li avevi lasciati", len(ids(pg)) == 5 and pg.locator("#gchips .chip[aria-pressed=true]").count() == 2)
-    pg.wait_for_timeout(350); pg.click("#grpBtn"); pg.wait_for_selector("#grpPop.show"); pg.locator("#grpPop [data-vdup]").click(); pg.wait_for_timeout(300)
+    viste(pg); pg.locator("#vPop [data-vdup]").click(); pg.wait_for_timeout(300)
     check(f"Duplica copia anche i filtri ({len(ids(pg))} post-it)", len(ids(pg)) == 5)
     pg.locator("#gchips .chip", has_text="Gruppi").click(); pg.locator("#chips .chip", has_text="Categorie").click(); pg.wait_for_timeout(150)
     check(f"Gruppi e Categorie riprendono tutto ({len(ids(pg))})", len(ids(pg)) == 29)
     gov(pg, "Tirocinio")
-    # Casa sta in due viste
-    pg.wait_for_timeout(350); pg.click("#grpBtn"); pg.wait_for_selector("#grpPop.show")
-    pg.locator("#grpPop .rowg", has=pg.locator(".nm", has_text="Casa")).locator("[data-del]").click()
-    check(f"Casa anche nella vista Casa: {pg.locator('#mBtns button').all_inner_texts()}", pg.locator("#mBtns button").all_inner_texts() == ["Annulla", "Solo questa vista", "In tutte le viste"])
-    pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
-    pg.click("#grpBtn"); pg.wait_for_selector("#grpPop.show")
-    pg.locator("#grpPop .rowg", has=pg.locator(".nm", has_text="Tirocinio")).locator("[data-del]").click()
-    check(f"Tirocinio ora sta anche nella copia: '{pg.locator('#mTxt').inner_text()}'", pg.locator("#mTxt").inner_text() == "Eliminare «Tirocinio» (10 stick) da questa vista o da tutte?")
-    pg.keyboard.press("Escape")
+    # Casa sta in due viste: la x la toglie solo da questa
+    pg.wait_for_timeout(350)
+    pg.locator("#gchips .chip", has=pg.locator(".nm", has_text="Casa")).locator(".x").click(); pg.wait_for_timeout(400)
+    check(f"Casa tolta solo da qui: '{pg.locator('#toast').inner_text()}', il gruppo resta",
+          pg.locator("#toast").inner_text() == "«Casa» tolto da questa vista"
+          and pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Casa')"))
+    # Tirocinio sta anche nella copia della vista, quindi anche lui se ne va solo da qui
+    pg.locator("#gchips .chip", has=pg.locator(".nm", has_text="Tirocinio")).locator(".x").click(); pg.wait_for_timeout(400)
+    check(f"e cosi' Tirocinio: {gchips(pg)}",
+          pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Tirocinio')"))
     gov(pg, "Università – Costituzionale")
     pg.wait_for_function("() => [...document.querySelectorAll('#grid img.im')].some(i => i.complete && i.naturalWidth > 0)", timeout=5000)
     check("piramide nel post-it Gerarchia delle fonti", card(pg, "Gerarchia delle fonti").locator("img.im").count() == 1)
@@ -81,18 +88,18 @@ with sync_playwright() as p:
     with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
     fc.value.set_files(R + "/dist/Stick Note esempio.json"); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(800)
-    check(f"Stick Note esempio.json + Sostituisci tutto: {rows(pg)}", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio"])
+    check(f"Stick Note esempio.json + Sostituisci tutto: {rows(pg)}", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"])
     ctx.close()
     # copia per lei: stesso esempio, spazio suo
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("giur: " + str(e)))
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(500)
     pg.goto("file://" + R + "/dist/stick-note-giurisprudenza.html"); pg.wait_for_timeout(800)
-    check(f"copia per lei: {rows(pg)}, dati separati", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio"] and pg.evaluate("localStorage.getItem('giurisprudenza:postit-viste') !== null"))
+    check(f"copia per lei: {rows(pg)}, dati separati", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"] and pg.evaluate("localStorage.getItem('giurisprudenza:postit-viste') !== null"))
     ctx.close()
     # telefono
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
     pg.screenshot(path=R + "/tests/shots/p3_tel.png")
-    check(f"telefono: filtri gruppi visibili, niente scroll orizzontale", pg.locator("#gchips .chip").count() == 3 and pg.evaluate("document.documentElement.scrollWidth") <= 375)
+    check(f"telefono: filtri gruppi e «+» visibili, niente scroll orizzontale", pg.locator("#gchips .chip").count() == 4 and pg.evaluate("document.documentElement.scrollWidth") <= 375)
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

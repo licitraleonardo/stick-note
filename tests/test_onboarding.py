@@ -118,12 +118,13 @@ with sync_playwright() as p:
     check(f"mentre scrive dice quanti stick: {stati}", "Scrivo gli stick (7)" in stati)
     check("e intanto i tre puntini pulsano accanto al messaggio", 3 in pg.evaluate("window.__punti"))
     check(f"anteprima: {pg.locator('#pTxt').inner_text()}", pg.locator("#prev").is_visible())
-    check(f"a bacheca vuota non c'è niente a cui aggiungere: {pulsanti(pg)}", pulsanti(pg) == ["Annulla", "Sostituisci tutto"])
+    check(f"a bacheca vuota non c'è niente da sostituire: un pulsante solo, {pulsanti(pg)}",
+          pulsanti(pg) == ["Annulla", "Crea la bacheca"])
     corpo = json.loads(viste[0].post_data)
     check(f"manda ambiti e descrizione: {corpo['ambiti']}, '{corpo['descrizione']}'",
           corpo["ambiti"] == ["studio"] and corpo["descrizione"] == "tirocinio in tribunale")
     check("manda l'id anonimo del cliente", bool(viste[0].headers.get("x-stick-note-cliente")))
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     check(f"importata: viste {rows(pg)}, {carte(pg)} post-it",
           rows(pg) == ["*Tirocinio", "Casa"] and carte(pg) == 20 and not pg.locator("#ob").is_visible())
     pg.reload(); pg.wait_for_timeout(900)
@@ -146,7 +147,7 @@ with sync_playwright() as p:
     # ---- la seconda bacheca non cancella la prima ----
     ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
     scegli_e_crea(pg)
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
     pg.click("#creaBtn"); pg.wait_for_timeout(300)
     check("«Crea una bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
@@ -176,7 +177,7 @@ with sync_playwright() as p:
     # ---- «Sostituisci tutto» dice cosa cancella, e vuole un secondo clic ----
     ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
     scegli_e_crea(pg)
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     prima = carte(pg)
     pg.click("#creaBtn"); pg.wait_for_timeout(300)
     scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
@@ -302,7 +303,7 @@ with sync_playwright() as p:
         check(f"col testo trascritto: '{corpo.get('descrizione', '')}'",
               "tirocinio in tribunale" in corpo.get("descrizione", ""))
     check(f"e arriva all'anteprima: {pulsanti(pg)}", pg.locator("#prev").is_visible())
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(1100)
+    pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     check(f"la bacheca dettata nasce: {carte(pg)} stick", carte(pg) > 0)
     ctx.close()
 
