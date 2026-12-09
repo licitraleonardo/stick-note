@@ -22,7 +22,7 @@ Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esem
     "id": "v…", "name": "Tirocinio",                    // name vuoto = si chiama come i suoi gruppi
     "sel": "gA,gB,gC",                                    // gruppi nell'ordine dei filtri
     "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [] },
-    "flt": { "g": [], "c": [] }                           // filtri accesi; vuoti = tutti
+    "flt": { "g": [], "c": [], "v": 2 }                   // i gruppi e le categorie SENZA spunta; vuoti = si vede tutto
   }],
   "vista": "v…"
 }
@@ -81,6 +81,6 @@ Input: la bozza e la lista dei file caricati (stesso ordine degli indici). Outpu
 3. Per ogni post-it: `id = "m" + uid`; `cat` = id della categoria con quel nome nel gruppo, altrimenti `"mio"`; `k` = titolo, `t` = descrizione.
 4. Sezioni: `testo` → `text`, `codice` → `code`, `immagine` → `img` con l'immagine del file `immagine` (compressa a WebP con la funzione che l'app già usa per gli upload), `s: "m"`. Indice fuori dai file o file non immagine: sezione scartata. Titoli tagliati a 60.
 5. Post-it senza sezioni valide e senza descrizione: scartati. Titoli doppi nel gruppo: si aggiunge " (2)".
-6. Viste: `sel` = id dei gruppi nell'ordine della bozza; `lay.open` e `lay.order` dai titoli (cercati nei gruppi della vista); `lay.manual = order non vuoto`; `size = {}`; `flt = {g:[], c:[]}`; `name` tagliato a 30.
+6. Viste: `sel` = id dei gruppi nell'ordine della bozza; `lay.open` e `lay.order` dai titoli (cercati nei gruppi della vista); `lay.manual = order non vuoto`; `size = {}`; `flt = {g:[], c:[], v:2}`; `name` tagliato a 30.
 7. `vista` = la prima vista. Con "Metti in: vista attuale" (carica e riassumi) niente viste nuove: i gruppi nuovi vanno nella vista attuale tramite l'import.
 8. Il risultato deve passare `tools/valida.py` (stesse regole, riscritte in JS nei test o richiamate da Playwright).

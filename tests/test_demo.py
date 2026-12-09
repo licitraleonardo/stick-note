@@ -23,9 +23,19 @@ def righe(pg, pop):
     sel = " .it[data-grp] .nm" if pop == "#gPop" else " .it[data-cat] .nm"
     r = pg.locator(pop + sel).all_inner_texts(); chiudi(pg); return r
 def spunta(pg, pop, nome):
+    """Gira la spunta di una riga: spuntato = lo vedi."""
     apri(pg, pop)
     pg.locator(pop + " .it", has=pg.locator(".nm", has_text=nome)).first.click(); pg.wait_for_timeout(250)
     chiudi(pg)
+def solo(pg, pop, nomi):
+    """Lascia spuntati solo questi: toglie la spunta a tutti gli altri."""
+    for n in [x for x in righe(pg, pop) if x not in nomi]:
+        if n in spuntati(pg, pop): spunta(pg, pop, n)
+    for n in nomi:
+        if n not in spuntati(pg, pop): spunta(pg, pop, n)
+def tutte(pg, pop):
+    """Rimette tutte le spunte: si rivede tutto."""
+    solo(pg, pop, righe(pg, pop))
 def spuntati(pg, pop):
     apri(pg, pop); r = pg.locator(pop + " .it[aria-pressed=true] .nm").all_inner_texts(); chiudi(pg); return r
 def etich(pg, pop):
@@ -56,23 +66,23 @@ with sync_playwright() as p:
     alto = pg.evaluate("Math.round(document.getElementById('grid').getBoundingClientRect().top)")
     check(f"l'intestazione sta in una riga sola ({alto} px)", alto < 110)
     check(f"e le categorie stanno nel pannello: {len(righe(pg, '#cPop'))}", len(righe(pg, "#cPop")) == 10)
-    spunta(pg, "#gPop", "Latino giuridico")
+    solo(pg, "#gPop", ["Latino giuridico"])
     check(f"solo Latino: {len(ids(pg))} post-it, {etich(pg, '#gPop')}",
           len(ids(pg)) == 17 and etich(pg, "#gPop") == "Gruppi: Latino giuridico 17"
           and len(righe(pg, "#cPop")) == 4 and pg.locator("#grid .card .grp").count() == 0)
     pg.screenshot(path=R + "/tests/shots/p1_filtro_gruppo.png")
-    spunta(pg, "#cPop", "Processo")
+    solo(pg, "#cPop", ["Processo"])
     check(f"gruppo + categoria: {ids(pg)}", len(ids(pg)) == 5 and "In dubio pro reo" in ids(pg))
     pg.click("#addBtn"); pg.wait_for_timeout(200)
     check(f"+ Stick nel gruppo e nella categoria accesi: '{pg.locator('#fg option:checked').inner_text()}' / '{pg.locator('#fc option:checked').inner_text()}'", pg.locator("#fg option:checked").inner_text() == "Latino giuridico" and pg.locator("#fc option:checked").inner_text() == "Processo")
     pg.fill("#fk", "Nemo iudex in causa sua"); pg.click("#fSave"); pg.wait_for_timeout(300)
     check("il post-it nuovo resta visibile con i filtri accesi", "Nemo iudex in causa sua" in ids(pg))
-    spunta(pg, "#cPop", "Contratti")
+    solo(pg, "#cPop", ["Processo", "Contratti"])
     check(f"due categorie insieme: {len(ids(pg))} post-it", len(ids(pg)) == 10 and len(spuntati(pg, "#cPop")) == 2)
     gov(pg, "Tirocinio")
     check(f"Tirocinio: {righe(pg, '#gPop')}",
           righe(pg, "#gPop")[:3] == ["Tirocinio", "Diritto penale", "Casa"]
-          and len(spuntati(pg, "#gPop")) == 0)   # nessuna spunta = li vedi tutti
+          and len(spuntati(pg, "#gPop")) == 3)   # vista nuova: tutti spuntati, li vedi tutti
     pe = card(pg, "Pene sostitutive").bounding_box()
     check(f"Pene sostitutive aperto largo ({pe['width']:.0f}), Registro ore con il modello", pe["width"] > 700 and card(pg, "Registro ore").locator("pre").count() == 1)
     pg.screenshot(path=R + "/tests/shots/p2_tirocinio.png")
@@ -84,10 +94,10 @@ with sync_playwright() as p:
     re_ = card(pg, "Pene sostitutive").bounding_box()
     check(f"riaperto alla sua misura ({re_['width']:.0f})", abs(re_["width"] - pe["width"]) < 2)
     # più gruppi e più categorie insieme
-    spunta(pg, "#gPop", "Tirocinio"); spunta(pg, "#gPop", "Casa")
+    solo(pg, "#gPop", ["Tirocinio", "Casa"])
     act = spuntati(pg, "#gPop")
     check(f"due gruppi insieme: {act}, {len(ids(pg))} post-it", act == ["Tirocinio", "Casa"] and len(ids(pg)) == 20)
-    spunta(pg, "#cPop", "Pene sostitutive"); spunta(pg, "#cPop", "Ricette")
+    solo(pg, "#cPop", ["Pene sostitutive", "Ricette"])
     check(f"e due categorie: {ids(pg)}", sorted(ids(pg)) == sorted(["Pene sostitutive", "Lavoro di pubblica utilità", "Messa alla prova", "Carbonara", "Pasta e patate"]))
     pg.screenshot(path=R + "/tests/shots/p4_filtri_multipli.png")
     gov(pg, "Università – Privato"); gov(pg, "Tirocinio")
@@ -97,10 +107,9 @@ with sync_playwright() as p:
     # l'etichetta apre e chiude il pannello, e dice cosa hai spuntato
     check(f"l'etichetta dice cosa è spuntato: {etich(pg, '#gPop')}",
           etich(pg, "#gPop") == "Gruppi: 2 spuntati 5" or etich(pg, "#gPop").startswith("Gruppi: Tirocinio, Casa"))
-    # per rivedere tutto si tolgono le spunte
-    for nome in list(spuntati(pg, "#gPop")): spunta(pg, "#gPop", nome)
-    for nome in list(spuntati(pg, "#cPop")): spunta(pg, "#cPop", nome)
-    check(f"tolte le spunte si rivede tutto ({len(ids(pg))})", len(ids(pg)) == 29)
+    # per rivedere tutto si rimettono le spunte
+    tutte(pg, "#gPop"); tutte(pg, "#cPop")
+    check(f"rimesse le spunte si rivede tutto ({len(ids(pg))})", len(ids(pg)) == 29)
     gov(pg, "Tirocinio")
     # Casa sta in due viste: la x la toglie solo da questa
     pg.wait_for_timeout(350)

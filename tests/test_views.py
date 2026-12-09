@@ -22,10 +22,18 @@ def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_tex
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('.vbtn').textContent)")
 def nviews(pg): return len(json.loads(pg.evaluate('localStorage.getItem("postit-viste")')))
 def menu(pg): pg.wait_for_timeout(330); pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
+def apriVista(pg, name):
+    """I gruppi da aggiungere stanno sotto la vista in cui vivono: apro le viste
+       finche' il gruppo non si vede."""
+    if pg.locator("#gPop [data-add]", has_text=name).count(): return
+    for i in range(pg.locator("#gPop .it.vg").count()):
+        pg.locator("#gPop .it.vg").nth(i).click(); pg.wait_for_timeout(200)
+        if pg.locator("#gPop [data-add]", has_text=name).count(): return
 def add_grp(pg, name):
     if not pg.locator("#gPop").is_visible():
         pg.keyboard.press("Escape"); pg.wait_for_timeout(330)      # un pannello aperto coprirebbe la riga
         pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
+    apriVista(pg, name)
     pg.locator("#gPop [data-add]", has_text=name).first.click(); pg.wait_for_timeout(250)
 def gov(pg, name):
     if pg.locator("#grpName").inner_text() == name: return
@@ -56,7 +64,7 @@ with sync_playwright() as p:
     check(f"+ : la vista nuova nasce in fondo {rows(pg)}",
           rows(pg) == ["Gergo di progetto", "Basi tech", "Casa", "*Nuova vista"] and pg.locator("#grid > *").count() == 0)
     check("+ : si apre il pannellino dei gruppi da aggiungere",
-          pg.locator("#gPop").is_visible() and pg.locator("#gPop [data-add]").count() == 3)
+          pg.locator("#gPop").is_visible() and pg.locator("#gPop .it.vg").count() == 3)
     pg.screenshot(path=R + "/tests/shots/n0_vista_vuota.png")
     add_grp(pg, "Basi tech"); add_grp(pg, "Casa"); pg.keyboard.press("Escape")
     check(f"la vista nuova ha i suoi gruppi: '{hdr()}'", hdr() == "Basi tech + Casa")
@@ -200,5 +208,32 @@ with sync_playwright() as p:
     check(f"telefono: il pannello elenca le viste, niente scroll orizzontale", len(rows(pg)) == 4 and pg.evaluate("document.documentElement.scrollWidth") <= 375)
     pg.tap("#vlist [data-vsw] >> nth=0"); pg.wait_for_timeout(300)
     check(f"telefono: tocco su una riga cambia vista {rows(pg)}", rows(pg)[0].startswith("*"))
+    ctx.close()
+
+    # le spunte sono un filtro normale: tutte spuntate si vede tutto, nessuna
+    # spuntata non si vede niente. Prima "niente spunte" voleva dire "tutto".
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("flag: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(500)
+    def apriC():
+        if not pg.locator("#cPop.show").count():
+            pg.wait_for_timeout(330); pg.locator("#chips .chip").click(); pg.wait_for_selector("#cPop.show")
+    apriC()
+    tutte = pg.locator("#cPop .it[data-cat]").count()
+    check(f"appena apri, tutte le categorie sono spuntate ({tutte})",
+          tutte > 1 and pg.locator("#cPop .it[data-cat][aria-pressed=true]").count() == tutte)
+    quanti = pg.locator("#grid > .card").count()
+    for i in range(tutte):
+        pg.locator("#cPop .it[data-cat]").nth(i).click(); pg.wait_for_timeout(120)
+    pg.wait_for_timeout(300)
+    check(f"togliendole tutte non si vede niente, e lo dice ({quanti} → {pg.locator('#grid > .card').count()})",
+          pg.locator("#grid > .card").count() == 0 and pg.locator("#grid .empty").count() == 1)
+    check(f"e l'etichetta lo dice: «{pg.locator('#chips .chip .nm').inner_text()}»",
+          pg.locator("#chips .chip .nm").inner_text() == "Categorie: nessuna")
+    pg.screenshot(path=R + "/tests/shots/n9_niente_spunte.png")
+    apriC(); pg.locator("#cPop .it[data-cat]").first.click(); pg.wait_for_timeout(300)
+    check(f"rimessa una spunta, tornano i suoi ({pg.locator('#grid > .card').count()})",
+          0 < pg.locator("#grid > .card").count() < quanti)
+    ctx.close()
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

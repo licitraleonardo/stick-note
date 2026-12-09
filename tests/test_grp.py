@@ -24,6 +24,12 @@ with sync_playwright() as p:
     def chip(n):
         piu()                                   # le righe stanno nel pannello: lo apro se serve
         return pg.locator("#gPop .it", has=pg.locator(".nm", has_text=n))
+    def apriVista(nome):
+        piu()
+        if pg.locator("#gPop [data-add]", has_text=nome).count(): return
+        for i in range(pg.locator("#gPop .it.vg").count()):
+            pg.locator("#gPop .it.vg").nth(i).click(); pg.wait_for_timeout(200)
+            if pg.locator("#gPop [data-add]", has_text=nome).count(): return
     def piu():
         if pg.locator("#gPop.show").count(): return
         pg.wait_for_timeout(330); pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
@@ -33,9 +39,11 @@ with sync_playwright() as p:
     # i gruppi stanno nella loro riga, non in un menu sotto il titolo della vista
     check(f"la riga mostra i gruppi di questa vista: {gruppi()}", gruppi() == ["Gergo di progetto"])
     piu()
-    others = pg.locator("#gPop [data-add] .nm").all_inner_texts()
-    check(f"il «+» offre i gruppi delle altre viste: {others}", sorted(others) == ["Basi tech", "Casa"])
+    others = pg.locator("#gPop .it.vg .nm").all_inner_texts()
+    check(f"«aggiungi gruppo» offre le altre viste, da aprire: {others}", sorted(others) == ["Basi tech", "Casa"])
     pg.screenshot(path=R + "/tests/shots/90_piu_gruppi.png")
+    apriVista("Casa")
+    check("aperta la vista, dentro c'e' il suo gruppo", pg.locator("#gPop [data-add]", has_text="Casa").count() == 1)
     pg.locator("#gPop [data-add]", has_text="Casa").click(); pg.wait_for_timeout(300)
     check(f"aggiunto Casa: '{hdr()}' {gruppi()}", hdr() == "Gergo di progetto + Casa" and gruppi() == ["Gergo di progetto", "Casa"])
     # due clic sul nome: rinomina
@@ -52,7 +60,8 @@ with sync_playwright() as p:
     check(f"il gruppo resta al mondo: '{hdr()}' {names()} {rows()}",
           hdr() == "Gergo di progetto" and "Casa mia" in names() and "Casa mia" in rows()[2])
     piu()
-    check("e si rimette col «+»", pg.locator("#gPop [data-add] .nm", has_text="Casa mia").count() == 1)
+    apriVista("Casa mia")
+    check("e si rimette da «aggiungi gruppo»", pg.locator("#gPop [data-add] .nm", has_text="Casa mia").count() == 1)
     pg.keyboard.press("Escape")
     # Gergo sta solo qui: toglierlo lo farebbe sparire, quindi la x chiede conferma
     pg.wait_for_timeout(330)
@@ -89,10 +98,14 @@ with sync_playwright() as p:
     titolo = p2.locator("#grid > .card.open .k").first.inner_text()
     check('lo stick aperto ha anche "Inoltra"', p2.locator('#grid > .card.open [data-a="fwd"]').count() == 1)
     p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
-    etichette = p2.locator(".card.open .pop.fwd .lbl").all_inner_texts()
-    gruppi2 = p2.locator(".card.open .pop.fwd .rowg .nm").all_inner_texts()
-    check(f"offre gli altri gruppi, divisi per vista, col nome della vista: {etichette} {gruppi2}",
-          gruppi2 == ["Basi tech", "Casa"] and [e.lower() for e in etichette] == ["basi tech", "casa"])
+    # le altre viste si aprono con un clic, i gruppi stanno dentro
+    viste2 = p2.locator(".card.open .pop.fwd .it.vg .nm").all_inner_texts()
+    check(f"offre le altre viste, da aprire: {viste2}", [v.lower() for v in viste2] == ["basi tech", "casa"])
+    def apriFwdV(nome):
+        p2.locator(".card.open .pop.fwd .it.vg", has=p2.locator(".nm", has_text=nome)).click(); p2.wait_for_timeout(300)
+    apriFwdV("Basi tech")
+    gruppi2 = p2.locator(".card.open .pop.fwd .addl .rowg .nm").all_inner_texts()
+    check(f"aperta la vista, dentro c'e' il suo gruppo: {gruppi2}", gruppi2 == ["Basi tech"])
     p2.screenshot(path=R + "/tests/shots/92_inoltra.png")
     p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Basi tech")).locator("[data-fwd]:not(.mini)").click()
     p2.wait_for_timeout(500)
@@ -106,6 +119,7 @@ with sync_playwright() as p:
     p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
     t2 = p2.locator("#grid > .card.open .k").first.inner_text()
     p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
+    apriFwdV("Casa")
     p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Casa")).locator("[data-copia]").click()
     p2.wait_for_timeout(500)
     copie = [m for m in miei2() if m["k"] == t2]

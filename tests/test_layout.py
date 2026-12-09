@@ -155,6 +155,13 @@ with sync_playwright() as p:
           meta[2] == nome and ids(pg)[2] == nome)
     trascina(pg.locator("#grid > .card.fissato"), pg.locator("#grid > .card").first)
     check(f"e lui non si trascina ({ids(pg)[2]})", ids(pg)[2] == nome)
+    # il rosso della puntina e' lo stesso da chiuso e da aperto
+    stile = "b => { const s = getComputedStyle(b); return [s.color, s.backgroundColor].join(' | '); }"
+    chiuso = pg.locator("#grid > .card.fissato .fix button").evaluate(stile)
+    pg.locator("#grid > .card.fissato").click(); pg.wait_for_timeout(300)
+    aperto = pg.locator("#grid > .card.fissato .fix button").evaluate(stile)
+    check(f"la puntina rossa e' identica chiusa e aperta: {chiuso}", chiuso == aperto and "rgb(" in chiuso)
+    pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
     pg.locator("#grid > .card.fissato .fix [data-a=pin]").click(); pg.wait_for_timeout(300)
     check("liberato, torna uno come gli altri", pg.locator("#grid > .card.fissato").count() == 0)
     with pg.expect_download() as dl:

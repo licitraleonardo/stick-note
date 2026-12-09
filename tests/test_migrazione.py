@@ -95,5 +95,24 @@ with sync_playwright() as p:
     ng, ns = len(pg.evaluate(CHIAVI, "stick-note-giurisprudenza")), len(pg.evaluate(CHIAVI, "stick-note"))
     check(f"data-spazio usa stick-note-giurisprudenza ({ng} immagini) e non stick-note ({ns})", ng == 2 and ns == 0)
     ctx.close()
+
+    # i filtri delle viste: prima dentro c'erano i gruppi SPUNTATI (vuoto = tutti),
+    # adesso quelli senza spunta. Chi aggiorna deve ritrovare la stessa bacheca.
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("flt: " + str(e)))
+    pg.goto(GIUR); pg.wait_for_timeout(900)
+    pg.evaluate("""() => {
+      const k = "giurisprudenza:postit-viste", vs = JSON.parse(localStorage.getItem(k));
+      const v = vs.filter(x => x.sel)[0];
+      v.flt = { g: [v.sel.split(",")[0]], c: [] };     /* il vecchio: un gruppo spuntato */
+      localStorage.setItem(k, JSON.stringify(vs));
+    }""")
+    pg.reload(); pg.wait_for_timeout(1200)
+    f = pg.evaluate('JSON.parse(localStorage.getItem("giurisprudenza:postit-viste")).filter(v => v.sel)[0]')
+    check(f"il filtro vecchio diventa la lista dei non spuntati: {f['flt']}",
+          f["flt"]["v"] == 2 and f["flt"]["g"] == f["sel"].split(",")[1:])
+    check(f"e la bacheca resta quella ({pg.locator('#grid > .card').count()} stick)",
+          pg.locator("#grid > .card").count() > 0)
+    ctx.close()
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

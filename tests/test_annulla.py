@@ -49,11 +49,12 @@ with sync_playwright() as p:
         pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
 
     spuntaCat(pg, "Nota")
-    check(f"spuntata una categoria ({filtro(pg)})", filtro(pg) == "Categorie: Nota")
+    atteso = filtro(pg)
+    check(f"tolta la spunta a una categoria ({atteso})", atteso.startswith("Categorie: ") and atteso != "Categorie: Nota")
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
-    check(f"«Annulla» la toglie ({filtro(pg)})", filtro(pg) == "Categorie")
+    check(f"«Annulla» la rimette ({filtro(pg)})", filtro(pg) == "Categorie")
     chip(pg, "Avanti").click(); pg.wait_for_timeout(400)
-    check(f"«Avanti» la rimette ({filtro(pg)})", filtro(pg) == "Categorie: Nota")
+    check(f"«Avanti» la ritoglie ({filtro(pg)})", filtro(pg) == atteso)
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
 
     # un altro «Annulla» e si torna ai dati: Beta
