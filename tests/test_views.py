@@ -143,15 +143,23 @@ with sync_playwright() as p:
     pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
     nome0 = pg.locator("#grpName").inner_text()
     xi, piu = pg.locator("#gchips .x").count(), pg.locator("#piuGrp").count()
+    pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(300)   # uno aperto, per i bordi
     pg.click("#lockBtn"); pg.wait_for_timeout(500)
     check("il lucchetto si chiude sulla vista",
           pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).find(v => v.lock) !== undefined")
           and pg.locator("#lockBtn.on").count() == 1)
     check(f"spariscono le × sui gruppi e il «+» ({xi} e {piu} prima)",
           xi > 0 and piu == 1 and pg.locator("#gchips .x").count() == 0 and pg.locator("#piuGrp").count() == 0)
-    pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(300)
     check("e niente frecce per spostare né bordi per ridimensionare",
           pg.locator("#grid .mv").count() == 0 and pg.locator("#grid .card.open .rz").count() == 0)
+    check("i filtri si chiudono da soli",
+          pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).find(v => v.lock).lay.hc") is True)
+    aperti = pg.locator("#grid > .card.open").count()
+    pg.locator("#grid > .card:not(.open)").first.click(); pg.wait_for_timeout(350)
+    check("e uno stick chiuso non si apre più", pg.locator("#grid > .card.open").count() == aperti)
+    check("niente puntine, e l'occhio per leggerli c'è lo stesso",
+          pg.locator("#grid .fix").count() == 0 and pg.locator("#grid .vis [data-a=focus]").count() > 0
+          and pg.locator("#grid .vis [data-a=close]").count() == 0)
     pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
     check(f"duplica ed elimina sono spenti ({pg.locator('#vact .it[disabled]').count()})",
           pg.locator("#vact .it").count() == pg.locator("#vact .it[disabled]").count())

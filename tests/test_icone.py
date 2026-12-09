@@ -14,8 +14,9 @@ with sync_playwright() as p:
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)
     check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 3)
     vb = c.locator(".vis").bounding_box()
-    check(f"fissa, occhio e rimpicciolisci stanno in alto a destra ({vb['x'] + vb['width']:.0f}/{cb['x'] + cb['width']:.0f})",
-          c.locator(".vis button svg").count() == 3 and cb["x"] + cb["width"] - (vb["x"] + vb["width"]) < 20 and vb["y"] - cb["y"] < 20)
+    check(f"occhio e rimpicciolisci in alto a destra, la puntina a sinistra ({vb['x'] + vb['width']:.0f}/{cb['x'] + cb['width']:.0f})",
+          c.locator(".vis button svg").count() == 2 and c.locator(".fix button svg").count() == 1
+          and c.locator(".fix").bounding_box()["x"] < cb["x"] + cb["width"] / 2 and cb["x"] + cb["width"] - (vb["x"] + vb["width"]) < 20 and vb["y"] - cb["y"] < 20)
     c.locator(".vis [data-a=close]").click(); pg.wait_for_timeout(150)
     check("chiudi: torna piccolo", "open" not in card(pg, "CR").get_attribute("class"))
     card(pg, "CR").click(); card(pg, "CR").locator("[data-a=edit]").click(); pg.wait_for_timeout(150)

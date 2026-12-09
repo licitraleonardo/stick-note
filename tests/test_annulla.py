@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 def titoli(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(e => e.textContent)")
-def chip(pg, t): return pg.locator("#azioni .chip", has_text=t)
+def chip(pg, t): return pg.locator("#azioni .chip").nth(0 if t == "Annulla" else 1)
 def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first
 def nuovo(pg, k, t=""):
     pg.click("#addBtn"); pg.wait_for_timeout(200)
@@ -39,7 +39,7 @@ with sync_playwright() as p:
     pg.locator("#chips .chip", has_text="Nota").first.click(); pg.wait_for_timeout(250)
     check(f"acceso un filtro di categoria ({filtro(pg)})", filtro(pg).startswith("Nota"))
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
-    check(f"«Annulla» lo spegne ({filtro(pg) or 'nessuno'})", filtro(pg).startswith("Categorie"))
+    check(f"«Annulla» lo spegne ({filtro(pg) or 'nessuna spunta'})", filtro(pg) == "")
     chip(pg, "Avanti").click(); pg.wait_for_timeout(400)
     check(f"«Avanti» lo riaccende ({filtro(pg)})", filtro(pg).startswith("Nota"))
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)

@@ -54,10 +54,13 @@ with sync_playwright() as p:
     card(pg, "MERGE").locator(".rz-y").scroll_into_view_if_needed(); card(pg, "MERGE").locator(".rz-y").dblclick(position={"x": 20, "y": 4})
     check(f"doppio clic: torna al quadrato ({card(pg, 'MERGE').bounding_box()['height']:.0f})", abs(card(pg, "MERGE").bounding_box()["height"] - mb["height"]) < 2)
     # trascina un post-it chiuso all'inizio (prima chiudo gli aperti)
-    azioni = pg.evaluate("[...document.querySelectorAll('#azioni .chip')].map(c => c.textContent)")
-    check(f"le azioni stanno nella riga sotto: {azioni}", azioni == ["Annulla", "Avanti"])
+    azioni = pg.evaluate("[...document.querySelectorAll('#azioni .chip')].map(c => c.getAttribute('aria-label').split(' ')[0])")
+    check(f"annulla e avanti sono due frecce, senza scritta: {azioni}",
+          azioni == ["Annulla", "Rifai"] and pg.locator("#azioni .chip .nm").count() == 0
+          and pg.locator("#azioni .chip .ic svg").count() == 2)
     riga = pg.evaluate("[...document.querySelector('.sotto').children].map(e => e.id || e.className)")
-    check(f"nell'ordine cerca, annulla, avanti, ordina, menu: {riga}", riga == ["q", "azioni", "grow", "tools"])
+    check(f"nell'ordine riassumi, cerca, annulla, avanti, ordina, menu: {riga}",
+          riga == ["sumBtn", "q", "azioni", "grow", "tools"])
     # il pannellino dell'ordine si apre verso sinistra: non deve allargare la pagina
     for w in (1280, 900, 700):
         pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(250)
@@ -141,7 +144,7 @@ with sync_playwright() as p:
     pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
     check(f"«{nome}» fissato: niente frecce per spostarlo, e la puntina si vede anche da chiuso",
           pg.locator("#grid > .card.fissato .mv").count() == 0
-          and pg.locator("#grid > .card.fissato .vis [data-a=pin]").is_visible())
+          and pg.locator("#grid > .card.fissato .fix [data-a=pin]").is_visible())
     src = pg.locator("#grid > .card").first.bounding_box(); dst = pg.locator("#grid > .card").nth(5).bounding_box()
     pg.mouse.move(src["x"] + 40, src["y"] + 20); pg.mouse.down()
     pg.mouse.move(src["x"] + 60, src["y"] + 20, steps=3)
@@ -152,7 +155,7 @@ with sync_playwright() as p:
           meta[2] == nome and ids(pg)[2] == nome)
     trascina(pg.locator("#grid > .card.fissato"), pg.locator("#grid > .card").first)
     check(f"e lui non si trascina ({ids(pg)[2]})", ids(pg)[2] == nome)
-    pg.locator("#grid > .card.fissato .vis [data-a=pin]").click(); pg.wait_for_timeout(300)
+    pg.locator("#grid > .card.fissato .fix [data-a=pin]").click(); pg.wait_for_timeout(300)
     check("liberato, torna uno come gli altri", pg.locator("#grid > .card.fissato").count() == 0)
     with pg.expect_download() as dl:
         voceMenu(pg, "export")

@@ -56,7 +56,7 @@ with sync_playwright() as p:
     pg.locator("#chips .chip", has_text="Contratti").click(); pg.wait_for_timeout(150)
     check(f"due categorie insieme: {len(ids(pg))} post-it", len(ids(pg)) == 10 and pg.locator("#chips .chip[aria-pressed=true]").count() == 2)
     gov(pg, "Tirocinio")
-    check(f"Tirocinio: {gchips(pg)}", gchips(pg) == ["Gruppi29", "Tirocinio10", "Diritto penale9", "Casa10", "+"] and pg.locator("#gchips .chip[aria-pressed=true]").inner_text().startswith("Gruppi"))
+    check(f"Tirocinio: {gchips(pg)}", gchips(pg) == ["Gruppi29", "Tirocinio10", "Diritto penale9", "Casa10", "+"] and pg.locator("#gchips .chip[aria-pressed=true]").count() == 0)   # nessuna spunta = li vedi tutti
     pe = card(pg, "Pene sostitutive").bounding_box()
     check(f"Pene sostitutive aperto largo ({pe['width']:.0f}), Registro ore con il modello", pe["width"] > 700 and card(pg, "Registro ore").locator("pre").count() == 1)
     pg.screenshot(path=R + "/tests/shots/p2_tirocinio.png")
@@ -78,8 +78,17 @@ with sync_playwright() as p:
     check("tornando alla vista i filtri sono come li avevi lasciati", len(ids(pg)) == 5 and pg.locator("#gchips .chip[aria-pressed=true]").count() == 2)
     viste(pg); pg.locator("#vPop [data-vdup]").click(); pg.wait_for_timeout(300)
     check(f"Duplica copia anche i filtri ({len(ids(pg))} post-it)", len(ids(pg)) == 5)
-    pg.locator("#gchips .chip", has_text="Gruppi").click(); pg.locator("#chips .chip", has_text="Categorie").click(); pg.wait_for_timeout(150)
-    check(f"Gruppi e Categorie riprendono tutto ({len(ids(pg))})", len(ids(pg)) == 29)
+    # le etichette «Gruppi» e «Categorie» non filtrano: aprono e chiudono il blocco
+    pg.locator("#gchips .chip.etich").click(); pg.wait_for_timeout(200)
+    check(f"«Gruppi» chiude il suo blocco, i filtri restano ({len(ids(pg))})",
+          len(ids(pg)) == 5 and pg.locator("#gchips .chip[data-grp]").count() == 0)
+    pg.locator("#gchips .chip.etich").click(); pg.wait_for_timeout(200)
+    # per rivedere tutto si tolgono le spunte
+    for _ in range(pg.locator("#gchips .chip[aria-pressed=true]").count()):
+        pg.locator("#gchips .chip[aria-pressed=true]").first.click(); pg.wait_for_timeout(150)
+    for _ in range(pg.locator("#chips .chip[aria-pressed=true]").count()):
+        pg.locator("#chips .chip[aria-pressed=true]").first.click(); pg.wait_for_timeout(150)
+    check(f"tolte le spunte si rivede tutto ({len(ids(pg))})", len(ids(pg)) == 29)
     gov(pg, "Tirocinio")
     # Casa sta in due viste: la x la toglie solo da questa
     pg.wait_for_timeout(350)

@@ -136,7 +136,7 @@ with sync_playwright() as p:
         pg.goto(BASE); pg.wait_for_timeout(700)
         pg.click("#obEsempio"); pg.wait_for_timeout(650)   # via l'onboarding: qui si prova il pannello
         carica_esempio(pg)                                 # la bacheca di partenza, caricata come la caricherebbe un utente
-        voceMenu(pg, "riassumi"); pg.wait_for_timeout(500)
+        pg.click("#sumBtn"); pg.wait_for_timeout(500)
         return ctx, pg
 
     def metti_un_file(pg, nome="appunti.txt", corpo="due righe", tipo="text/plain"):
@@ -300,9 +300,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("senza api: " + str(e)))
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
-    pg.click("#menuBtn"); pg.wait_for_timeout(200)
-    check("senza data-api «Carica e riassumi» non è nel menu",
-          pg.locator("#menu [data-m=riassumi]").count() == 0)
+    check("senza data-api la scintilla resta nascosta", pg.locator("#sumBtn").is_hidden())
     ctx.close()
     b.close()
 srv.shutdown()
