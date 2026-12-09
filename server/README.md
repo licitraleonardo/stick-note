@@ -44,7 +44,7 @@ Senza chiave il server parte lo stesso: `/api/quota` e `/api/salute` rispondono,
 | `POST /api/onboarding` | `{ambiti, descrizione, esistenti?}` → SSE: fasi con gli stick scritti, poi `{bozza, rimaste}` |
 | `POST /api/ingest` | multipart (`file` ripetuto, `testo`, `contesto`, `vista`) → SSE |
 | `POST /api/nota` | multipart (`testo` **oppure** `audio`) → `{nota: {titolo, descrizione}, rimaste}`. Una risposta sola: è una chiamata a `MODEL_FAST` su due righe, non c'è niente da raccontare |
-| `WS /api/dettatura?cliente=…` | dettatura dal vivo: un ponte verso la trascrizione in tempo reale di OpenAI. Il browser manda `{t:"a", b:"<pcm16 24 kHz base64>"}` e chiude con `{t:"stop"}`; tornano `{t:"p"\|"f", id, testo}`. L'`Origin` è controllato a mano: il CORS non vale per i WebSocket |
+| `WS /api/dettatura?cliente=…` | dettatura dal vivo: un ponte verso la trascrizione in tempo reale di OpenAI. Il browser manda `{t:"a", b:"<pcm16 24 kHz base64>"}`, chiude il turno in corso con `{t:"taglia"}` e la sessione con `{t:"stop"}`; tornano `{t:"p"\|"f", id, testo}`. Il taglio serve perché con `turn_detection` a null l'item è uno solo per tutta la dettatura: il browser lo chiede in pausa e quando correggi la casella a mano, così il pezzo detto fin lì diventa definitivo e le parole dopo nascono su un item nuovo. Un taglio senza audio nuovo non arriva a OpenAI, che risponderebbe con un errore. L'`Origin` è controllato a mano: il CORS non vale per i WebSocket |
 | `GET /api/quota?tipo=onboarding\|ingest\|nota\|dettatura` | `{tipo, rimaste, totale}` |
 | `GET /api/salute` | `{ok, modello, chiave, spesa_oggi, tetto}` — `chiave` è un sì o un no, mai il valore |
 

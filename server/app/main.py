@@ -315,13 +315,25 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
             await ws.close(code=1013); return
 
         await ws.accept()
-        partito, conto = time.monotonic(), {"byte": 0, "chiuso": False}
+        # "taglio": i byte al momento dell'ultimo commit. Serve a non mandare mai un
+        # commit a vuoto: OpenAI risponderebbe con un errore, e per il browser un
+        # errore vuol dire "la dettatura e' finita".
+        # "attesa": abbiamo chiesto una trascrizione definitiva e vale aspettarla.
+        partito = time.monotonic()
+        conto = {"byte": 0, "taglio": 0, "chiuso": False, "attesa": False}
         try:
             oa = await app.state.detta_apri()
         except D.ErroreDettatura as e:
             q.rendi(id_cliente, "dettatura")           # colpa nostra: la prova non si consuma
             log.warning("dettatura: non si apre (%s)", e.codice)
             await ws.send_json({"t": "err", "codice": e.codice}); await ws.close(code=1011); return
+
+        async def taglia():
+            """Chiude il turno, ma solo se c'e' audio nuovo da chiudere."""
+            if conto["byte"] <= conto["taglio"]: return
+            conto["taglio"] = conto["byte"]
+            conto["attesa"] = True
+            await oa.send(D.COMMIT)
 
         async def dal_browser():
             while True:
@@ -334,12 +346,19 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
                     b64 = m.get("b") or ""
                     conto["byte"] += len(b64) // 4 * 3 - b64.count("=")
                     if D.secondi(conto["byte"]) > config.MAX_DETTATURA_SEC:
-                        await oa.send(D.COMMIT)
+                        await taglia()
                         await ws.send_json({"t": "fine", "motivo": "limite"})
                         conto["chiuso"] = True; return
                     await oa.send(D.messaggio_audio(b64))
+                elif t == "taglia":
+                    # Chiude il turno in corso e lascia aperta la sessione: il pezzo
+                    # detto fin qui torna come definitiva e le parole dopo nascono su
+                    # un item nuovo. Il browser lo chiede quando metti in pausa e
+                    # quando correggi la casella a mano: senza, con turn_detection a
+                    # null l'item resta uno solo per tutta la dettatura.
+                    await taglia()
                 elif t == "stop":
-                    await oa.send(D.COMMIT); conto["chiuso"] = True; return
+                    await taglia(); conto["chiuso"] = True; return
 
         async def da_openai():
             async for grezzo in oa:
@@ -350,14 +369,17 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
                 fuori = D.traduci(ev)
                 if not fuori: continue
                 await ws.send_json(fuori)
+                if fuori["t"] in ("f", "err"): conto["attesa"] = False
                 # dopo il commit la definitiva e' l'ultima cosa che ci serve
                 if fuori["t"] in ("f", "err") and conto["chiuso"]: return
 
         try:
             a = asyncio.create_task(dal_browser()); b = asyncio.create_task(da_openai())
             fatti, restano = await asyncio.wait({a, b}, return_when=asyncio.FIRST_COMPLETED)
-            if a in fatti and b not in fatti:
-                # il browser ha finito: lascio a OpenAI il tempo di mandare la definitiva
+            if a in fatti and b not in fatti and conto["attesa"]:
+                # il browser ha finito: lascio a OpenAI il tempo di mandare la definitiva.
+                # Senza "attesa" non c'e' niente da aspettare (commit mai mandato, o
+                # l'ultimo pezzo era gia' stato chiuso da un taglio): si chiude subito.
                 try:
                     await asyncio.wait_for(b, timeout=config.TIMEOUT_DETTATURA)
                 except (asyncio.TimeoutError, Exception):

@@ -19,8 +19,13 @@ def aspetta_pezzi(pg, detto, ms=4000):
     """Chrome manda l'audio finto a pacchetti e il primo a volte tarda: aspetto
     che arrivi invece di fidarmi di una pausa fissa, se no il test fallisce una
     volta su dieci senza che niente sia rotto."""
+    return aspetta_pezzi_oltre(pg, detto, 0, ms)
+
+def aspetta_pezzi_oltre(pg, detto, quanti, ms=4000):
+    """Come sopra, ma aspetta che i pezzi passino `quanti`: serve dopo una pausa,
+    quando l'audio riparte e il primo pacchetto nuovo puo' tardare."""
     for _ in range(int(ms / 100)):
-        if detto["pezzi"] > 0: break
+        if detto["pezzi"] > quanti: break
         pg.wait_for_timeout(100)
     return detto["pezzi"]
 
@@ -43,10 +48,17 @@ def miei(pg): return pg.evaluate('JSON.parse(localStorage.getItem("postit-miei")
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
 
-    def apri(dove=API, stato=200, risposta=None, ponte=True, eventi=None):
+    def apri(dove=API, stato=200, risposta=None, ponte=True, finale="chiamare l'idraulico",
+             taglio="il rubinetto perde"):
         """`ponte` finge il WebSocket della dettatura dal vivo; a False l'app ci
-        ricade sulla registrazione di /api/nota, come con un server vecchio."""
-        visti, detto = [], {"pezzi": 0, "ws": None}
+        ricade sulla registrazione di /api/nota, come con un server vecchio.
+
+        Il ponte finto si comporta come il server vero: su `taglia` chiude il turno
+        e manda la definitiva, e l'item dopo ha un id nuovo. Un taglio senza audio
+        nuovo non produce niente, come la commit a vuoto che il server non gira.
+        """
+        visti = []
+        detto = {"pezzi": 0, "ws": None, "tagli": 0, "tagliato": 0, "item": 1}
         ctx = b.new_context(viewport={"width": 1280, "height": 900}, permissions=["microphone"])
         pg = ctx.new_page()
         pg.on("pageerror", lambda e: errors.append(str(e)))
@@ -64,13 +76,19 @@ with sync_playwright() as p:
         if ponte:
             def al_ponte(ws):
                 detto["ws"] = ws
+                def manda(t, testo):
+                    ws.send(json.dumps({"t": t, "id": "it%d" % detto["item"], "testo": testo},
+                                       ensure_ascii=False))
+                detto["manda"] = manda
                 def dal_browser(m):
                     d = json.loads(m)
                     if d["t"] == "a": detto["pezzi"] += 1
+                    elif d["t"] == "taglia":
+                        if detto["pezzi"] <= detto["tagliato"]: return   # a vuoto: niente commit
+                        detto["tagliato"] = detto["pezzi"]; detto["tagli"] += 1
+                        manda("f", taglio); detto["item"] += 1
                     elif d["t"] == "stop":
-                        for e in (eventi if eventi is not None else
-                                  [{"t": "f", "id": "it1", "testo": "chiamare l'idraulico"}]):
-                            ws.send(json.dumps(e, ensure_ascii=False))
+                        if detto["pezzi"] > detto["tagliato"]: manda("f", finale)
                         ws.close()
                 ws.on_message(dal_browser)
             pg.route_web_socket("**/api/dettatura*", al_ponte)
@@ -275,6 +293,32 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500)
     check(f"quello che hai scritto resta: '{pg.input_value('#nTesto')}'",
           pg.input_value("#nTesto") == "il rubinetto perde")
+    check(f"e il turno si taglia, se no tutto il parlato dopo sarebbe scartato ({detto['tagli']} tagli)",
+          detto["tagli"] == 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    ctx.close()
+
+    # ---- pausa, cancello un pezzo, riparto: la dettatura non muore ----
+    # era il bug: con turn_detection a null l'item e' uno solo per tutta la sessione,
+    # e la prima correzione a mano scartava per sempre tutto quello che veniva dopo
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1200)
+    detto["manda"]("p", "il rubinetto perde")
+    pg.wait_for_timeout(300)
+    pg.click("#nota .tb.pau"); pg.wait_for_timeout(500)
+    check(f"in pausa il turno si chiude e il testo diventa definitivo: '{pg.input_value('#nTesto')}'",
+          detto["tagli"] == 1 and pg.input_value("#nTesto") == "il rubinetto perde")
+    pg.fill("#nTesto", "il rubinetto")                   # cancello un pezzo, in pausa
+    pg.wait_for_timeout(300)
+    check(f"cancellare in pausa non taglia a vuoto ({detto['tagli']} tagli)", detto["tagli"] == 1)
+    fermi = detto["pezzi"]
+    pg.click("#nota .tb.pau"); pg.wait_for_timeout(300)
+    check(f"ripreso, l'audio riparte ({fermi} -> {aspetta_pezzi_oltre(pg, detto, fermi)})",
+          detto["pezzi"] > fermi)
+    detto["manda"]("p", "e lo sciacquone")               # item nuovo: prima veniva scartato
+    pg.wait_for_timeout(400)
+    check(f"e la trascrizione continua, in coda a quello che hai lasciato: '{pg.input_value('#nTesto')}'",
+          pg.input_value("#nTesto") == "il rubinetto e lo sciacquone")
     pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
     ctx.close()
 

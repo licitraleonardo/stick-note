@@ -232,6 +232,8 @@ button{-webkit-tap-highlight-color:transparent}
 .note .stitle{flex:1;min-width:0;padding:5px 8px;font-size:12.5px;font-weight:600}
 .note .sh .mini{width:30px;height:30px;padding:0;display:grid;place-items:center;font-size:14px;border-color:transparent}
 .note .sh .mini:disabled{opacity:.3;cursor:default}
+/* armata: la × ha chiesto conferma e aspetta il secondo clic */
+.note .sh .mini.armed{background:var(--fg);color:var(--bg);border-color:var(--fg);opacity:1}
 .note .sbody{min-height:64px}
 .note .sbody.code{background:var(--code);border-color:transparent;font:13px/1.5 var(--mono);white-space:pre;overflow-x:auto;tab-size:2}
 .note .simgs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
@@ -753,7 +755,8 @@ var TXT = {
   altreImg: "Aggiungi immagini",
   su: "Sposta su",
   giu: "Sposta giù",
-  viaSez: "Rimuovi sezione",
+  viaSez: "Togli questa sezione",
+  viaSezQ: "Confermi?",
   nuovoGruppo: "+ Nuovo gruppo…",
   nuovoGruppoMenu: "Nuovo gruppo",
   tuttiGruppi: "Tutti i gruppi",
@@ -1324,6 +1327,15 @@ function applyTexts(){
   [].forEach.call(document.querySelectorAll("[data-ta]"), function(el){ el.setAttribute("aria-label", TXT[el.getAttribute("data-ta")]); if (el.classList.contains("dsk")) el.title = TXT[el.getAttribute("data-ta")]; });
 }
 
+/* Cambia per un po' il nome di un pulsante, e poi lo rimette. Serve quando il
+   pulsante chiede conferma: senza, chi non vede l'icona non sa che e' cambiato. */
+function etichetta(b, label, ms){
+  var o = b.getAttribute("aria-label");
+  b.setAttribute("aria-label", label); b.setAttribute("title", label);
+  setTimeout(function(){
+    if (b.isConnected && o){ b.setAttribute("aria-label", o); b.setAttribute("title", o); }
+  }, ms);
+}
 /* conferma con un secondo clic, senza finestre del browser */
 function arm(btn, label){
   if (btn.classList.contains("armed")) return true;
@@ -2420,7 +2432,17 @@ fsecs.addEventListener("click", function(e){
   if (a){
     if (a === "up" && n > 0) formSecs.splice(n - 1, 0, formSecs.splice(n, 1)[0]);
     if (a === "down" && n < formSecs.length - 1) formSecs.splice(n + 1, 0, formSecs.splice(n, 1)[0]);
-    if (a === "rm") formSecs.splice(n, 1);
+    /* Toglie tutta la sezione, non il titolo accanto a cui sta: se dentro c'e'
+       qualcosa chiede conferma due volte, come il cestino di uno stick. Prima
+       andava via al primo clic e non si poteva rimettere. */
+    if (a === "rm"){
+      var x = formSecs[n];
+      if (!x) return;
+      var vuota = !String(x.title || "").trim() && !String(x.body || "").trim() &&
+                  !(x.imgs || []).length;
+      if (!vuota && !arm(b, "✓")){ etichetta(b, TXT.viaSezQ, 3000); return; }
+      formSecs.splice(n, 1);
+    }
     renderSecs(); return;
   }
   var add = b.getAttribute("data-addimg");
@@ -3308,16 +3330,30 @@ function dettaMonta(conf){
   conf.pau.addEventListener("click", dettaSospendi);
   conf.go.addEventListener("click", function(){ conf.capo.click(); });
   /* Correggi a mano mentre parla: quello che c'e' nella casella diventa la nuova
-     base, e di quello che era in volo non si tiene conto, se no te lo riscrive sopra. */
+     base, e di quello che era in volo non si tiene conto, se no te lo riscrive sopra.
+     Poi si taglia il turno, se no quell'item resta aperto per sempre e tutto il
+     parlato successivo arriva col suo id, cioe' scartato: la dettatura sembrerebbe
+     morta pur essendo accesa. */
   area.addEventListener("input", function(){
     if (!detta || dettaQui !== conf) return;
     dettaOrdine.forEach(function(id){ dettaScarta[id] = 1; });
     dettaBase = area.value; dettaFisso = ""; dettaOrdine = []; dettaPz = {};
+    dettaTaglia();
   });
   CASELLE.push(conf);
 }
 
 function dettaViva(){ return !!detta; }
+/* Chiude il turno in corso senza chiudere la sessione: quello detto fin qui torna
+   come trascrizione definitiva, e le parole dopo nascono su un item nuovo. Serve
+   perche' la sessione di OpenAI e' configurata senza turn_detection: il turno lo
+   chiudiamo noi, e se non lo chiudiamo mai l'item resta uno solo. Un taglio senza
+   audio nuovo il server non lo gira: a buffer vuoto OpenAI risponderebbe con un
+   errore, e qui un errore vuol dire "dettatura finita". */
+function dettaTaglia(){
+  if (detta && detta.readyState === 1)
+    try { detta.send(JSON.stringify({ t: "taglia" })); } catch(e){}
+}
 function dettaSecondi(){ return dettaSec + (dettaPausa || !detta ? 0 : (Date.now() - dettaDa) / 1000); }
 
 function dettaDipingi(){
@@ -3436,7 +3472,9 @@ function dettaFerma(){ dettaChiudi(); }
 function dettaSospendi(){
   if (!detta) return;
   if (dettaPausa){ dettaPausa = false; dettaDa = Date.now(); }
-  else { dettaSec = dettaSecondi(); dettaPausa = true; }
+  /* in pausa si taglia: la mezza frase in volo diventa testo invece di restare
+     appesa, e quando riprendi si ricomincia da un item nuovo */
+  else { dettaSec = dettaSecondi(); dettaPausa = true; dettaTaglia(); }
   if (dettaFlusso) dettaFlusso.getTracks().forEach(function(t){ t.enabled = !dettaPausa; });
   dettaSegno(); dettaOrologio();
 }

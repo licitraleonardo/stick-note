@@ -99,24 +99,62 @@ def test_il_parziale_arriva_mentre_parli(con_chiave):
             assert ws.receive_json()["t"] == "f"
 
 
-def test_la_commit_parte_solo_con_stop(con_chiave):
+def commit(finto):
+    return [m for m in finto.ricevuti if m["type"] == "input_audio_buffer.commit"]
+
+
+def test_la_commit_non_parte_mentre_parli(con_chiave):
     """Senza commit la trascrizione definitiva non arriva mai: è il motivo per cui
-    turn_detection sta a null."""
+    turn_detection sta a null. Ma non si chiude a ogni pezzo di audio."""
     finto = FintoOpenAI(FINITO)
     with TestClient(app_con(finto)) as c:
         with c.websocket_connect("/api/dettatura", headers=ORIGINE) as ws:
             ws.send_json({"t": "a", "b": PEZZO})
             ws.send_json({"t": "a", "b": PEZZO})
-            assert all(m["type"] != "input_audio_buffer.commit" for m in finto.ricevuti)
+            assert not commit(finto)
             ws.send_json({"t": "stop"})
             ws.receive_json()
-    assert any(m["type"] == "input_audio_buffer.commit" for m in finto.ricevuti)
+    assert len(commit(finto)) == 1
+
+
+def test_il_taglio_chiude_il_turno_e_la_sessione_resta_aperta(con_chiave):
+    """Il browser taglia in pausa e quando correggi la casella a mano. Senza, con
+    turn_detection a null l'item è uno solo per tutta la dettatura, e la prima
+    correzione a mano scarta tutto quello che viene dopo."""
+    finto = FintoOpenAI(FINITO, chiudi_dopo=False)
+    with TestClient(app_con(finto)) as c:
+        with c.websocket_connect("/api/dettatura", headers=ORIGINE) as ws:
+            ws.send_json({"t": "a", "b": PEZZO})
+            ws.send_json({"t": "taglia"})
+            assert ws.receive_json() == {"t": "f", "id": "it1", "testo": "il rubinetto perde"}
+            ws.send_json({"t": "a", "b": PEZZO})          # la sessione è ancora viva
+            ws.send_json({"t": "stop"})
+            assert ws.receive_json()["t"] == "f"
+    assert len(finto.audio) == 2
+    assert len(commit(finto)) == 2
+
+
+def test_un_taglio_a_vuoto_non_arriva_a_openai(con_chiave):
+    """Una commit su un buffer vuoto è un errore di OpenAI, e per il browser un
+    errore vuol dire che la dettatura è finita: la pausa premuta due volte, o
+    premuta subito, non deve spegnere il microfono."""
+    finto = FintoOpenAI(FINITO, chiudi_dopo=False)
+    with TestClient(app_con(finto)) as c:
+        with c.websocket_connect("/api/dettatura", headers=ORIGINE) as ws:
+            ws.send_json({"t": "taglia"})                # niente audio: niente da chiudere
+            ws.send_json({"t": "a", "b": PEZZO})
+            ws.send_json({"t": "taglia"})
+            ws.send_json({"t": "taglia"})                # il secondo è a vuoto
+            assert ws.receive_json()["t"] == "f"
+            ws.send_json({"t": "stop"})                  # a vuoto anche questo
+    assert len(commit(finto)) == 1
 
 
 def test_un_errore_di_openai_torna_come_codice(con_chiave):
     finto = FintoOpenAI([{"type": "error", "error": {"code": "qualcosa"}}])
     with TestClient(app_con(finto)) as c:
         with c.websocket_connect("/api/dettatura", headers=ORIGINE) as ws:
+            ws.send_json({"t": "a", "b": PEZZO})
             ws.send_json({"t": "stop"})
             assert ws.receive_json() == {"t": "err", "codice": "openai"}
 
@@ -184,7 +222,7 @@ def test_finite_le_prove_non_si_detta_piu(con_chiave, monkeypatch):
     app = app_con(FintoOpenAI(FINITO))
     with TestClient(app) as c:
         with c.websocket_connect("/api/dettatura?cliente=tizio", headers=ORIGINE) as ws:
-            ws.send_json({"t": "stop"}); ws.receive_json()
+            ws.send_json({"t": "a", "b": PEZZO}); ws.send_json({"t": "stop"}); ws.receive_json()
         with c.websocket_connect("/api/dettatura?cliente=tizio", headers=ORIGINE) as ws:
             assert ws.receive_json() == {"t": "err", "codice": "prove-finite"}
 

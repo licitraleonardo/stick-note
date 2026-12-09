@@ -85,6 +85,26 @@ with sync_playwright() as p:
     check("codice con indentazione", card(pg, "Report vendite").locator("pre").inner_text() == "SELECT *\n  FROM vendite;")
     pg.screenshot(path=R + "/tests/shots/a3_postit_sezioni.png")
 
+    # la × di una sezione: va via subito se è vuota, chiede conferma se dentro c'è
+    # qualcosa. Prima toglieva tutto al primo clic, senza modo di rimettere niente.
+    pg.keyboard.press("Escape")
+    pg.click("#addBtn")
+    pg.locator('.adds [data-add="code"]').click()
+    check("il modulo nuovo ha due sezioni", pg.locator("#fsecs .sec").count() == 2)
+    nome = pg.locator("#fsecs .sec").first.locator('[data-s="rm"]').get_attribute("aria-label")
+    check(f"e la × dice cosa toglie: «{nome}»", nome == "Togli questa sezione")
+    pg.locator("#fsecs .sec").nth(1).locator('[data-s="rm"]').click()
+    check("una sezione vuota va via al primo clic", pg.locator("#fsecs .sec").count() == 1)
+    pg.locator("#fsecs .sbody").first.fill("roba che non voglio perdere")
+    via = pg.locator("#fsecs .sec").first.locator('[data-s="rm"]')
+    via.click()
+    check(f"con del testo dentro il primo clic chiede conferma: «{via.get_attribute('aria-label')}»",
+          pg.locator("#fsecs .sec").count() == 1 and via.get_attribute("aria-label") == "Confermi?"
+          and "armed" in (via.get_attribute("class") or ""))
+    via.click()
+    check("il secondo clic la toglie", pg.locator("#fsecs .sec").count() == 0)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+
     # modifica al posto del post-it
     go(pg, "Basi tech")
     card(pg, "MERGE").click()
