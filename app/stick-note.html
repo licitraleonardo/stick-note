@@ -40,8 +40,16 @@ button{-webkit-tap-highlight-color:transparent}
 
 /* barra */
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px 10px}
-.top{display:flex;gap:10px 16px;align-items:flex-start}
-.brand{position:relative;display:flex;align-items:center;min-width:0;flex:0 0 auto}
+/* quando la riga non basta - schermo stretto, tanti chip - il blocco di destra
+   scende sotto tutto intero, invece di spingere fuori la pagina */
+.top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-start}
+.brand{position:relative;display:flex;align-items:center;gap:2px;min-width:0;flex:0 0 auto}
+.lock{width:30px;height:30px;display:inline-grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:var(--fg);opacity:.4;cursor:pointer}
+.lock:hover{opacity:.8;background:var(--hover)}
+.lock.on{opacity:1}
+.lock svg{width:17px;height:17px;display:block}
+.pop .it[disabled]{opacity:.35;cursor:default}
+.pop .it[disabled]:hover{background:transparent}
 .vlist{display:flex;flex-direction:column;gap:1px;min-width:0;max-height:min(46vh,340px);overflow:auto}
 .vrow{display:flex;align-items:center;gap:4px;min-width:0;border-radius:8px;touch-action:none}
 .vbtn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
@@ -56,9 +64,8 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .vnew{width:100%;padding:9px 10px;opacity:.75}
 .vact{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
 .pop .ck svg{width:14px;height:14px;display:block;margin:auto}
+.pop .it[data-m=tema] .ck svg{width:16px;height:16px}
 .pop .addl{margin:2px 0 4px 18px;padding-left:6px;border-left:1px solid var(--line)}
-.pop .it.m-only,.pop hr.m-only{display:none}   /* .it e .hr hanno due classi: per vincere ne servono tre */
-#menuBtn.nomenu{display:none}
 .vrow .pin{min-width:0;width:min(340px,100%);padding:2px 8px;border:1px solid var(--fg);border-radius:6px;background:var(--bg);color:var(--fg);font:inherit;font-size:19px;font-weight:700;letter-spacing:-.01em;outline:none}
 .modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4)}
 /* 80 sta sopra l'onboarding (70). #modal e' la domanda di conferma, e va sopra anche
@@ -161,7 +168,9 @@ button{-webkit-tap-highlight-color:transparent}
 /* tutto su una riga: la vista, i suoi gruppi col "+", le categorie. Quando non
    ci sta va a capo da sola, che su un computer e' meglio dello scorrimento
    laterale; e i due blocchi si possono chiudere col chevron sull'etichetta. */
-.sotto{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+/* tutto quello che non e' vista, gruppi o categorie sta in fondo alla riga: la
+   ricerca, annulla e avanti, l'ordine e il menu che tiene i comandi del file. */
+.sotto{flex:0 0 auto;margin-left:auto;display:flex;gap:10px;align-items:center}
 .fcols{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start;padding-top:3px}
 .fcols > *{min-width:0}
 .grow{position:relative}
@@ -172,13 +181,14 @@ button{-webkit-tap-highlight-color:transparent}
 .chip.chiuso .cv{transform:rotate(-90deg)}
 .chip[disabled]{opacity:.35;cursor:default}
 .chip[disabled]:hover{background:transparent;color:var(--muted)}
-#q{flex:0 0 220px;min-width:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
+#q{flex:0 1 220px;min-width:110px;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
 #q:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
-.tools{display:flex;gap:6px;align-items:center;margin-left:auto;position:relative}
+.tools{display:flex;gap:6px;align-items:center;position:relative}
 .icon[hidden]{display:none}
 .icon{width:36px;height:36px;display:inline-grid;place-items:center;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 .icon svg{width:18px;height:18px;display:block}
 .icon[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.icon.dsk{display:none}            /* i comandi del file stanno nel menu, non piu' uno per uno nella barra */
 .add{height:36px;font-size:13px;font-weight:600;padding:0 12px;border-radius:8px;border:1px solid var(--mio-ink);background:var(--mio);color:var(--mio-ink);cursor:pointer;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 
@@ -408,15 +418,15 @@ body.lb-open{overflow:hidden}
   .bar{padding:10px 14px 8px}
   .top{flex-wrap:wrap;gap:8px}
   .brand{order:1;flex:1 1 0;max-width:none}
-  .tools{order:2}
-  .fcols{order:3;flex:1 1 100%;gap:0;padding-top:0}
+  .fcols{order:5;flex:1 1 100%;gap:0;padding-top:0}
   .fcols > .chips{margin-top:6px}
   .grpbtn,.vrow .pin{font-size:17px}
-  .dsk{display:none}
-  #menuBtn.nomenu{display:inline-grid}
-  .pop .it.m-only{display:flex}
-  .pop hr.m-only{display:block}
-  .sotto{flex-wrap:wrap;justify-content:flex-start;gap:8px;margin-top:8px}
+  /* sul telefono il blocco di destra si scioglie nella barra: i tre puntini
+     accanto al titolo, la ricerca su una riga sua, sotto annulla, avanti e ordine */
+  .sotto{display:contents}
+  .tools{order:2}
+  #q{order:3;flex:1 1 100%;margin-top:2px}
+  #azioni,.sotto > .grow{order:4}
   #q{flex:1 1 100%;width:100%;font-size:16px;padding:10px 12px}
   .icon{width:40px;height:40px}
   .add{width:40px;height:40px;padding:0;font-size:22px;font-weight:500;line-height:1}
@@ -461,20 +471,20 @@ body.lb-open{overflow:hidden}
       <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
       <div class="chips" id="chips" role="group" data-ta="filtra"></div>
     </div>
-    <div class="tools">
+    <div class="sotto">
+      <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
+      <span class="cend" id="azioni"></span>
+      <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop" id="ordPop" role="menu"></div></div>
+      <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
       <button class="icon dsk" id="sumBtn" type="button" hidden data-ta="riassumi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button>
       <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
       <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
-      <button class="icon" id="themeBtn" type="button"></button>
+      <button class="icon dsk" id="themeBtn" type="button"></button>
       <div class="pop" id="menu" role="menu"></div>
+      </div>
     </div>
-  </div>
-  <div class="sotto">
-    <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
-    <span class="cend" id="azioni"></span>
-    <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop" id="ordPop" role="menu"></div></div>
   </div>
 </header>
 
@@ -898,6 +908,10 @@ var TXT = {
   annullato: "Annullato",
   rifatto: "Rifatto",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
+  blocca: "Blocca la vista: non la cambi per sbaglio",
+  sblocca: "Sblocca la vista",
+  bloccata: "Vista bloccata",
+  sbloccata: "Vista sbloccata",
   fissa: "Fissa qui: non si sposta più",
   libera: "Liberalo: torna a spostarsi",
   focus: "Focus: guardalo e basta",
@@ -1604,8 +1618,11 @@ var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="curr
 function renderHeader(){
   var c = curView(), lb = viewLabels(), h = "", open = vPop.classList.contains("show"),
       name = c ? lb[c.id] : selLabel(getSel());
+  var bloc = bloccata();
   btitle.innerHTML = '<button type="button" class="grpbtn" id="viewBtn" aria-haspopup="true" aria-expanded="' + open +
-    '" title="' + esc(TXT.scegliVista) + '"><span id="grpName">' + esc(name || TXT.app) + '</span>' + CHEV + '</button>';
+    '" title="' + esc(TXT.scegliVista) + '"><span id="grpName">' + esc(name || TXT.app) + '</span>' + CHEV + '</button>' +
+    '<button type="button" class="lock' + (bloc ? " on" : "") + '" id="lockBtn" aria-pressed="' + bloc + '" title="' +
+    esc(bloc ? TXT.sblocca : TXT.blocca) + '" aria-label="' + esc(bloc ? TXT.sblocca : TXT.blocca) + '">' + (bloc ? LOCK : UNLOCK) + '</button>';
   views().forEach(function(v){
     h += '<div class="vrow' + (c && v.id === c.id ? " on" : "") + '" data-id="' + v.id + '" role="listitem">' +
       '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button></div>';
@@ -1613,8 +1630,8 @@ function renderHeader(){
   /* il "+" non e' una vista: sta in fondo, sempre nello stesso posto */
   h += '<div class="vrow vnewrow"><button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button></div>';
   vlist.innerHTML = h;
-  vact.innerHTML = '<button type="button" class="it" data-vdup="1"><span class="ck">' + DUP + '</span><span class="nm">' + esc(TXT.duplicaVista) + '</span></button>' +
-    (views().length > 1 ? '<button type="button" class="it" data-vdel="1"><span class="ck">' + TRASH + '</span><span class="nm">' + esc(TXT.eliminaVista) + '</span></button>' : '');
+  vact.innerHTML = '<button type="button" class="it"' + (bloc ? " disabled" : "") + ' data-vdup="1"><span class="ck">' + DUP + '</span><span class="nm">' + esc(TXT.duplicaVista) + '</span></button>' +
+    (views().length > 1 ? '<button type="button" class="it"' + (bloc ? " disabled" : "") + ' data-vdel="1"><span class="ck">' + TRASH + '</span><span class="nm">' + esc(TXT.eliminaVista) + '</span></button>' : '');
   document.title = name ? name + " · " + TXT.app : TXT.app;
 }
 var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -1659,10 +1676,17 @@ function inlineInput(el, value, saveOnBlur, done, ph, allowEmpty){
 /* il titolo: un clic apre il pannello delle viste, il doppio clic rinomina */
 btitle.addEventListener("click", function(e){
   e.stopPropagation();
+  if (e.target.closest("#lockBtn")){
+    closePops();
+    var l = !bloccata();
+    updateCur(function(v){ v.lock = l; });
+    render(); renderHeader(); toast(l ? TXT.bloccata : TXT.sbloccata);
+    return;
+  }
   if (!e.target.closest("#viewBtn")) return;
   var c = curView(), rid = c ? c.id : "", now = Date.now();
   clearTimeout(vTimer);
-  if (vLast.id === rid && now - vLast.t < 280){ vLast = { id: "", t: 0 }; closePops(); renameViewInline(); return; }
+  if (vLast.id === rid && now - vLast.t < 280){ vLast = { id: "", t: 0 }; closePops(); if (!bloccata()) renameViewInline(); return; }
   vLast = { id: rid, t: now };
   vTimer = setTimeout(function(){
     var open = vPop.classList.contains("show"); closePops();
@@ -1719,30 +1743,27 @@ document.addEventListener("pointercancel", endVDrag);
 vPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
+  if (b.disabled) return;
   if (b.getAttribute("data-vdup")){ closePops(); duplicateView(); return; }
   if (b.getAttribute("data-vdel")){ askDeleteView(); return; }
 });
 
 /* ============ MENU ⋯ ============ */
-/* Ordine e "chiudi tutti" stanno in fondo alla riga dei filtri (renderChips): qui
-   resta solo quello che non ha un posto suo, e sul telefono i pulsanti che la barra
-   non ha spazio di mostrare. */
+/* I comandi che riguardano la bacheca intera - crearla, caricarla, salvarla, il
+   tema - stavano in fila nella barra, un'icona per uno. Adesso stanno tutti qui
+   dentro: un clic in piu' per ognuno, in cambio di una riga sola di intestazione
+   e di tutto il resto (ricerca, annulla, ordine) sullo stesso livello. */
 function renderMenu(){
+  var t = themeMode();
   menu.innerHTML =
-    (API ? '<button type="button" class="it m-only" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
-    ((API || chiaveTua()) ? '<button type="button" class="it m-only" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
-    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
-    '<button type="button" class="it m-only" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
-    '<button type="button" class="it m-only" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>';
+    ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
+    (API ? '<button type="button" class="it" data-m="riassumi"><span class="nm">' + esc(TXT.riassumi) + '</span></button>' : '') +
+    '<button type="button" class="it" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
+    '<button type="button" class="it" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>' +
+    '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
+    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '');
 }
-/* Sul computer ogni voce del menu ha ormai un pulsante suo nella barra: dentro
-   resta solo "Chiave tua", che si vede con ?chiave. Senza, i tre puntini si
-   nascondono e sul computer il menu sparisce del tutto; sul telefono resta,
-   perché là la barra non ha spazio per i pulsanti e le voci .m-only tornano. */
-function updMenuBtn(){
-  if (CHIAVE_VISIBILE) menuBtn.classList.remove("nomenu"); else menuBtn.classList.add("nomenu");
-  creaBtn.hidden = !(API || chiaveTua());
-}
+function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
 $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); impFile.value = ""; impFile.click(); });
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
@@ -1767,6 +1788,7 @@ menu.addEventListener("click", function(e){
   if (m === "export") exportJSON();
   if (m === "riassumi") apriSum();
   if (m === "onboarding") apriOnboarding();
+  if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
   if (m === "chiave") apriChiave();
 });
 document.addEventListener("click", function(){ closePops(); });
@@ -1779,7 +1801,7 @@ document.addEventListener("click", function(){ closePops(); });
    menu sotto il titolo della vista, cioe' dove non lo cercavi. */
 var gchips = $("gchips"), gPop = $("gPop");
 function renderGChips(items, on){
-  var s = selGroups(), n = {};
+  var s = selGroups(), n = {}, bloc = bloccata();
   gchips.innerHTML = "";
   items.forEach(function(i){ n[i.grp] = (n[i.grp] || 0) + 1; });
   var etich = s.length > 1, chiuso = etich && !!getLay().hg;
@@ -1789,8 +1811,8 @@ function renderGChips(items, on){
     b.type = "button"; b.className = "chip" + (!g.id && chiuso ? " chiuso" : ""); b.setAttribute("aria-pressed", String(active));
     if (g.id) b.setAttribute("data-grp", g.id);
     b.innerHTML = '<span class="nm">' + esc(g.name) + '</span><span class="n">' + g.n + '</span>' +
-      (g.id ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>'
-            : '<span class="cv" data-cv="hg" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.gruppi.toLowerCase()) + '">' + CHEV + '</span>');
+      (g.id && !bloc ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>'
+            : g.id ? '' : '<span class="cv" data-cv="hg" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.gruppi.toLowerCase()) + '">' + CHEV + '</span>');
     function filtra(){
       var f = flt(), k = on.indexOf(g.id);
       f.g = on.slice(); if (k > -1) f.g.splice(k, 1); else f.g.push(g.id);
@@ -1818,7 +1840,7 @@ function renderGChips(items, on){
       var now = Date.now(), doppio = gLast.id === g.id && now - gLast.t < 280;
       gLast = doppio ? { id: "", t: 0 } : { id: g.id, t: now };
       filtra();
-      if (!doppio) return;
+      if (!doppio || bloc) return;
       /* il campo prende il posto del chip intero, non del nome dentro: dentro un
          pulsante la barra spaziatrice lo avrebbe premuto a ogni parola */
       var nb = gchips.querySelector('[data-grp="' + g.id + '"]');
@@ -1826,7 +1848,7 @@ function renderGChips(items, on){
     };
     gchips.appendChild(b);
   });
-  if (chiuso) return;
+  if (chiuso || bloc) return;
   var piu = document.createElement("button");
   piu.type = "button"; piu.className = "chip azione"; piu.id = "piuGrp";
   piu.setAttribute("aria-haspopup", "true"); piu.setAttribute("aria-expanded", gPop.classList.contains("show"));
@@ -1959,14 +1981,14 @@ ordPop.addEventListener("click", function(e){
    un clic su un chip. Sta in memoria e un ricaricamento la azzera: trenta copie
    della bacheca in localStorage mangerebbero lo spazio che serve alla bacheca. */
 function istantanea(){ var o = {}; ST_KEYS.forEach(function(k){ o[k] = getS(k) || ""; }); return o; }
-/* Cosa conta come "mossa": il contenuto, e come hai messo gli stick - dove
-   stanno e quanto sono grandi. Non conta come stai guardando la bacheca:
-   filtri accesi, ordine scelto, stick aperti, blocchi di chip chiusi. */
+/* Cosa conta come "mossa": il contenuto, come hai messo gli stick - dove stanno
+   e quanto sono grandi - e i filtri di gruppo e categoria. Non contano l'ordine
+   scelto, gli stick aperti, i blocchi di chip chiusi e il lucchetto. */
 function senzaFiltri(o){
   var l; try { l = JSON.parse(o[VWKEY] || "[]"); } catch(e){ l = []; }
   return o[KEY] + "|" + o[CKEY] + "|" + o[GKEY] + "|" + JSON.stringify((l || []).map(function(v){
-    var y = v.lay || {};
-    return [v.id, v.name, v.sel, y.order || [], y.size || {}];
+    var y = v.lay || {}, f = v.flt || {};
+    return [v.id, v.name, v.sel, y.order || [], y.size || {}, f.g || [], f.c || []];
   }));
 }
 function primaDiSalvare(k){
@@ -1991,10 +2013,10 @@ function rimetti(o){
   (viste || []).forEach(function(v){
     var q = ora[v.id];
     if (!q) return;
-    /* torna indietro dove stavano e quanto erano grandi; filtri, ordine, aperti
-       e fissati restano come li hai adesso */
+    /* torna indietro dove stavano, quanto erano grandi e i filtri accesi;
+       l'ordine scelto, gli stick aperti, i fissati e il lucchetto no */
     var y = q.lay || {}, s = v.lay || {};
-    v.flt = q.flt;
+    v.lock = q.lock;
     v.lay = { manual: y.manual, ord: y.ord, open: y.open, hg: y.hg, hc: y.hc, pin: y.pin,
               order: s.order || [], size: s.size || {} };
   });
@@ -2038,6 +2060,9 @@ function copy(text, btn){
   if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); setTimeout(fallback, 700); }
   else fallback();
 }
+/* il lucchetto: la vista e' com'e', e non la cambi per sbaglio */
+var LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></svg>';
+var UNLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 7.6-1.6"/></svg>';
 /* la puntina: questo stick non si sposta */
 var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v1.5H7v-1.5l3.3-3.3z"/><path d="M12 13.5V21"/></svg>';
 /* l'occhio: guarda e basta, non modifica */
@@ -2149,6 +2174,12 @@ function ordered(items){
 /* griglia a colonne; ogni post-it occupa da 1 colonna a tutta la larghezza.
    Le righe sono alte 6px: ogni post-it ne prende quante gliene servono, così gli altri si incastrano sotto. */
 var RU = 6;
+/* Il lucchetto non tocca gli stick - li apri, li leggi, li modifichi - ma mette
+   in pausa tutto quello che rifa' la vista: nome, gruppi, elimina e duplica, e
+   il trascinare e ridimensionare, che sono i due modi piu' facili di disfarla
+   senza accorgersene. Sta sulla vista, quindi viaggia col salvataggio. */
+function bloccata(){ var c = curView(); return !!(c && c.lock); }
+function manoLibera(){ return canLayout() && !bloccata(); }
 function canLayout(){ return innerWidth > 600 && !!window.matchMedia && matchMedia("(pointer: fine)").matches; }
 function gapPx(){ return innerWidth <= 600 ? 10 : 14; }
 function gridCols(){ var unit = innerWidth <= 600 ? 150 : 210, g = gapPx(); return Math.max(1, Math.floor((grid.clientWidth + g) / (unit + g))); }
@@ -2235,7 +2266,7 @@ function renderGrid(){
   });
   if (!shown.length){ grid.innerHTML = selGroups().length ? '<div class="empty">' + esc(TXT.nessuno) + '</div>' : ''; return; }
 
-  var big = canLayout();
+  var big = canLayout(), mano = big && !bloccata();
   shown.forEach(function(i){
     var c = document.createElement("article"), open = L.open.indexOf(i.id) > -1, z = L.size[i.id],
         hh = big && open ? (z && z.h ? z.h : squarePx(cols)) : 0;
@@ -2250,7 +2281,7 @@ function renderGrid(){
       '<div class="vis">' + (fissato(i.id) ? '<button type="button" data-a="pin" class="on" title="' + esc(TXT.libera) + '" aria-label="' + esc(TXT.libera) + '" aria-pressed="true">' + PIN + '</button>' : btn("pin", TXT.fissa, PIN)) +
         btn("focus", TXT.focus, EYE) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
       '<div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + '</div>' +
-      (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big && !fissato(i.id) ? MVS : '');
+      (mano && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (mano && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
       var mvb = e.target.closest && e.target.closest("[data-mv]");
@@ -2355,7 +2386,7 @@ function inoltra(m, gid, copia){
 var mvCard = null;
 function clearNear(){ if (mvCard){ [].forEach.call(mvCard.querySelectorAll(".mv.near"), function(b){ b.classList.remove("near"); }); mvCard = null; } }
 grid.addEventListener("pointermove", function(e){
-  if (e.pointerType !== "mouse" || !canLayout() || drag || rsz) return;
+  if (e.pointerType !== "mouse" || !manoLibera() || drag || rsz) return;
   var card = e.target.closest && e.target.closest(".card");
   if (!card || card.parentNode !== grid){ clearNear(); return; }
   if (card !== mvCard){
@@ -2372,7 +2403,7 @@ grid.addEventListener("pointermove", function(e){
 });
 grid.addEventListener("pointerleave", clearNear);
 function moveCard(id, dir){
-  if (fissato(id)) return;                       /* fissato: non si sposta */
+  if (fissato(id) || bloccata()) return;         /* fissato o vista bloccata: non si sposta */
   var cards = [].filter.call(grid.querySelectorAll(":scope > .card"), function(c){ return c.offsetParent !== null; }),
       ids = cards.map(function(c){ return c.getAttribute("data-id"); }), k = ids.indexOf(id), me = cards[k], target = null, after = false;
   if (k < 0) return;
@@ -2415,8 +2446,25 @@ function moveCard(id, dir){
 
 /* ============ TRASCINARE E RIDIMENSIONARE (col mouse, su schermi larghi) ============ */
 var drag = null, rsz = null, lastDrag = 0;
+/* Dove stanno i fissati quando cominci a trascinare, e come ce li rimetto dopo
+   ogni passo dell'anteprima: se no li vedi scivolare di un posto e tornare
+   indietro al rilascio, che e' peggio di non fissarli per niente. */
+function schede(){ return [].filter.call(grid.children, function(c){ return c.classList.contains("card"); }); }
+function muriOra(){
+  var pin = getLay().pin;
+  if (!pin.length) return [];
+  return schede().map(function(c, k){ return { el: c, k: k }; }).filter(function(f){ return pin.indexOf(f.el.getAttribute("data-id")) > -1; });
+}
+function rimuri(d){
+  (d.muri || []).forEach(function(f){
+    var c = schede();
+    if (c.indexOf(f.el) === f.k) return;
+    var altri = c.filter(function(x){ return x !== f.el; });
+    grid.insertBefore(f.el, altri[f.k] || null);
+  });
+}
 grid.addEventListener("pointerdown", function(e){
-  if (e.button !== 0 || !canLayout()) return;
+  if (e.button !== 0 || !manoLibera()) return;
   var h = e.target.closest(".rz");
   if (h){ startResize(e, h); return; }
   var card = e.target.closest(".card");
@@ -2424,7 +2472,7 @@ grid.addEventListener("pointerdown", function(e){
   if (e.target.closest("button, input, textarea, select, .cell, .imgs")) return;
   if (fissato(card.getAttribute("data-id"))) return;   /* fissato: non si trascina */
   if (card.classList.contains("open") && !e.target.closest(".head, .grp")) return;
-  drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false, t: 0 };
+  drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false, t: 0, muri: muriOra() };
 });
 document.addEventListener("pointermove", function(e){
   if (rsz){ moveResize(e); return; }
@@ -2438,9 +2486,11 @@ document.addEventListener("pointermove", function(e){
   if (Date.now() - drag.t < 80) return;
   var el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest ? el.closest(".card") : null;
   if (!over || over === drag.card || over.parentNode !== grid) return;
+  if (over.classList.contains("fissato")) return;            /* un fissato e' un muro: non gli giri intorno addosso */
   var r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
   if (after){ if (over.nextSibling !== drag.card){ grid.insertBefore(drag.card, over.nextSibling); drag.t = Date.now(); } }
   else if (drag.card.nextSibling !== over){ grid.insertBefore(drag.card, over); drag.t = Date.now(); }
+  rimuri(drag);                                              /* e non si sposta nemmeno per finta */
 });
 function endDrag(save){
   var d = drag; drag = null;
@@ -3136,7 +3186,7 @@ function importJSON(o, replace, doneMsg){
       if (!v || typeof v.sel !== "string") return;
       var id = typeof v.id === "string" && /^v[\w-]{1,40}$/.test(v.id) && !have[v.id] ? v.id : null;
       if (typeof v.id === "string" && have[v.id]) return;
-      vs.push({ id: id || uid("v"), name: typeof v.name === "string" ? v.name.slice(0, 30) : "", sel: rk(v.sel), lay: cleanLay(v.lay) , flt: v.flt && typeof v.flt === "object" ? { g: (Array.isArray(v.flt.g) ? v.flt.g : []).map(function(x){ return gmap[x] || x; }), c: Array.isArray(v.flt.c) ? v.flt.c.filter(function(x){ return typeof x === "string"; }) : [] } : undefined });
+      vs.push({ id: id || uid("v"), name: typeof v.name === "string" ? v.name.slice(0, 30) : "", sel: rk(v.sel), lay: cleanLay(v.lay), lock: !!v.lock, flt: v.flt && typeof v.flt === "object" ? { g: (Array.isArray(v.flt.g) ? v.flt.g : []).map(function(x){ return gmap[x] || x; }), c: Array.isArray(v.flt.c) ? v.flt.c.filter(function(x){ return typeof x === "string"; }) : [] } : undefined });
     });
     saveViews(vs); normViews();
   }

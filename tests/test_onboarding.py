@@ -8,6 +8,10 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
 def aspetta_pezzi(pg, detto, ms=4000):
@@ -149,7 +153,7 @@ with sync_playwright() as p:
     scegli_e_crea(pg)
     pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
-    pg.click("#creaBtn"); pg.wait_for_timeout(300)
+    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
     check("«Crea una bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
     # con degli stick da qualche parte la via d'uscita è tornarci, non «iniziare da
     # zero»: con due pulsanti che vanno avanti sembrava di aver perso la bacheca
@@ -161,8 +165,8 @@ with sync_playwright() as p:
     check("senza spiegare niente: il comando l'hai appena usato",
           not pg.locator("#modal").is_visible()
           and "in alto a destra" not in pg.locator("#toast").inner_text()
-          and pg.locator("#creaBtn.indica").count() == 0)
-    pg.click("#creaBtn"); pg.wait_for_timeout(300)
+          and pg.locator("#menuBtn.indica").count() == 0)
+    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
     scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
     check(f"con la bacheca piena compaiono tutte e tre le scelte: {pulsanti(pg)}",
           pulsanti(pg) == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"])
@@ -179,7 +183,7 @@ with sync_playwright() as p:
     scegli_e_crea(pg)
     pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     prima = carte(pg)
-    pg.click("#creaBtn"); pg.wait_for_timeout(300)
+    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
     scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
     pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(200)
     avviso = pg.locator("#pTxt").inner_text()
@@ -202,8 +206,8 @@ with sync_playwright() as p:
     riga = pg.locator("#toast").inner_text()
     check(f"una riga sola dice dov'è il comando: '{riga}'",
           pg.locator("#toast.show").count() == 1 and "in alto a destra" in riga)
-    check("e quel pulsante lampeggia, così la riga indica una cosa che vedi",
-          "indica" in (pg.locator("#creaBtn").get_attribute("class") or ""))
+    check("e il menu lampeggia, così la riga indica una cosa che vedi",
+          "indica" in (pg.locator("#menuBtn").get_attribute("class") or ""))
     check(f"porta a una bacheca vuota ({carte(pg)} stick, viste {rows(pg)})",
           not pg.locator("#ob").is_visible() and carte(pg) == 0)
     check("con la carta «+ Stick» per il primo",
@@ -213,12 +217,12 @@ with sync_playwright() as p:
     check("e l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 0)
     ctx.close()
 
-    # ---- sul telefono lampeggia il ⋯, perché il comando sta lì dentro ----
+    # ---- sul telefono è uguale: il comando sta nel menu anche lì ----
     ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
     pg.click("#obEsempio"); pg.wait_for_timeout(400)
-    check("sul telefono il pulsante della barra non c'è", not pg.locator("#creaBtn").is_visible())
-    check("quindi lampeggia il menu ⋯",
+    check("sul telefono nessun pulsante della barra", not pg.locator("#creaBtn").is_visible())
+    check("e lampeggia il menu ⋯",
           "indica" in (pg.locator("#menuBtn").get_attribute("class") or ""))
     check(f"e la riga è la stessa: '{pg.locator('#toast').inner_text()}'",
           pg.locator("#toast.show").count() == 1)

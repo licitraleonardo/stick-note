@@ -11,6 +11,10 @@ sys.path.insert(0, os.path.join(R, "tools"))
 import valida as V
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
 APP = "file://" + R + "/app/stick-note.html"
@@ -19,7 +23,7 @@ ROTTA = os.path.join(R, "tests", "fixtures", "bozza-rotta.json")
 
 def carica(pg, path):
     with pg.expect_file_chooser() as fc:
-        pg.click("#loadBtn")
+        voceMenu(pg, "import")
     fc.value.set_files(path); pg.wait_for_timeout(900)
 def titoli(pg): return pg.evaluate("[...document.querySelectorAll('#pList .pk')].map(e => e.textContent)")
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
@@ -37,7 +41,7 @@ def premi(pg, testo):
     pg.wait_for_timeout(1200)
 def valida_salvataggio(pg):
     with pg.expect_download() as dl:
-        pg.click("#saveBtn")
+        voceMenu(pg, "export")
     return V.valida(dl.value.path())
 
 with sync_playwright() as p:

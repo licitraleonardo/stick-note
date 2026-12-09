@@ -31,22 +31,27 @@ with sync_playwright() as p:
     senza = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)")
     check("Beta cancellato", "Beta" not in senza)
 
-    # un filtro non è una mossa: «Annulla» riporta indietro i dati, non il filtro
+    # anche un filtro è una mossa: «Annulla» lo spegne
+    def filtro(pg):
+        e = pg.locator("#chips .chip[aria-pressed=true]")
+        return " ".join(e.first.inner_text().split()) if e.count() else ""
+
     pg.locator("#chips .chip", has_text="Nota").first.click(); pg.wait_for_timeout(250)
-    acceso = pg.evaluate("document.querySelector('#chips .chip[aria-pressed=true]').textContent.replace(/\d+$/, '')")
-    check(f"acceso un filtro di categoria ({acceso})", acceso == "Nota")
+    check(f"acceso un filtro di categoria ({filtro(pg)})", filtro(pg).startswith("Nota"))
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
+    check(f"«Annulla» lo spegne ({filtro(pg) or 'nessuno'})", filtro(pg).startswith("Categorie"))
+    chip(pg, "Avanti").click(); pg.wait_for_timeout(400)
+    check(f"«Avanti» lo riaccende ({filtro(pg)})", filtro(pg).startswith("Nota"))
+    chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
+
+    # un altro «Annulla» e si torna ai dati: Beta
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
     con = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)")
-    check(f"«Annulla» lo riporta indietro ({len(senza)} → {len(con)})", "Beta" in con)
-    check("e il filtro è rimasto acceso com'era",
-          pg.evaluate("document.querySelector('#chips .chip[aria-pressed=true]').textContent.replace(/\d+$/, '')") == acceso)
+    check(f"un altro «Annulla» rimette Beta ({len(senza)} → {len(con)})", "Beta" in con)
     chip(pg, "Avanti").click(); pg.wait_for_timeout(400)
     check("«Avanti» lo ricancella", "Beta" not in pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)"))
     pg.keyboard.press("Control+z"); pg.wait_for_timeout(400)
     check("Ctrl+Z fa la stessa cosa", "Beta" in pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)"))
-
-    # spengo il filtro, così rivedo tutto
-    pg.locator("#chips .chip").first.click(); pg.wait_for_timeout(250)
 
     # un gruppo intero, coi suoi stick dentro
     pg.click("#piuGrp"); pg.wait_for_timeout(250)

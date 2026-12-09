@@ -4,6 +4,10 @@ LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]}
 import json
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
@@ -96,7 +100,7 @@ with sync_playwright() as p:
     pg.goto("file://" + R + "/tests/fixtures/stick-note-v21.html"); pg.wait_for_timeout(500)
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(500)
     check(f"dati di prima: ogni gruppo con post-it ha una vista {rows(pg)}", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"])
-    with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
+    with pg.expect_file_chooser() as fc: voceMenu(pg, "import")
     fc.value.set_files(R + "/dist/Stick Note esempio.json"); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(800)
     check(f"Stick Note esempio.json + Sostituisci tutto: {rows(pg)}", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"])

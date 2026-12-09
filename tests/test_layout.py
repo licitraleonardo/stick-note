@@ -4,6 +4,10 @@ LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]}
 import json, shutil
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 shutil.copy(R + "/app/stick-note.html", R + "/tests/srv/v4.html")
 def go(pg, name):
@@ -53,7 +57,7 @@ with sync_playwright() as p:
     azioni = pg.evaluate("[...document.querySelectorAll('#azioni .chip')].map(c => c.textContent)")
     check(f"le azioni stanno nella riga sotto: {azioni}", azioni == ["Annulla", "Avanti"])
     riga = pg.evaluate("[...document.querySelector('.sotto').children].map(e => e.id || e.className)")
-    check(f"nell'ordine cerca, annulla, avanti, ordina: {riga}", riga == ["q", "azioni", "grow"])
+    check(f"nell'ordine cerca, annulla, avanti, ordina, menu: {riga}", riga == ["q", "azioni", "grow", "tools"])
     # il pannellino dell'ordine si apre verso sinistra: non deve allargare la pagina
     for w in (1280, 900, 700):
         pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(250)
@@ -138,14 +142,20 @@ with sync_playwright() as p:
     check(f"«{nome}» fissato: niente frecce per spostarlo, e la puntina si vede anche da chiuso",
           pg.locator("#grid > .card.fissato .mv").count() == 0
           and pg.locator("#grid > .card.fissato .vis [data-a=pin]").is_visible())
-    trascina(pg.locator("#grid > .card").first, pg.locator("#grid > .card").nth(5))
-    check(f"spostando gli altri resta al suo posto: {ids(pg)[:4]}", ids(pg)[2] == nome)
+    src = pg.locator("#grid > .card").first.bounding_box(); dst = pg.locator("#grid > .card").nth(5).bounding_box()
+    pg.mouse.move(src["x"] + 40, src["y"] + 20); pg.mouse.down()
+    pg.mouse.move(src["x"] + 60, src["y"] + 20, steps=3)
+    pg.mouse.move(dst["x"] + 10, dst["y"] + 20, steps=18); pg.wait_for_timeout(250)
+    meta = ids(pg)
+    pg.mouse.up(); pg.wait_for_timeout(350)
+    check(f"spostando gli altri non si muove, nemmeno mentre trascini: {meta[:4]}",
+          meta[2] == nome and ids(pg)[2] == nome)
     trascina(pg.locator("#grid > .card.fissato"), pg.locator("#grid > .card").first)
     check(f"e lui non si trascina ({ids(pg)[2]})", ids(pg)[2] == nome)
     pg.locator("#grid > .card.fissato .vis [data-a=pin]").click(); pg.wait_for_timeout(300)
     check("liberato, torna uno come gli altri", pg.locator("#grid > .card.fissato").count() == 0)
     with pg.expect_download() as dl:
-        pg.click("#saveBtn")
+        voceMenu(pg, "export")
     data = json.load(open(dl.value.path(), encoding="utf-8"))
     check(f"backup v7 con le viste ({len(data['viste'])})", data["versione"] == 7 and len(data["viste"]) >= 2 and "disposizioni" not in data)
     ctx.close()

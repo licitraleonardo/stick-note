@@ -5,6 +5,10 @@ import json, shutil, re, tempfile
 TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 def card(pg, t): return pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('.vbtn').textContent)")
@@ -101,12 +105,12 @@ with sync_playwright() as p:
           f[0] == "fwrap" and not f[1] and not f[2] and card(pg, "SAL").is_visible())
     pg.click("#fCancel")
     # salva e carica
-    with pg.expect_download() as dl: pg.click("#saveBtn")
+    with pg.expect_download() as dl: voceMenu(pg, "export")
     data = json.load(open(dl.value.path(), encoding="utf-8")); shutil.copy(dl.value.path(), os.path.join(TMP, "b7.json"))
     check(f"salvataggio v7 con {len(data['viste'])} viste", data["versione"] == 7 and len(data["viste"]) == nviews(pg))
     check(f"nome del file: '{dl.value.suggested_filename}'", re.fullmatch(r"Stick Note \d{4}-\d\d-\d\d \d\d-\d\d\.json", dl.value.suggested_filename) is not None)
     menu(pg); pg.click("#newViewBtn"); pg.keyboard.press("Escape"); pg.click("#addBtn"); pg.fill("#fk", "DOPO IL SALVATAGGIO"); pg.click("#fSave")
-    with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
+    with pg.expect_file_chooser() as fc: voceMenu(pg, "import")
     fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
     btns = pg.locator("#mBtns button").all_inner_texts()
     check(f"carica: {btns} '{pg.locator('#mTxt').inner_text()}'", btns == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"] and pg.locator("#mTxt").inner_text() == "Caricare «b7»?")
@@ -116,7 +120,7 @@ with sync_playwright() as p:
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
     pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300); n1 = nviews(pg)
-    with pg.expect_file_chooser() as fc: pg.click("#loadBtn")
+    with pg.expect_file_chooser() as fc: voceMenu(pg, "import")
     fc.value.set_files(os.path.join(TMP, "b7.json")); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Aggiungi").click(); pg.wait_for_timeout(600)
     check(f"Aggiungi: viste {n1} + {len(data['viste'])} = {nviews(pg)}", nviews(pg) == n1 + len(data["viste"]))
@@ -133,6 +137,39 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400); pg.reload(); pg.wait_for_timeout(300)
     check(f"migrazione da v12: {rows(pg)}, Carbonara aperta", rows(pg) == ["*Casa", "Studio SQL", "Gergo di progetto"] and "open" in card(pg, "Carbonara").get_attribute("class"))
     ctx.close()
+    # ---- il lucchetto: la vista resta com'è ----
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("lucchetto: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    nome0 = pg.locator("#grpName").inner_text()
+    xi, piu = pg.locator("#gchips .x").count(), pg.locator("#piuGrp").count()
+    pg.click("#lockBtn"); pg.wait_for_timeout(500)
+    check("il lucchetto si chiude sulla vista",
+          pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).find(v => v.lock) !== undefined")
+          and pg.locator("#lockBtn.on").count() == 1)
+    check(f"spariscono le × sui gruppi e il «+» ({xi} e {piu} prima)",
+          xi > 0 and piu == 1 and pg.locator("#gchips .x").count() == 0 and pg.locator("#piuGrp").count() == 0)
+    pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(300)
+    check("e niente frecce per spostare né bordi per ridimensionare",
+          pg.locator("#grid .mv").count() == 0 and pg.locator("#grid .card.open .rz").count() == 0)
+    pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
+    check(f"duplica ed elimina sono spenti ({pg.locator('#vact .it[disabled]').count()})",
+          pg.locator("#vact .it").count() == pg.locator("#vact .it[disabled]").count())
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    pg.dblclick("#viewBtn"); pg.wait_for_timeout(400)
+    check("e il doppio clic non rinomina la vista",
+          pg.locator("#btitle input").count() == 0 and pg.locator("#grpName").inner_text() == nome0)
+    # gli stick però si aprono e si modificano: il lucchetto è sulla vista, non su di loro
+    pg.locator("#grid > .card.open [data-a=edit]").first.click(); pg.wait_for_timeout(300)
+    check("lo stick si modifica lo stesso", pg.locator("#form.show").count() == 1)
+    pg.click("#fCancel"); pg.wait_for_timeout(250)
+    pg.reload(); pg.wait_for_timeout(700)
+    check("il lucchetto resta chiuso anche dopo un ricaricamento", pg.locator("#lockBtn.on").count() == 1)
+    pg.click("#lockBtn"); pg.wait_for_timeout(500)
+    check("riaperto, torna tutto", pg.locator("#gchips .x").count() == xi and pg.locator("#piuGrp").count() == 1
+          and pg.locator("#grid .mv").count() > 0)
+    ctx.close()
+
     # telefono
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
     pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)

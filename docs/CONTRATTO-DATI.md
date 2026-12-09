@@ -34,6 +34,7 @@ Cosa fa l'import (`importJSON` in `app/stick-note.html`):
 - Le immagini vengono accettate solo come data URL png/jpeg/webp/gif.
 - I gruppi che restano fuori da ogni vista: con Aggiungi entrano nella vista attuale; con Sostituisci prendono una vista loro.
 - `ord`: come sono ordinati gli stick — `az`, `za`, `new` (dal più nuovo), `old`, `mio`. Assente vuol dire `az`, o `mio` se c'è `manual: true`: le bacheche salvate prima del chip «Ordine» si leggono così senza conversioni.
+- `lock` (sulla vista, accanto a `lay`): la vista è bloccata. Il lucchetto non tocca gli stick, ma mette in pausa nome, gruppi, elimina e duplica, e il trascinare e ridimensionare.
 - `pin`: gli stick fissati, che tengono il loro posto quando gli altri si spostano (e non si trascinano).
 - `hg` / `hc`: la riga dei gruppi o quella delle categorie è chiusa (il chevron sull'etichetta). Lo schema v7 li accetta senza modifiche, perché `lay` non è chiuso.
 - Il vecchio `riapri` (chi era aperto all'ultimo «Chiudi tutti») non c'è più: quel comando è stato sostituito da «Annulla»/«Avanti» e da «Solo aperti». Nei salvataggi vecchi viene semplicemente ignorato.

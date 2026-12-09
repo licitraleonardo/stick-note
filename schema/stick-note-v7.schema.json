@@ -102,6 +102,7 @@
               "hc": { "type": "boolean", "description": "la riga delle categorie è chiusa" }
             }
           },
+          "lock": { "type": "boolean", "description": "vista bloccata: nome, gruppi, elimina/duplica e la disposizione non si toccano" },
           "flt": {
             "type": "object",
             "description": "filtri accesi; vuoti = tutti",

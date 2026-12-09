@@ -5,6 +5,10 @@ import json, shutil, tempfile
 TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def voceMenu(pg, m):
+    """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
+    pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 shutil.copy(R + "/app/stick-note.html", R + "/tests/srv/v4.html")
 def go(pg, name):
@@ -150,7 +154,7 @@ with sync_playwright() as p:
 
     # backup e import diretto dal file
     with pg.expect_download() as dl:
-        pg.click("#saveBtn")
+        voceMenu(pg, "export")
     path = dl.value.path(); data = json.load(open(path, encoding="utf-8"))
     rv = [m for m in data["miei"] if m["k"] == "Report vendite"][0]
     check(f"backup v7 con sezioni e immagini ({len(data['immagini'])})", data["versione"] == 7 and [s["type"] for s in rv["secs"]] == ["text", "img", "code"] and len(data["immagini"]) == 2)
@@ -159,7 +163,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
     pg.goto("file://" + R + "/app/stick-note.html")
     with pg.expect_file_chooser() as fc:
-        pg.click("#loadBtn")
+        voceMenu(pg, "import")
     check("Importa apre subito la scelta del file", fc.value is not None)
     fc.value.set_files(os.path.join(TMP, "backup.json")); pg.wait_for_timeout(300)
     pg.locator("#mBtns button", has_text="Aggiungi").click()

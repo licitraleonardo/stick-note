@@ -27,7 +27,8 @@ def export(html_path):
         b = p.chromium.launch(args=["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}))
         ctx = b.new_context(accept_downloads=True); pg = ctx.new_page()
         pg.goto("file://" + html_path); pg.wait_for_timeout(400)
-        with pg.expect_download() as dl: pg.click("#saveBtn")
+        pg.click("#menuBtn"); pg.wait_for_timeout(200)
+        with pg.expect_download() as dl: pg.click("#menu [data-m=export]")
         data = json.load(open(dl.value.path(), encoding="utf-8")); b.close(); return data
 
 def build(base, spec):
