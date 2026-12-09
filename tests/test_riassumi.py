@@ -130,8 +130,7 @@ with sync_playwright() as p:
                 ws.on_message(dal_browser)
             pg.route_web_socket("**/api/dettatura*", al_ponte)
         pg.goto(BASE); pg.wait_for_timeout(700)
-        pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding: qui si prova il pannello
-        pg.locator("#mBtns button").click(); pg.wait_for_timeout(500)   # e via il suo avviso
+        pg.click("#obEsempio"); pg.wait_for_timeout(650)   # via l'onboarding: qui si prova il pannello
         carica_esempio(pg)                                 # la bacheca di partenza, caricata come la caricherebbe un utente
         pg.click("#sumBtn"); pg.wait_for_timeout(500)
         return ctx, pg

@@ -285,6 +285,11 @@ main{padding:18px 20px 96px}      /* in fondo ci sta il gruppo flottante */
 .rz-xy::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;opacity:0;transition:opacity .15s}
 .card:hover .rz-xy::after,.card.resizing .rz-xy::after{opacity:.4}
 .card.dragging{opacity:.6;outline:2px dashed var(--ink);outline-offset:2px;z-index:3}
+/* il comando che lampeggia quando un messaggio lo nomina: la frase indica una cosa
+   che vedi, invece di spiegare dov'è. Chi ha chiesto meno animazioni lo vede fisso. */
+@keyframes indica{0%,100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 0 0 4px var(--fg)}}
+.icon.indica{animation:indica .85s 3}
+@media (prefers-reduced-motion:reduce){.icon.indica{animation:none;box-shadow:0 0 0 3px var(--fg)}}
 @keyframes nato{0%{box-shadow:0 0 0 3px var(--fg)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
 .card.nato{animation:nato 1.8s ease-out}
 @media (prefers-reduced-motion:reduce){.card.nato{animation:none}}
@@ -803,8 +808,12 @@ var TXT = {
   altreViste: "Altre viste",
   ordineAZ: "Ordine alfabetico",
   ordineAZc: "A–Z",
+  ordineMio: "Torna all'ordine che ti eri fatto",
+  ordineMioc: "Il mio ordine",
   chiudiTutti: "Chiudi tutti gli stick",
   chiudiTuttiC: "Chiudi tutti",
+  riapri: "Riapri gli stick che hai chiuso",
+  riapriC: "Riapri",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
   copiato: "Copiato",
   file: "Da file…",
@@ -819,9 +828,7 @@ var TXT = {
   esportato: "Salvato «%s»",
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
-  obZero: "La bacheca la puoi far scrivere quando vuoi: scegli un ambito e premi «Crea la mia bacheca».",
-  obZeroDsk: "Il comando è il pulsante «Crea una bacheca», in alto a destra nella barra.",
-  obZeroTel: "Il comando è «Crea una bacheca», nel menu ⋯ in alto a destra.",
+  obZero: "Puoi sempre creare la tua bacheca dal pulsante in alto a destra",
   sostituisciAvviso: "Cancella quello che hai adesso: %s stick e %g viste. Non si torna indietro.",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
@@ -847,6 +854,7 @@ var TXT = {
   obRacconta: "Raccontami in due righe",
   obCrea: "Crea la mia bacheca",
   obEsempio: "Inizia da zero",
+  obTorna: "Torna alla bacheca",
   obAttesa: "Sto preparando la tua bacheca…",
   obScrive: "Scrivo gli stick (%s)",
   obGiu: "Il server non risponde",
@@ -1759,15 +1767,31 @@ function renderChips(total, list, on){
 }
 /* in fondo alla riga: le due azioni che stavano nei tre puntini. Compaiono alle stesse
    condizioni di prima, quindi quasi sempre la riga resta solo di filtri. */
+/* Due interruttori, non due comandi a senso unico. Prima "A–Z" buttava via
+   l'ordine che ti eri fatto e poi spariva, e "Chiudi tutti" spariva appena non
+   c'era piu' niente di aperto: entrambi si potevano premere una volta e basta. */
 function azioniChips(){
   var L = getLay(), box = document.createElement("span");
   box.className = "cend";
-  if (L.manual) box.appendChild(azioneChip(TXT.ordineAZ, TXT.ordineAZc, function(){
-    var l = getLay(); l.manual = false; l.order = []; setLay(l); render();
-  }));
-  if (L.open.filter(function(id){ return byId[id]; }).length > 1)
+  /* l'ordine a mano non si cancella: si mette da parte, cosi' ci si torna */
+  if (L.manual)
+    box.appendChild(azioneChip(TXT.ordineAZ, TXT.ordineAZc, function(){
+      var l = getLay(); l.manual = false; setLay(l); render();
+    }));
+  else if (L.order.length)
+    box.appendChild(azioneChip(TXT.ordineMio, TXT.ordineMioc, function(){
+      var l = getLay(); l.manual = true; setLay(l); render();
+    }));
+  var aperti = L.open.filter(function(id){ return byId[id]; });
+  if (aperti.length > 1)
     box.appendChild(azioneChip(TXT.chiudiTutti, TXT.chiudiTuttiC, function(){
-      var l = getLay(); l.open = []; setLay(l); render();
+      var l = getLay(); l.riapri = l.open.slice(); l.open = []; setLay(l); render();
+    }));
+  else if (L.riapri.filter(function(id){ return byId[id] && L.open.indexOf(id) < 0; }).length)
+    box.appendChild(azioneChip(TXT.riapri, TXT.riapriC, function(){
+      var l = getLay();
+      l.open = l.riapri.filter(function(id){ return byId[id]; });
+      l.riapri = []; setLay(l); render();
     }));
   return box;
 }
@@ -1824,13 +1848,17 @@ function cleanLay(L){
     if (o.w || o.h) size[id] = o;
   });
   function ids(a){ return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : []; }
-  return { manual: !!L.manual, order: ids(L.order), size: size, open: ids(L.open) };
+  /* "riapri": chi era aperto all'ultimo "chiudi tutti". Serve a tornare indietro,
+     ed essendo nella disposizione si ricorda anche dopo un ricaricamento. */
+  return { manual: !!L.manual, order: ids(L.order), size: size,
+           open: ids(L.open), riapri: ids(L.riapri) };
 }
 function getLay(){ var v = curView(); return cleanLay(v ? v.lay : layouts()[layKey()]); }
 function setLay(L){ updateCur(function(v){ v.lay = L; }); updMenuBtn(); }
 function isOpen(id){ return getLay().open.indexOf(id) > -1; }
 function openCard(id, scroll){
   var L = getLay(); if (L.open.indexOf(id) < 0) L.open.push(id);
+  L.riapri = [];                      /* apri a mano e il "riapri" non serve piu' */
   setLay(L); render();
   if (scroll){ var el = grid.querySelector('.card[data-id="' + id + '"]'); if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 }
@@ -2892,7 +2920,7 @@ var ob = $("ob"), obAmbiti = $("obAmbiti"), obTesto = $("obTesto"), obStato = $(
     obCrea = $("obCrea"), obEsempio = $("obEsempio"), obAnnulla = $("obAnnulla");
 var AMBITI = [["casa", "obCasa"], ["lavoro", "obLavoro"], ["studio", "obStudio"],
               ["sport", "obSport"], ["vita quotidiana", "obQuotidiana"], ["altro", "obAltro"]];
-var obScelti = {}, obPrimo = false, obCorsa = null;
+var obScelti = {}, obPrimo = false, obCorsa = null, obTorna = false;
 
 /* un id anonimo, solo per contare le prove: non dice niente di chi lo usa */
 function cliente(){
@@ -2942,6 +2970,10 @@ function obLavora(si, testo){
 }
 function apriOnboarding(){
   obChips(); obPronto(); obLavora(false, "");
+  /* Se una bacheca c'e' gia', la via d'uscita e' tornarci, non "iniziare da zero":
+     con due soli pulsanti che vanno avanti sembrava di averla perduta. */
+  obTorna = !!mineAll().length;
+  obEsempio.textContent = obTorna ? TXT.obTorna : TXT.obEsempio;
   ob.hidden = false;
   (obAmbiti.firstChild || obCrea).focus();
 }
@@ -2951,18 +2983,28 @@ function obFerma(){
 }
 /* "Inizia da zero": chiude l'onboarding e lascia la bacheca vuota, con la sua carta "+ Stick".
    Serve anche da via d'uscita quando il server è giù o le prove sono finite. */
-/* sotto i 600 px i pulsanti della barra se ne vanno nel menu ⋯: si guarda al
-   momento del clic, perché la finestra si può ridimensionare */
-function telefono(){ return !!window.matchMedia && matchMedia("(max-width:600px)").matches; }
 function obZeroOra(){
   obPrimo = false;
   if (dettaViva()) dettaChiudi();
   obFerma(); ob.hidden = true;
   setS(EKEY, "4");
-  /* è l'unica uscita da questa schermata: senza una riga che dica dov'è finito il
-     comando, l'onboarding sparisce e non si sa più come richiamarlo.
-     Dopo ob.hidden, non prima: .ob sta a z-index 70 e coprirebbe la finestra. */
-  avviso("obzero", TXT.obZero + " " + (telefono() ? TXT.obZeroTel : TXT.obZeroDsk));
+  /* Senza una riga che dica dov'è finito il comando, l'onboarding sparisce e non si
+     sa più come richiamarlo. Ma se stai solo tornando alla tua bacheca non c'è
+     niente da spiegare: il comando l'hai appena usato. */
+  if (obTorna) return;
+  toast(TXT.obZero, 5000);
+  indicaCrea();
+}
+/* Fa lampeggiare il comando che la riga ha appena nominato: così la frase indica
+   una cosa che vedi, invece di descriverla. Sul computer è il pulsante nella
+   barra; sul telefono quel pulsante sta nel menu ⋯, e lampeggia il ⋯. */
+function indicaCrea(){
+  var b = creaBtn && creaBtn.offsetParent ? creaBtn : menuBtn;
+  if (!b) return;
+  b.classList.remove("indica");
+  void b.offsetWidth;                                    /* riavvia l'animazione */
+  b.classList.add("indica");
+  setTimeout(function(){ b.classList.remove("indica"); }, 2600);
 }
 /* i gruppi che l'utente ha già: solo nomi, perché l'agente non faccia doppioni */
 function obContesto(){

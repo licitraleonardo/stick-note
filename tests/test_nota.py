@@ -93,8 +93,7 @@ with sync_playwright() as p:
                 ws.on_message(dal_browser)
             pg.route_web_socket("**/api/dettatura*", al_ponte)
         pg.goto(dove); pg.wait_for_timeout(800)
-        pg.click("#obEsempio"); pg.wait_for_timeout(250)   # via l'onboarding del primo avvio
-        pg.locator("#mBtns button").click(); pg.wait_for_timeout(400)   # e via il suo avviso
+        pg.click("#obEsempio"); pg.wait_for_timeout(650)   # via l'onboarding del primo avvio
         return ctx, pg, visti, detto
 
     # ---- il gruppo flottante ----

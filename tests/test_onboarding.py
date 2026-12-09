@@ -150,6 +150,16 @@ with sync_playwright() as p:
     ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
     pg.click("#creaBtn"); pg.wait_for_timeout(300)
     check("«Crea una bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
+    # con degli stick da qualche parte la via d'uscita è tornarci, non «iniziare da
+    # zero»: con due pulsanti che vanno avanti sembrava di aver perso la bacheca
+    check(f"e la via d'uscita dice «{pg.locator('#obEsempio').inner_text()}»",
+          pg.locator("#obEsempio").inner_text() == "Torna alla bacheca")
+    pg.click("#obEsempio"); pg.wait_for_timeout(400)
+    check(f"che riporta alla bacheca di prima, intatta ({carte(pg)} stick)",
+          not pg.locator("#ob").is_visible() and carte(pg) > 0)
+    check("senza spiegare niente: il comando l'hai appena usato",
+          not pg.locator("#modal").is_visible() and pg.locator("#toast.show").count() == 0)
+    pg.click("#creaBtn"); pg.wait_for_timeout(300)
     scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
     check(f"con la bacheca piena compaiono tutte e tre le scelte: {pulsanti(pg)}",
           pulsanti(pg) == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"])
@@ -185,14 +195,12 @@ with sync_playwright() as p:
     check(f"il pulsante dice «{pg.locator('#obEsempio').inner_text()}»",
           pg.locator("#obEsempio").inner_text() == "Inizia da zero")
     pg.click("#obEsempio"); pg.wait_for_timeout(400)
-    av = pg.locator("#mTxt").inner_text()
-    check(f"dice dove ritrovare il comando: '{av}'",
-          pg.locator("#modal").is_visible() and "Crea la mia bacheca" in av
-          and "in alto a destra nella barra" in av)
-    check("e si può mettere a tacere", pg.locator("#mCk").is_visible())
-    pg.locator("#mBtns button").click(); pg.wait_for_timeout(700)
-    check("senza la spunta non si ricorda niente",
-          pg.evaluate('localStorage.getItem("postit-zitto")') is None)
+    check("niente finestra da chiudere", not pg.locator("#modal").is_visible())
+    riga = pg.locator("#toast").inner_text()
+    check(f"una riga sola dice dov'è il comando: '{riga}'",
+          pg.locator("#toast.show").count() == 1 and "in alto a destra" in riga)
+    check("e quel pulsante lampeggia, così la riga indica una cosa che vedi",
+          "indica" in (pg.locator("#creaBtn").get_attribute("class") or ""))
     check(f"porta a una bacheca vuota ({carte(pg)} stick, viste {rows(pg)})",
           not pg.locator("#ob").is_visible() and carte(pg) == 0)
     check("con la carta «+ Stick» per il primo",
@@ -202,22 +210,18 @@ with sync_playwright() as p:
     check("e l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 0)
     ctx.close()
 
-    # ---- l'avviso si zittisce, sul telefono dice un'altra cosa ----
+    # ---- sul telefono lampeggia il ⋯, perché il comando sta lì dentro ----
     ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
     pg.click("#obEsempio"); pg.wait_for_timeout(400)
-    av = pg.locator("#mTxt").inner_text()
-    check(f"sul telefono manda al menu ⋯: '{av}'", "nel menu ⋯" in av and "nella barra" not in av)
-    pg.check("#mCkIn")
-    pg.locator("#mBtns button").click(); pg.wait_for_timeout(500)
-    check("spuntata la casella, se lo ricorda",
-          pg.evaluate('localStorage.getItem("postit-zitto")') == "obzero")
-    # ricomincio da capo: l'onboarding torna perché la bacheca è vuota di stick
-    pg.evaluate('localStorage.setItem("postit-esempi", "1")')   # "1" = primo avvio non finito
-    pg.reload(); pg.wait_for_timeout(900)
-    pg.click("#obEsempio"); pg.wait_for_timeout(500)
-    check("e la seconda volta non apre più nessuna finestra",
-          not pg.locator("#modal").is_visible() and not pg.locator("#ob").is_visible())
+    check("sul telefono il pulsante della barra non c'è", not pg.locator("#creaBtn").is_visible())
+    check("quindi lampeggia il menu ⋯",
+          "indica" in (pg.locator("#menuBtn").get_attribute("class") or ""))
+    check(f"e la riga è la stessa: '{pg.locator('#toast').inner_text()}'",
+          pg.locator("#toast.show").count() == 1)
+    pg.wait_for_timeout(2900)
+    check("passato un attimo, il pulsante torna normale",
+          "indica" not in (pg.locator("#menuBtn").get_attribute("class") or ""))
     ctx.close()
 
     # ---- quota finita ----
