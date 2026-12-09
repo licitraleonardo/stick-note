@@ -40,8 +40,8 @@ button{-webkit-tap-highlight-color:transparent}
 
 /* barra */
 .bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px 10px}
-.top{display:flex;gap:10px;align-items:flex-start}
-.brand{position:relative;display:flex;align-items:center;min-width:0;max-width:60%}
+.top{display:flex;gap:10px 16px;align-items:flex-start}
+.brand{position:relative;display:flex;align-items:center;min-width:0;flex:0 0 auto}
 .vlist{display:flex;flex-direction:column;gap:1px;min-width:0;max-height:min(46vh,340px);overflow:auto}
 .vrow{display:flex;align-items:center;gap:4px;min-width:0;border-radius:8px;touch-action:none}
 .vbtn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px 3px 4px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer}
@@ -158,9 +158,20 @@ button{-webkit-tap-highlight-color:transparent}
 .vnew{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer;opacity:.65}
 .vnew:hover{background:var(--hover);opacity:1}
 /* la ricerca cerca dentro la vista che guardi: sta coi filtri, non col titolo */
-.filtri{display:flex;gap:10px;align-items:flex-start;margin-top:10px}
-.fcols{flex:1 1 auto;min-width:0}
+/* tutto su una riga: la vista, i suoi gruppi col "+", le categorie. Quando non
+   ci sta va a capo da sola, che su un computer e' meglio dello scorrimento
+   laterale; e i due blocchi si possono chiudere col chevron sull'etichetta. */
+.sotto{display:flex;gap:10px;align-items:center;margin-top:10px}
+.fcols{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:flex-start;padding-top:3px}
+.fcols > *{min-width:0}
 .grow{position:relative}
+.chip .ic{display:inline-flex;width:14px;height:14px;margin-right:5px;vertical-align:-2px}
+.chip .ic svg{width:100%;height:100%}
+.chip .cv{display:inline-flex;width:13px;height:13px;margin-left:6px;opacity:.6;transition:transform .15s}
+.chip .cv svg{width:100%;height:100%}
+.chip.chiuso .cv{transform:rotate(-90deg)}
+.chip[disabled]{opacity:.35;cursor:default}
+.chip[disabled]:hover{background:transparent;color:var(--muted)}
 #q{flex:0 0 220px;min-width:0;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg)}
 #q:focus{outline:2px solid var(--codice-ink);outline-offset:1px}
 .tools{display:flex;gap:6px;align-items:center;margin-left:auto;position:relative}
@@ -170,13 +181,12 @@ button{-webkit-tap-highlight-color:transparent}
 .icon[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .add{height:36px;font-size:13px;font-weight:600;padding:0 12px;border-radius:8px;border:1px solid var(--mio-ink);background:var(--mio);color:var(--mio-ink);cursor:pointer;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.fcols > .chips,.fcols .grow + .chips{margin-top:6px}
-.fcols > .grow:first-child .chips{margin-top:0}
+
 .gchips .chip{border-radius:8px;font-weight:600}
 .grow .chips{margin-top:0}
 .chip{font-size:13px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 /* le azioni in fondo alla riga dei filtri: non sono filtri, quindi non hanno il loro aspetto */
-.cend{display:flex;gap:6px;margin-left:auto;align-items:center}
+.cend{display:flex;gap:6px;align-items:center}
 .chip.azione{background:transparent;border-color:transparent;color:var(--muted);font-weight:600}
 .chip.azione:hover{background:var(--hover);color:var(--fg)}
 .chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
@@ -363,6 +373,17 @@ body.fopen .start{display:none}   /* il modulo e' aperto: la carta "+ Stick" non
 /* trascinamento e lightbox */
 body.dropping::after{content:"";position:fixed;inset:8px;border:2px dashed var(--fg);border-radius:14px;opacity:.45;pointer-events:none;z-index:30}
 body.lb-open{overflow:hidden}
+/* il focus: lo stick sopra tutto il resto, solo da guardare */
+#foc{background:rgba(0,0,0,.6)}
+.fbox{position:relative;display:flex;align-items:center;gap:10px;width:100%;max-width:860px}
+.fbox .card.focus{flex:1 1 auto;max-height:84vh;overflow:auto;cursor:default;box-shadow:var(--pop-shadow)}
+.fbox .card.focus .inner{height:auto}
+.fnav{width:42px;height:42px;flex:0 0 auto;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
+.fnav:hover{background:var(--hover)}
+.fnav[disabled]{opacity:.3;cursor:default}
+.fnav svg{width:20px;height:20px}
+#focClose{top:-50px;right:0;position:absolute}
+@media (max-width:600px){ .fbox{gap:4px} .fnav{width:36px;height:36px} }
 .lb{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.86);display:flex;overflow:auto;padding:24px}
 .lb[hidden]{display:none}
 .lb img{margin:auto;max-width:100%;max-height:100%;border-radius:6px;background:#fff;cursor:zoom-in}
@@ -375,17 +396,18 @@ body.lb-open{overflow:hidden}
   .top{flex-wrap:wrap;gap:8px}
   .brand{order:1;flex:1 1 0;max-width:none}
   .tools{order:2}
+  .fcols{order:3;flex:1 1 100%;gap:0;padding-top:0}
+  .fcols > .chips{margin-top:6px}
   .grpbtn,.vrow .pin{font-size:17px}
   .dsk{display:none}
   #menuBtn.nomenu{display:inline-grid}
   .pop .it.m-only{display:flex}
   .pop hr.m-only{display:block}
-  .filtri{flex-direction:column;align-items:stretch;gap:0}
-  #q{order:-1;flex:1 1 auto;width:100%;margin-bottom:10px;font-size:16px;padding:10px 12px}
+  .sotto{flex-wrap:wrap;gap:8px;margin-top:8px}
+  #q{flex:1 1 100%;width:100%;font-size:16px;padding:10px 12px}
   .icon{width:40px;height:40px}
   .add{width:40px;height:40px;padding:0;font-size:22px;font-weight:500;line-height:1}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 2px;scrollbar-width:none}
-  .fcols > .chips,.fcols .grow + .chips{margin-top:6px}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:0 0 auto;white-space:nowrap;padding:8px 14px;font-size:14px}
   .pop .it{padding:11px 10px}
@@ -422,6 +444,10 @@ body.lb-open{overflow:hidden}
         <div class="vact" id="vact"></div>
       </div>
     </div>
+    <div class="fcols">
+      <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
+      <div class="chips" id="chips" role="group" data-ta="filtra"></div>
+    </div>
     <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
@@ -432,12 +458,10 @@ body.lb-open{overflow:hidden}
       <div class="pop" id="menu" role="menu"></div>
     </div>
   </div>
-  <div class="filtri">
-    <div class="fcols">
-      <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
-      <div class="chips" id="chips" role="group" data-ta="filtra"></div>
-    </div>
+  <div class="sotto">
     <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
+    <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop left" id="ordPop" role="menu"></div></div>
+    <span class="cend" id="azioni"></span>
   </div>
 </header>
 
@@ -518,6 +542,15 @@ body.lb-open{overflow:hidden}
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><button class="lbx" id="lbClose" type="button" data-ta="chiudi">×</button></div>
+
+<div class="modal" id="foc" hidden role="dialog" aria-modal="true">
+  <div class="fbox">
+    <button type="button" class="fnav" id="focPrev"></button>
+    <article class="card open focus" id="focCard" tabindex="-1"></article>
+    <button type="button" class="fnav" id="focNext"></button>
+    <button type="button" class="lbx" id="focClose" data-ta="chiudi">×</button>
+  </div>
+</div>
 
 <!-- ============ GRUPPI DI ESEMPIO ============
      Al primo avvio diventano gruppi normali.
@@ -837,15 +870,26 @@ var TXT = {
   eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g stick.",
   eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g stick.",
   eliminaGruppoSoloQ: "Eliminare %s?",
-  ordineAZ: "Ordine alfabetico",
-  ordineAZc: "A–Z",
-  ordineMio: "Torna all'ordine che ti eri fatto",
-  ordineMioc: "Il mio ordine",
-  chiudiTutti: "Chiudi tutti gli stick",
-  chiudiTuttiC: "Chiudi tutti",
-  riapri: "Riapri gli stick che hai chiuso",
-  riapriC: "Riapri",
+  ordine: "Ordine",
+  ordAz: "A–Z",
+  ordZa: "Z–A",
+  ordNew: "Dal più nuovo",
+  ordOld: "Dal più vecchio",
+  ordMio: "Il mio ordine",
+  soloAperti: "Solo aperti",
+  soloApertiT: "Mostra solo gli stick che hai aperto",
+  nascondi: "Nascondi",
+  mostra: "Mostra",
+  annullaMossa: "Annulla",
+  annullaMossaT: "Annulla l'ultima cosa che hai fatto (Ctrl+Z)",
+  avanti: "Avanti",
+  avantiT: "Rifai quello che hai annullato (Ctrl+Shift+Z)",
+  annullato: "Annullato",
+  rifatto: "Rifatto",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
+  focus: "Focus: guardalo e basta",
+  focusPrima: "Lo stick prima",
+  focusDopo: "Lo stick dopo",
   copiato: "Copiato",
   file: "Da file…",
   righe: "SIGLA | significato | dettaglio | categoria",
@@ -957,6 +1001,9 @@ function toast(msg, ms){
 /* ============ SALVATAGGIO (localStorage, oppure memoria se il browser lo blocca) ============ */
 var KEY = "postit-miei", CKEY = "postit-categorie", GKEY = "postit-gruppi", SKEY = "postit-gruppo", THKEY = "postit-tema",
     VKEY = "postit-versione", OLD_T = "postit-titolo";
+/* la storia per "Annulla"/"Avanti": zitta finche' la pagina non e' in piedi, se no
+   il primo avvio - che crea il gruppo di partenza - diventerebbe una mossa da annullare */
+var STORIA = { pila: [], avanti: [], pending: null, zitto: true, MAX: 30 }, ST_KEYS = [];
 var MEM = Object.create(null);
 /* una copia con data-spazio="…" sull'html tiene i suoi dati separati da quelli delle altre copie nello stesso browser */
 var NS = document.documentElement.getAttribute("data-spazio") || "";
@@ -975,7 +1022,7 @@ function keysS(prefix){
   return out.map(function(k){ return k.slice(NS.length); });
 }
 function load(k){ try { var v = JSON.parse(getS(k) || "[]"); return Array.isArray(v) ? v : []; } catch(e){ return []; } }
-function save(k, a){ return setS(k, JSON.stringify(a)); }
+function save(k, a){ primaDiSalvare(k); return setS(k, JSON.stringify(a)); }
 function mineAll(){ return load(KEY).filter(function(m){ return m && typeof m.k === "string" && typeof m.id === "string"; }); }
 function saveMine(a){ return save(KEY, a); }
 
@@ -1689,6 +1736,7 @@ $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePo
 function closePops(){
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
   vPop.classList.remove("show"); gPop.classList.remove("show");
+  ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
   chiudiFwd();                        /* "Inoltra" nasce e muore dentro la card */
   var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
 }
@@ -1721,13 +1769,15 @@ function renderGChips(items, on){
   var s = selGroups(), n = {};
   gchips.innerHTML = "";
   items.forEach(function(i){ n[i.grp] = (n[i.grp] || 0) + 1; });
-  var tutti = s.length > 1 ? [{ id: "", name: TXT.gruppi, n: items.length }] : [];
-  tutti.concat(s.map(function(id){ return { id: id, name: groupName(id), n: n[id] || 0 }; })).forEach(function(g){
+  var etich = s.length > 1, chiuso = etich && !!getLay().hg;
+  var tutti = etich ? [{ id: "", name: TXT.gruppi, n: items.length }] : [];
+  tutti.concat(chiuso ? [] : s.map(function(id){ return { id: id, name: groupName(id), n: n[id] || 0 }; })).forEach(function(g){
     var b = document.createElement("button"), active = g.id ? on.indexOf(g.id) > -1 : !on.length;
-    b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(active));
+    b.type = "button"; b.className = "chip" + (!g.id && chiuso ? " chiuso" : ""); b.setAttribute("aria-pressed", String(active));
     if (g.id) b.setAttribute("data-grp", g.id);
     b.innerHTML = '<span class="nm">' + esc(g.name) + '</span><span class="n">' + g.n + '</span>' +
-      (g.id ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>' : '');
+      (g.id ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>'
+            : '<span class="cv" data-cv="hg" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.gruppi.toLowerCase()) + '">' + CHEV + '</span>');
     function filtra(){
       var f = flt(), k = on.indexOf(g.id);
       f.g = on.slice(); if (k > -1) f.g.splice(k, 1); else f.g.push(g.id);
@@ -1736,6 +1786,7 @@ function renderGChips(items, on){
     }
     b.onclick = function(e){
       if (e.target.tagName === "INPUT") return;              /* lo stai rinominando */
+      if (apriChiudi(e)) return;                             /* il chevron chiude il blocco */
       if (!g.id){ setFlt({ g: [], c: flt().c }); render(); return; }
       /* la x: via da questa vista, o - se questa e' l'unica sua casa - via del tutto */
       if (b.classList.contains("armed")){ deleteGroup(g.id); render(); return; }
@@ -1762,6 +1813,7 @@ function renderGChips(items, on){
     };
     gchips.appendChild(b);
   });
+  if (chiuso) return;
   var piu = document.createElement("button");
   piu.type = "button"; piu.className = "chip azione"; piu.id = "piuGrp";
   piu.setAttribute("aria-haspopup", "true"); piu.setAttribute("aria-expanded", gPop.classList.contains("show"));
@@ -1811,12 +1863,15 @@ gPop.addEventListener("click", function(e){
 /* ============ FILTRI PER CATEGORIA ============ */
 function renderChips(total, list, on){
   chips.innerHTML = "";
-  [{ key: "", name: TXT.categorie, n: total }].concat(list).forEach(function(c){
+  var chiuso = !!getLay().hc;
+  [{ key: "", name: TXT.categorie, n: total }].concat(chiuso ? [] : list).forEach(function(c){
     var b = document.createElement("button"), active = c.key ? on.indexOf(c.key) > -1 : !on.length;
-    b.type = "button"; b.className = "chip"; b.setAttribute("aria-pressed", String(active));
+    b.type = "button"; b.className = "chip" + (!c.key && chiuso ? " chiuso" : ""); b.setAttribute("aria-pressed", String(active));
     b.innerHTML = esc(c.name) + '<span class="n">' + c.n + '</span>' +
-      (c.user && active && on.length === 1 ? '<span class="x" data-delcat="1" title="' + esc(TXT.eliminaCat) + '">×</span>' : '');
+      (c.user && active && on.length === 1 ? '<span class="x" data-delcat="1" title="' + esc(TXT.eliminaCat) + '">×</span>' : '') +
+      (c.key ? '' : '<span class="cv" data-cv="hc" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.categorie.toLowerCase()) + '">' + CHEV + '</span>');
     b.onclick = function(e){
+      if (apriChiudi(e)) return;                             /* il chevron chiude il blocco */
       if (b.classList.contains("armed")){ deleteCat(c.key); return; }
       if (e.target.getAttribute && e.target.getAttribute("data-delcat")){ arm(b, fmt(TXT.eliminaCatQ, c.name)); return; }
       var f = flt();
@@ -1826,44 +1881,123 @@ function renderChips(total, list, on){
     };
     chips.appendChild(b);
   });
-  chips.appendChild(azioniChips());
 }
-/* in fondo alla riga: le due azioni che stavano nei tre puntini. Compaiono alle stesse
-   condizioni di prima, quindi quasi sempre la riga resta solo di filtri. */
-/* Due interruttori, non due comandi a senso unico. Prima "A–Z" buttava via
-   l'ordine che ti eri fatto e poi spariva, e "Chiudi tutti" spariva appena non
-   c'era piu' niente di aperto: entrambi si potevano premere una volta e basta. */
-function azioniChips(){
-  var L = getLay(), box = document.createElement("span");
-  box.className = "cend";
-  /* l'ordine a mano non si cancella: si mette da parte, cosi' ci si torna */
-  if (L.manual)
-    box.appendChild(azioneChip(TXT.ordineAZ, TXT.ordineAZc, function(){
-      var l = getLay(); l.manual = false; setLay(l); render();
-    }));
-  else if (L.order.length)
-    box.appendChild(azioneChip(TXT.ordineMio, TXT.ordineMioc, function(){
-      var l = getLay(); l.manual = true; setLay(l); render();
-    }));
-  var aperti = L.open.filter(function(id){ return byId[id]; });
-  if (aperti.length > 1)
-    box.appendChild(azioneChip(TXT.chiudiTutti, TXT.chiudiTuttiC, function(){
-      var l = getLay(); l.riapri = l.open.slice(); l.open = []; setLay(l); render();
-    }));
-  else if (L.riapri.filter(function(id){ return byId[id] && L.open.indexOf(id) < 0; }).length)
-    box.appendChild(azioneChip(TXT.riapri, TXT.riapriC, function(){
-      var l = getLay();
-      l.open = l.riapri.filter(function(id){ return byId[id]; });
-      l.riapri = []; setLay(l); render();
-    }));
-  return box;
+/* il chevron sull'etichetta chiude il suo blocco di chip: su una riga sola
+   con dieci categorie serve un modo per togliersele dai piedi */
+function apriChiudi(e){
+  var cv = e.target.closest && e.target.closest("[data-cv]");
+  if (!cv) return false;
+  var k = cv.getAttribute("data-cv"), l = getLay();
+  l[k] = !l[k]; setLay(l); render();
+  return true;
 }
-function azioneChip(titolo, testo, fn){
+/* ============ LA RIGA SOTTO: cerca, ordine, e le azioni ============ */
+var ANN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></svg>';
+var RIF = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h2"/></svg>';
+var ordBtn = $("ordBtn"), ordPop = $("ordPop"), azioni = $("azioni");
+function azioneChip(titolo, testo, fn, icona, spento){
   var b = document.createElement("button");
-  b.type = "button"; b.className = "chip azione"; b.textContent = testo;
+  b.type = "button"; b.className = "chip azione";
+  b.innerHTML = (icona ? '<span class="ic">' + icona + '</span>' : '') + '<span class="nm">' + esc(testo) + '</span>';
   b.title = titolo; b.setAttribute("aria-label", titolo);
-  b.onclick = fn;
+  if (spento) b.disabled = true; else b.onclick = fn;
   return b;
+}
+/* "Ordine" c'e' sempre, perche' A–Z non e' l'unico modo: prima era un interruttore
+   che spariva appena l'avevi premuto. "Il mio ordine" compare solo se te ne sei
+   fatto uno trascinando. */
+function renderSotto(){
+  var L = getLay(), m = ordMode(L);
+  ordBtn.innerHTML = '<span class="nm">' + esc(TXT.ordine + ": " + ordLabel(m)) + '</span><span class="cv">' + CHEV + '</span>';
+  ordBtn.title = TXT.ordine; ordBtn.setAttribute("aria-label", TXT.ordine + ": " + ordLabel(m));
+  if (ordPop.classList.contains("show")) renderOrdPop();
+  azioni.innerHTML = "";
+  var aperti = L.open.filter(function(id){ return byId[id]; }).length;
+  if (!aperti && L.soloAperti){ L.soloAperti = false; setLay(L); }
+  if (aperti){
+    var sa = azioneChip(TXT.soloApertiT, TXT.soloAperti, function(){
+      var l = getLay(); l.soloAperti = !l.soloAperti; setLay(l); render();
+    });
+    sa.className = "chip"; sa.setAttribute("aria-pressed", String(!!L.soloAperti));
+    azioni.appendChild(sa);
+  }
+  azioni.appendChild(azioneChip(TXT.annullaMossaT, TXT.annullaMossa, annulla, ANN, !STORIA.pila.length));
+  azioni.appendChild(azioneChip(TXT.avantiT, TXT.avanti, rifai, RIF, !STORIA.avanti.length));
+}
+function renderOrdPop(){
+  var m = ordMode(), h = "";
+  ORDINI.forEach(function(k){
+    if (k === "mio" && !getLay().order.length) return;
+    h += '<button type="button" class="it' + (k === m ? " on" : "") + '" data-ord="' + k + '"><span class="nm">' +
+      esc(ordLabel(k)) + '</span></button>';
+  });
+  ordPop.innerHTML = h;
+}
+ordBtn.onclick = function(e){
+  e.stopPropagation();
+  var aperto = ordPop.classList.contains("show"); closePops();
+  if (aperto) return;
+  renderOrdPop(); ordPop.classList.add("show"); ordBtn.setAttribute("aria-expanded", "true");
+};
+ordPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("button[data-ord]"); if (!b) return;
+  var l = getLay(); l.ord = b.getAttribute("data-ord"); l.manual = l.ord === "mio"; setLay(l);
+  closePops(); render();
+});
+
+/* ============ ANNULLA / AVANTI ============ */
+/* La storia dei dati, non di quello che guardi: rimette uno stick cancellato, un
+   gruppo con dentro i suoi stick, una vista, un import andato storto. Filtri,
+   ordine e stick aperti non si toccano - se no "Annulla" tornerebbe indietro di
+   un clic su un chip. Sta in memoria e un ricaricamento la azzera: trenta copie
+   della bacheca in localStorage mangerebbero lo spazio che serve alla bacheca. */
+function istantanea(){ var o = {}; ST_KEYS.forEach(function(k){ o[k] = getS(k) || ""; }); return o; }
+/* le viste portano dentro anche i filtri accesi: per capire se e' cambiato
+   qualcosa di vero, quelli non li guardo */
+function senzaFiltri(o){
+  var l; try { l = JSON.parse(o[VWKEY] || "[]"); } catch(e){ l = []; }
+  return o[KEY] + "|" + o[CKEY] + "|" + o[GKEY] + "|" + JSON.stringify((l || []).map(function(v){
+    return [v.id, v.name, v.sel];
+  }));
+}
+function primaDiSalvare(k){
+  if (!STORIA || STORIA.zitto || ST_KEYS.indexOf(k) < 0 || STORIA.pending) return;
+  var prima = STORIA.pending = istantanea();
+  /* un clic = un passo: i salvataggi dello stesso giro si uniscono */
+  setTimeout(function(){
+    STORIA.pending = null;
+    if (senzaFiltri(prima) === senzaFiltri(istantanea())) return;
+    STORIA.pila.push(prima);
+    if (STORIA.pila.length > STORIA.MAX) STORIA.pila.shift();
+    STORIA.avanti = [];
+    renderSotto();
+  }, 0);
+}
+function rimetti(o){
+  var cera = {}; mineAll().forEach(function(m){ cera[m.id] = 1; });
+  var fl = {}; load(VWKEY).forEach(function(v){ fl[v.id] = v.flt; });
+  STORIA.zitto = true;
+  ST_KEYS.forEach(function(k){ if (k !== VWKEY) setS(k, o[k]); });
+  var viste; try { viste = JSON.parse(o[VWKEY] || "[]"); } catch(e){ viste = []; }
+  (viste || []).forEach(function(v){ if (fl[v.id]) v.flt = fl[v.id]; });   /* i filtri restano come li hai */
+  save(VWKEY, viste || []);
+  STORIA.zitto = false;
+  var tornati = mineAll().filter(function(m){ return !cera[m.id]; }).map(function(m){ return m.id; });
+  if (tornati.length) segnaNuovi(tornati);
+  render();
+}
+function annulla(){
+  if (!STORIA.pila.length) return;
+  STORIA.avanti.push(istantanea());
+  rimetti(STORIA.pila.pop());
+  toast(TXT.annullato);
+}
+function rifai(){
+  if (!STORIA.avanti.length) return;
+  STORIA.pila.push(istantanea());
+  rimetti(STORIA.avanti.pop());
+  toast(TXT.rifatto);
 }
 
 /* ============ BACHECA ============ */
@@ -1887,8 +2021,29 @@ function copy(text, btn){
   if (navigator.clipboard && window.isSecureContext){ navigator.clipboard.writeText(text).then(done, fallback); setTimeout(fallback, 700); }
   else fallback();
 }
+/* l'occhio: guarda e basta, non modifica */
+var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 var ICLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
 function btn(a, label, icon){ return '<button type="button" data-a="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + icon + '</button>'; }
+/* il contenuto di uno stick: lo disegnano la bacheca e il focus, che e' lo stesso
+   stick ingrandito sopra tutto il resto */
+function dentro(i, allv){
+  return '<div class="inner">' +
+    (allv ? '<div class="grp">' + esc(i.gname) + '</div>' : '') +
+    '<div class="head"><div class="k">' + esc(i.k) + '</div><span class="tag">' +
+      esc(i.cat === "mio" ? TXT.notaTag : i.cname.toLowerCase()) + '</span></div>' +
+    (i.t ? '<div class="t">' + esc(i.t) + '</div>' : '') +
+    (i.secs.length ? '<div class="secs">' + i.secs.map(function(x, n){
+      var head = x.title ? '<div class="sect">' + esc(x.title) + '</div>' : '';
+      var cpb = '<button type="button" class="cp" data-cp="' + n + '" title="' + esc(TXT.copia) + '" aria-label="' + esc(TXT.copia) + '">' + ICOPY + '</button>';
+      var body = x.type === "code" ? '<div class="cell code">' + cpb + '<pre>' + esc(x.body) + '</pre></div>'
+        : x.type === "img" ? '<div class="imgs">' + x.imgs.map(function(m){
+            return '<img class="im im-' + m.s + '" data-img="' + m.id + '" alt="">'; }).join("") + '</div>'
+        : '<div class="cell">' + cpb + '<div class="txt">' + esc(x.body) + '</div></div>';
+      return '<section class="sec sec-' + x.type + '">' + head + body + '</section>';
+    }).join("") + '</div>' : '') +
+    '</div>';
+}
 function renderStart(){
   var box = document.createElement("div"), b = document.createElement("button");
   box.className = "start"; b.type = "button"; b.className = "c-mio";
@@ -1899,6 +2054,7 @@ function renderStart(){
 
 /* ============ DISPOSIZIONE: ordine, misure e post-it aperti di ogni vista ============ */
 var LKEY = "postit-layout", VWKEY = "postit-viste", CVKEY = "postit-vista";
+ST_KEYS = [KEY, CKEY, GKEY, VWKEY];
 function layKey(sel){ var s = sel === undefined ? selGroups() : selIds(sel); return s.length > 1 && s.length === groups().length ? "*" : s.slice().sort().join(","); }
 function layouts(){ try { var o = JSON.parse(getS(LKEY) || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch(e){ return {}; } }
 function cleanLay(L){
@@ -1911,28 +2067,46 @@ function cleanLay(L){
     if (o.w || o.h) size[id] = o;
   });
   function ids(a){ return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : []; }
-  /* "riapri": chi era aperto all'ultimo "chiudi tutti". Serve a tornare indietro,
-     ed essendo nella disposizione si ricorda anche dopo un ricaricamento. */
-  return { manual: !!L.manual, order: ids(L.order), size: size,
-           open: ids(L.open), riapri: ids(L.riapri) };
+  /* "ord": come sono ordinati gli stick; "hg"/"hc": i blocchi di chip chiusi;
+     "soloAperti": l'interruttore della riga sotto. Tutto per vista. */
+  var o = { manual: !!L.manual, order: ids(L.order), size: size,
+            open: ids(L.open), hg: !!L.hg, hc: !!L.hc, soloAperti: !!L.soloAperti };
+  if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
+  return o;
 }
 function getLay(){ var v = curView(); return cleanLay(v ? v.lay : layouts()[layKey()]); }
 function setLay(L){ updateCur(function(v){ v.lay = L; }); updMenuBtn(); }
 function isOpen(id){ return getLay().open.indexOf(id) > -1; }
 function openCard(id, scroll){
   var L = getLay(); if (L.open.indexOf(id) < 0) L.open.push(id);
-  L.riapri = [];                      /* apri a mano e il "riapri" non serve piu' */
   setLay(L); render();
   if (scroll){ var el = grid.querySelector('.card[data-id="' + id + '"]'); if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 }
 function closeCard(id){ var L = getLay(); L.open = L.open.filter(function(x){ return x !== id; }); setLay(L); render(); }
 function lastOpen(){ var o = getLay().open.filter(function(id){ return byId[id]; }); return o[o.length - 1]; }
-/* ordine manuale: quelli spostati nel loro ordine, i nuovi in fondo in ordine alfabetico */
+/* Quando e' nato: l'id se lo porta dietro (uid = prefisso + Date.now in base 36),
+   quindi "dal piu' nuovo" non chiede niente ai dati. Gli stick arrivati insieme
+   da un import hanno lo stesso istante: fra loro restano in ordine alfabetico. */
+function nato(id){ return parseInt(String(id).slice(1, 9), 36) || 0; }
+var ORDINI = ["az", "za", "new", "old", "mio"];
+function ordMode(L){
+  L = L || getLay();
+  if (ORDINI.indexOf(L.ord) > -1) return L.ord === "mio" && !L.order.length ? "az" : L.ord;
+  return L.manual ? "mio" : "az";                 /* bacheche di prima del chip "Ordine" */
+}
+function ordLabel(m){ return TXT[{ az: "ordAz", za: "ordZa", "new": "ordNew", old: "ordOld", mio: "ordMio" }[m]]; }
+/* items arriva gia' in ordine alfabetico, da all() */
 function ordered(items){
-  var L = getLay(); if (!L.manual) return items;
-  var pos = Object.create(null); L.order.forEach(function(id, n){ pos[id] = n; });
-  return items.filter(function(i){ return i.id in pos; }).sort(function(a, b){ return pos[a.id] - pos[b.id]; })
-    .concat(items.filter(function(i){ return !(i.id in pos); }));
+  var L = getLay(), m = ordMode(L);
+  if (m === "mio"){
+    var pos = Object.create(null); L.order.forEach(function(id, n){ pos[id] = n; });
+    return items.filter(function(i){ return i.id in pos; }).sort(function(a, b){ return pos[a.id] - pos[b.id]; })
+      .concat(items.filter(function(i){ return !(i.id in pos); }));
+  }
+  if (m === "za") return items.slice().reverse();
+  if (m === "new") return items.slice().sort(function(a, b){ return nato(b.id) - nato(a.id); });
+  if (m === "old") return items.slice().sort(function(a, b){ return nato(a.id) - nato(b.id); });
+  return items;
 }
 
 /* griglia a colonne; ogni post-it occupa da 1 colonna a tutta la larghezza.
@@ -2012,12 +2186,14 @@ function renderGrid(){
   byId = {}; every.forEach(function(i){ byId[i.id] = i; });
   chips.style.display = every.length ? "" : "none";
   renderChips(items.length, list, cOn);
+  renderSotto();
   grid.innerHTML = "";
   var cols = lastCols = gridCols(); grid.style.setProperty("--cols", cols);
   if (!items.length){ if (selGroups().length) renderStart(); return; }
 
   var q = norm(state.q);
   var shown = items.filter(function(i){
+    if (L.soloAperti && L.open.indexOf(i.id) < 0) return false;
     if (cOn.length && cOn.indexOf(chipKey(i, allv)) < 0) return false;
     return !q || norm(i.k + " " + i.t + " " + i.secs.map(function(x){ return x.title + " " + (x.body || ""); }).join(" ")).indexOf(q) > -1;
   });
@@ -2032,21 +2208,8 @@ function renderGrid(){
     c.setAttribute("data-id", i.id);
     c.style.gridColumn = "span " + spanOf(z, open, cols);
     if (hh) c.style.height = hh + "px";
-    c.innerHTML = '<div class="inner">' +
-      (allv ? '<div class="grp">' + esc(i.gname) + '</div>' : '') +
-      '<div class="head"><div class="k">' + esc(i.k) + '</div><span class="tag">' +
-        esc(i.cat === "mio" ? TXT.notaTag : i.cname.toLowerCase()) + '</span></div>' +
-      (i.t ? '<div class="t">' + esc(i.t) + '</div>' : '') +
-      (i.secs.length ? '<div class="secs">' + i.secs.map(function(x, n){
-        var head = x.title ? '<div class="sect">' + esc(x.title) + '</div>' : '';
-        var cpb = '<button type="button" class="cp" data-cp="' + n + '" title="' + esc(TXT.copia) + '" aria-label="' + esc(TXT.copia) + '">' + ICOPY + '</button>';
-        var body = x.type === "code" ? '<div class="cell code">' + cpb + '<pre>' + esc(x.body) + '</pre></div>'
-          : x.type === "img" ? '<div class="imgs">' + x.imgs.map(function(m){
-              return '<img class="im im-' + m.s + '" data-img="' + m.id + '" alt="">'; }).join("") + '</div>'
-          : '<div class="cell">' + cpb + '<div class="txt">' + esc(x.body) + '</div></div>';
-        return '<section class="sec sec-' + x.type + '">' + head + body + '</section>';
-      }).join("") + '</div>' : '') +
-      '</div><div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
+    c.innerHTML = dentro(i, allv) +
+      '<div class="acts">' + btn("focus", TXT.focus, EYE) + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + btn("close", TXT.chiudi, ICLOSE) + '</div>' +
       (big && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (big ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
@@ -2055,6 +2218,7 @@ function renderGrid(){
       var ab = e.target.closest && e.target.closest("[data-a]"), a = ab && ab.getAttribute("data-a"),
           cpb = e.target.closest && e.target.closest("[data-cp]");
       if (cpb){ copy(i.secs[+cpb.getAttribute("data-cp")].body, cpb); return; }
+      if (a === "focus"){ apriFocus(i.id); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
         if (!arm(ab, TXT.conferma)) return;
@@ -2199,7 +2363,7 @@ function moveCard(id, dir){
   var full = ordered(all()).map(function(i){ return i.id; }).filter(function(x){ return x !== id; }), p = full.indexOf(target);
   if (p < 0) return;
   full.splice(after ? p + 1 : p, 0, id);
-  var L = getLay(); L.manual = true; L.order = full; setLay(L);
+  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = full; setLay(L);
   render();
   /* la freccia resta selezionata: Invio o le frecce della tastiera continuano a spostarlo */
   var el = grid.querySelector('.card[data-id="' + id + '"]');
@@ -2246,7 +2410,7 @@ function endDrag(save){
   var full = ordered(all()).map(function(i){ return i.id; }).filter(function(x){ return x !== d.id; });
   var p = next ? full.indexOf(next) : (prev ? full.indexOf(prev) + 1 : full.length);
   full.splice(p < 0 ? full.length : p, 0, d.id);
-  var L = getLay(); L.manual = true; L.order = full; setLay(L);
+  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = full; setLay(L);
   render();
 }
 document.addEventListener("pointerup", function(){ if (rsz) endResize(); else endDrag(true); });
@@ -2373,6 +2537,46 @@ function deleteView(id){
 }
 
 /* ============ LIGHTBOX ============ */
+/* ============ FOCUS: lo stick sopra tutto il resto ============ */
+/* Guarda e basta: niente modifica, niente cestino. Le frecce passano allo stick
+   prima e dopo, nell'ordine in cui stanno nella bacheca. */
+var foc = $("foc"), focCard = $("focCard"), focPrev = $("focPrev"), focNext = $("focNext"), focId = "";
+focPrev.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+focNext.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+focPrev.title = focPrev.setAttribute("aria-label", TXT.focusPrima) || TXT.focusPrima;
+focNext.title = focNext.setAttribute("aria-label", TXT.focusDopo) || TXT.focusDopo;
+function focLista(){ return [].map.call(grid.querySelectorAll(".card"), function(c){ return c.getAttribute("data-id"); }); }
+function apriFocus(id){
+  var i = byId[id]; if (!i) return;
+  closePops(); focId = id;
+  focCard.className = "card open focus c-" + i.cat;
+  focCard.innerHTML = dentro(i, true);
+  hydrate(focCard);
+  foc.hidden = false;
+  var l = focLista(), k = l.indexOf(id);
+  focPrev.disabled = k < 1; focNext.disabled = k < 0 || k >= l.length - 1;
+  focCard.scrollTop = 0; focCard.focus();
+}
+function chiudiFocus(){
+  if (foc.hidden) return;
+  foc.hidden = true; focCard.innerHTML = "";
+  var el = focId && grid.querySelector('.card[data-id="' + focId + '"]');
+  focId = ""; if (el) el.focus();
+}
+function focusVicino(d){
+  var l = focLista(), k = l.indexOf(focId);
+  if (k < 0 || !l[k + d]) return;
+  apriFocus(l[k + d]);
+}
+focPrev.onclick = function(){ focusVicino(-1); };
+focNext.onclick = function(){ focusVicino(1); };
+$("focClose").onclick = chiudiFocus;
+foc.addEventListener("click", function(e){ if (e.target === foc || e.target.classList.contains("fbox")) chiudiFocus(); });
+focCard.addEventListener("click", function(e){
+  var cpb = e.target.closest && e.target.closest("[data-cp]");
+  if (cpb){ var i = byId[focId]; if (i) copy(i.secs[+cpb.getAttribute("data-cp")].body, cpb); return; }
+  if (e.target.classList && e.target.classList.contains("im")) openLb(e.target.src);
+});
 function openLb(src){ if (!src) return; lbImg.src = src; lb.classList.remove("full"); lb.hidden = false; document.body.classList.add("lb-open"); }
 function closeLb(){ lb.hidden = true; lbImg.removeAttribute("src"); document.body.classList.remove("lb-open"); }
 lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.toggle("full"); return; } closeLb(); });
@@ -2389,9 +2593,23 @@ document.addEventListener("keydown", function(e){
     if (e.key === "Escape"){ e.preventDefault(); if (!lb.hidden) closeLb(); else if (formVuoto()) closeForm(); }
     return;
   }
+  if (!foc.hidden){
+    if (e.key === "Escape"){ e.preventDefault(); if (!lb.hidden) closeLb(); else chiudiFocus(); return; }
+    if (!lb.hidden) return;
+    if (e.key === "ArrowLeft"){ e.preventDefault(); focusVicino(-1); }
+    if (e.key === "ArrowRight"){ e.preventDefault(); focusVicino(1); }
+    return;
+  }
   var ae = document.activeElement,
       typing = ae && (/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) || ae.isContentEditable);
   if (e.key === "/" && !typing){ e.preventDefault(); qInput.focus(); return; }
+  /* Ctrl+Z e Ctrl+Shift+Z: dentro un campo lasciamo fare al browser, che la' sta
+     annullando quello che stai scrivendo */
+  if ((e.ctrlKey || e.metaKey) && !typing && /^[zZyY]$/.test(e.key)){
+    e.preventDefault();
+    if (e.key.toLowerCase() === "y" || e.shiftKey) rifai(); else annulla();
+    return;
+  }
   if (e.key === "Escape"){
     if (reg){ annullaVoce(); return; }                   /* sta registrando: Escape butta via */
     if (!lb.hidden){ closeLb(); return; }
@@ -3800,6 +4018,7 @@ voceBtn.addEventListener("click", voce);
 /* ============ AVVIO ============ */
 migrate(); seedExamples(); ensureDefaultGroup(); ensureViews(); adoptOrphans(false);
 applyTexts(); applyTheme(); paintCats(); gcCats(); render(); gcImages();
+STORIA.zitto = false;
 if (API){ sumBtn.hidden = false; notaBtn.hidden = false; voceBtn.hidden = false; }  /* senza backend non servono */
 if (obPrimo) apriOnboarding();                           /* primo avvio con un backend configurato */
 if (!LS) setTimeout(function(){ toast(TXT.soloMemoria, 6000); }, 400);

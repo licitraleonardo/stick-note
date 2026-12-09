@@ -12,12 +12,32 @@ with sync_playwright() as p:
     card(pg, "CR").click(); pg.wait_for_timeout(200)
     c = card(pg, "CR"); cb = c.bounding_box(); ab = c.locator(".acts").bounding_box()
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)
-    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 4)
+    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 5)
     c.locator("[data-a=close]").click(); pg.wait_for_timeout(150)
     check("chiudi: torna piccolo", "open" not in card(pg, "CR").get_attribute("class"))
     card(pg, "CR").click(); card(pg, "CR").locator("[data-a=edit]").click(); pg.wait_for_timeout(150)
     check("matita: apre la modifica", pg.locator("#form").is_visible() and pg.locator("#fk").input_value() == "CR")
     pg.click("#fCancel"); pg.wait_for_timeout(150)
+    # l'occhiolino: lo stick sopra tutto il resto, da guardare e basta
+    card(pg, "CR").locator("[data-a=focus]").click(); pg.wait_for_timeout(300)
+    check(f"occhio: il focus si apre su '{pg.locator('#focCard .k').inner_text()}'",
+          not pg.locator("#foc").is_hidden() and pg.locator("#focCard .k").inner_text() == "CR")
+    check("e non si modifica: niente matita, niente cestino",
+          pg.locator("#focCard [data-a]").count() == 0 and pg.locator("#focCard .cp").count() > 0)
+    copre = pg.evaluate("""(() => {
+      const r = document.querySelector('#focCard').getBoundingClientRect();
+      const e = document.elementFromPoint(r.left - 40, r.top + 20);
+      return e && e.closest('#foc') ? 'il fondale' : (e ? e.className : '');
+    })()""")
+    check(f"la bacheca dietro non si tocca: sotto il dito c'è {copre}", copre == "il fondale")
+    titolo = pg.locator("#focCard .k").inner_text()
+    pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(250)
+    check(f"freccia destra: passa allo stick dopo ({pg.locator('#focCard .k').inner_text()})",
+          pg.locator("#focCard .k").inner_text() != titolo)
+    pg.keyboard.press("ArrowLeft"); pg.wait_for_timeout(250)
+    check("freccia sinistra: torna indietro", pg.locator("#focCard .k").inner_text() == titolo)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    check("Escape chiude il focus", pg.locator("#foc").is_hidden())
     card(pg, "CR").locator("[data-a=del]").click()
     check(f"cestino: chiede conferma '{card(pg, 'CR').locator('[data-a=del]').inner_text()}'", card(pg, "CR").locator("[data-a=del]").inner_text() == "Conferma")
     card(pg, "CR").locator("[data-a=del]").click(); pg.wait_for_timeout(150)

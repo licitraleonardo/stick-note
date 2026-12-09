@@ -109,6 +109,8 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | …di più gruppi | finestra | Eliminare la vista «Lavoro»? Clienti, Fornitori ci sono solo qui: si eliminano anche, con 12 stick. | `eliminaVistaGruppiQn` | |
 | premo la × su un gruppo che sta anche in altre viste | toast | «Clienti» tolto da questa vista | `toltoDaVista` | |
 | premo la × su un gruppo che sta solo qui | il chip stesso, per 3 s | Eliminare «Clienti» (12 stick)? | `eliminaGruppoSoloQ` | |
+| annullo l'ultima mossa | toast | Annullato | `annullato` | |
+| …e la rifaccio | toast | Rifatto | `rifatto` | |
 | copio il testo di una sezione | il pulsante, per 1,2 s | Copiato | `copiato` | |
 | la bacheca filtrata è vuota | al centro | Nessuno stick | `nessuno` | |
 | un gruppo è ancora vuoto | al centro | + Stick · Il primo di questo gruppo | `primo`, `primoT` | |

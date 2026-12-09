@@ -29,6 +29,17 @@ with sync_playwright() as p:
           gchips(pg) == ["Gruppi32", "Diritto privato15", "Latino giuridico17", "+"] and cchips(pg)[0] == "Categorie32")
     check(f"ordine e aperti: {ids(pg)[:4]}", ids(pg)[:4] == ["Contratto", "Requisiti del contratto", "Pacta sunt servanda", "Fatto illecito"] and pg.locator("#grid > .card.open").count() == 2)
     pg.screenshot(path=R + "/tests/shots/p0_privato.png")
+    # tutto su una riga: coi suoi undici chip di categoria la riga va a capo, e i
+    # due blocchi si chiudono dal chevron sull'etichetta
+    alto = pg.evaluate("Math.round(document.getElementById('grid').getBoundingClientRect().top)")
+    pg.locator("#chips .chip .cv").first.click(); pg.wait_for_timeout(250)
+    basso = pg.evaluate("Math.round(document.getElementById('grid').getBoundingClientRect().top)")
+    check(f"chiuse le categorie resta l'etichetta: {cchips(pg)}", cchips(pg) == ["Categorie32"])
+    check(f"e l'intestazione si accorcia ({alto} → {basso})", basso < alto - 30)
+    pg.locator("#gchips .chip .cv").first.click(); pg.wait_for_timeout(250)
+    check(f"e lo stesso i gruppi, col «+» che se ne va con loro: {gchips(pg)}", gchips(pg) == ["Gruppi32"])
+    pg.locator("#gchips .chip .cv").first.click(); pg.locator("#chips .chip .cv").first.click(); pg.wait_for_timeout(250)
+    check(f"riaperti, tornano tutti ({len(gchips(pg))} + {len(cchips(pg))})", len(gchips(pg)) == 4 and len(cchips(pg)) == 11)
     pg.locator("#gchips .chip", has_text="Latino giuridico").click(); pg.wait_for_timeout(200)
     check(f"solo Latino: {len(ids(pg))} post-it, categorie {cchips(pg)}", len(ids(pg)) == 17 and cchips(pg)[0] == "Categorie17" and len(cchips(pg)) == 5 and pg.locator("#grid .card .grp").count() == 0)
     pg.screenshot(path=R + "/tests/shots/p1_filtro_gruppo.png")

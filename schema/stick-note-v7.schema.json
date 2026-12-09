@@ -95,7 +95,11 @@
                   "properties": { "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }, "h": { "type": "number", "minimum": 60, "maximum": 6000 } }
                 }
               },
-              "open": { "type": "array", "items": { "type": "string" } }
+              "open": { "type": "array", "items": { "type": "string" } },
+              "ord": { "enum": ["az", "za", "new", "old", "mio"], "description": "come sono ordinati gli stick; assente = alfabetico (o 'mio' se manual)" },
+              "hg": { "type": "boolean", "description": "la riga dei gruppi è chiusa" },
+              "hc": { "type": "boolean", "description": "la riga delle categorie è chiusa" },
+              "soloAperti": { "type": "boolean", "description": "mostra solo gli stick aperti" }
             }
           },
           "flt": {
