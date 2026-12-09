@@ -3,6 +3,14 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def righe(pg, pop):
+    """I gruppi e le categorie stanno nel loro pannello: lo apro e leggo le righe."""
+    chip = "#gchips .chip" if pop == "#gPop" else "#chips .chip"
+    if not pg.locator(pop + ".show").count():
+        pg.wait_for_timeout(330); pg.locator(chip).click(); pg.wait_for_selector(pop + ".show")
+    sel = " .it[data-grp] .nm" if pop == "#gPop" else " .it[data-cat] .nm"
+    return pg.locator(pop + sel).all_inner_texts()
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 def titoli(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(e => e.textContent)")
 def chip(pg, t): return pg.locator("#azioni .chip").nth(0 if t == "Annulla" else 1)
@@ -33,15 +41,19 @@ with sync_playwright() as p:
 
     # anche un filtro è una mossa: «Annulla» lo spegne
     def filtro(pg):
-        e = pg.locator("#chips .chip[aria-pressed=true]")
-        return " ".join(e.first.inner_text().split()) if e.count() else ""
+        return " ".join(pg.locator("#chips .chip .nm").inner_text().split())
+    def spuntaCat(pg, nome):
+        if not pg.locator("#cPop.show").count():
+            pg.locator("#chips .chip").click(); pg.wait_for_selector("#cPop.show")
+        pg.locator("#cPop .it", has=pg.locator(".nm", has_text=nome)).first.click(); pg.wait_for_timeout(300)
+        pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
 
-    pg.locator("#chips .chip", has_text="Nota").first.click(); pg.wait_for_timeout(250)
-    check(f"acceso un filtro di categoria ({filtro(pg)})", filtro(pg).startswith("Nota"))
+    spuntaCat(pg, "Nota")
+    check(f"spuntata una categoria ({filtro(pg)})", filtro(pg) == "Categorie: Nota")
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
-    check(f"«Annulla» lo spegne ({filtro(pg) or 'nessuna spunta'})", filtro(pg) == "")
+    check(f"«Annulla» la toglie ({filtro(pg)})", filtro(pg) == "Categorie")
     chip(pg, "Avanti").click(); pg.wait_for_timeout(400)
-    check(f"«Avanti» lo riaccende ({filtro(pg)})", filtro(pg).startswith("Nota"))
+    check(f"«Avanti» la rimette ({filtro(pg)})", filtro(pg) == "Categorie: Nota")
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
 
     # un altro «Annulla» e si torna ai dati: Beta
@@ -54,13 +66,13 @@ with sync_playwright() as p:
     check("Ctrl+Z fa la stessa cosa", "Beta" in pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)"))
 
     # un gruppo intero, coi suoi stick dentro
-    pg.click("#piuGrp"); pg.wait_for_timeout(250)
+    pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
     pg.locator("#gPop [data-new]").click(); pg.wait_for_timeout(200)
     pg.keyboard.type("Prove"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
-    gruppi = pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)")
+    gruppi = righe(pg, "#gPop")
     check(f"gruppo nuovo: {gruppi}", "Prove" in gruppi)
     chip(pg, "Annulla").click(); pg.wait_for_timeout(400)
-    gruppi = pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)")
+    gruppi = righe(pg, "#gPop")
     check(f"«Annulla» se lo riprende: {gruppi}", "Prove" not in gruppi)
 
     # il testo di uno stick
@@ -86,15 +98,17 @@ with sync_playwright() as p:
     def quanti(): return len(pg.evaluate("JSON.parse(localStorage.getItem('postit-miei') || '[]')"))
     def gruppi(): return len(pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi') || '[]')"))
     pieno, gr0 = quanti(), gruppi()
-    pg.locator("#gchips .chip", has=pg.locator(".nm", has_text="Gergo")).locator(".x").click(); pg.wait_for_timeout(300)
-    check("la × su un gruppo che vive solo qui chiede conferma", pg.locator("#gchips .chip.armed").count() == 1)
-    pg.locator("#gchips .chip.armed").click(); pg.wait_for_timeout(600)
+    if not pg.locator("#gPop.show").count():
+        pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
+    pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Gergo")).locator(".x").click(); pg.wait_for_timeout(300)
+    check("la × su un gruppo che vive solo qui chiede conferma", pg.locator("#gPop .it.armed").count() == 1)
+    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(600)
     check(f"eliminato il gruppo se ne vanno anche i suoi stick ({pieno} → {quanti()})",
           gruppi() == gr0 - 1 and quanti() < pieno - 20)
     chip(pg, "Annulla").click(); pg.wait_for_timeout(600)
     check(f"«Annulla» rimette il gruppo e tutti i suoi stick ({quanti()})",
           gruppi() == gr0 and quanti() == pieno and
-          "Gergo di progetto" in pg.evaluate("[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)"))
+          "Gergo di progetto" in righe(pg, "#gPop"))
 
     # dove stanno e quanto sono grandi: anche quello e' una mossa
     c = card(pg, "Alfa"); c.click(); pg.wait_for_timeout(300)
@@ -117,7 +131,6 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(700)
     check("dopo un ricaricamento non c'è più niente da annullare",
           chip(pg, "Annulla").is_disabled() and chip(pg, "Avanti").is_disabled())
-    check("ma la bacheca è quella giusta", "Beta" in titoli(pg) and "Prove" not in pg.evaluate(
-        "[...document.querySelectorAll('#gchips .chip .nm')].map(e => e.textContent)"))
+    check("ma la bacheca è quella giusta", "Beta" in titoli(pg) and "Prove" not in righe(pg, "#gPop"))
     ctx.close(); b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

@@ -5,6 +5,14 @@ import json, shutil, re, tempfile
 TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def righe(pg, pop):
+    """I gruppi e le categorie stanno nel loro pannello: lo apro e leggo le righe."""
+    chip = "#gchips .chip" if pop == "#gPop" else "#chips .chip"
+    if not pg.locator(pop + ".show").count():
+        pg.wait_for_timeout(330); pg.locator(chip).click(); pg.wait_for_selector(pop + ".show")
+    sel = " .it[data-grp] .nm" if pop == "#gPop" else " .it[data-cat] .nm"
+    return pg.locator(pop + sel).all_inner_texts()
+
 def voceMenu(pg, m):
     """I comandi della bacheca stanno nel menu ⋯, non più uno per uno nella barra."""
     pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
@@ -17,7 +25,7 @@ def menu(pg): pg.wait_for_timeout(330); pg.click("#viewBtn"); pg.wait_for_select
 def add_grp(pg, name):
     if not pg.locator("#gPop").is_visible():
         pg.keyboard.press("Escape"); pg.wait_for_timeout(330)      # un pannello aperto coprirebbe la riga
-        pg.click("#piuGrp"); pg.wait_for_selector("#gPop.show")
+        pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
     pg.locator("#gPop [data-add]", has_text=name).first.click(); pg.wait_for_timeout(250)
 def gov(pg, name):
     if pg.locator("#grpName").inner_text() == name: return
@@ -142,18 +150,21 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append("lucchetto: " + str(e)))
     pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
     nome0 = pg.locator("#grpName").inner_text()
-    xi, piu = pg.locator("#gchips .x").count(), pg.locator("#piuGrp").count()
+    pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
+    xi, piu = pg.locator("#gPop .it .x").count(), pg.locator("#gPop [data-new]").count()
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
     pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(300)   # uno aperto, per i bordi
     pg.click("#lockBtn"); pg.wait_for_timeout(500)
     check("il lucchetto si chiude sulla vista",
           pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).find(v => v.lock) !== undefined")
           and pg.locator("#lockBtn.on").count() == 1)
-    check(f"spariscono le × sui gruppi e il «+» ({xi} e {piu} prima)",
-          xi > 0 and piu == 1 and pg.locator("#gchips .x").count() == 0 and pg.locator("#piuGrp").count() == 0)
+    pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
+    check(f"nel pannello spariscono le × e il «+ Nuovo gruppo» ({xi} e {piu} prima)",
+          xi > 0 and piu == 1 and pg.locator("#gPop .it .x").count() == 0
+          and pg.locator("#gPop [data-new]").count() == 0 and pg.locator("#gPop .it").count() > 0)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
     check("e niente frecce per spostare né bordi per ridimensionare",
           pg.locator("#grid .mv").count() == 0 and pg.locator("#grid .card.open .rz").count() == 0)
-    check("i filtri si chiudono da soli",
-          pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).find(v => v.lock).lay.hc") is True)
     aperti = pg.locator("#grid > .card.open").count()
     pg.locator("#grid > .card:not(.open)").first.click(); pg.wait_for_timeout(350)
     check("e uno stick chiuso non si apre più", pg.locator("#grid > .card.open").count() == aperti)
@@ -174,8 +185,9 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(700)
     check("il lucchetto resta chiuso anche dopo un ricaricamento", pg.locator("#lockBtn.on").count() == 1)
     pg.click("#lockBtn"); pg.wait_for_timeout(500)
-    check("riaperto, torna tutto", pg.locator("#gchips .x").count() == xi and pg.locator("#piuGrp").count() == 1
-          and pg.locator("#grid .mv").count() > 0)
+    pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
+    check("riaperto, torna tutto", pg.locator("#gPop .it .x").count() == xi
+          and pg.locator("#gPop [data-new]").count() == 1 and pg.locator("#grid .mv").count() > 0)
     ctx.close()
 
     # telefono

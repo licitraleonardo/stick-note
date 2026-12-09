@@ -21,7 +21,7 @@ Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esem
   "viste": [{
     "id": "v…", "name": "Tirocinio",                    // name vuoto = si chiama come i suoi gruppi
     "sel": "gA,gB,gC",                                    // gruppi nell'ordine dei filtri
-    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [], "hg": false, "hc": false },
+    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [] },
     "flt": { "g": [], "c": [] }                           // filtri accesi; vuoti = tutti
   }],
   "vista": "v…"
@@ -36,7 +36,6 @@ Cosa fa l'import (`importJSON` in `app/stick-note.html`):
 - `ord`: come sono ordinati gli stick — `az`, `za`, `new` (dal più nuovo), `old`, `mio`. Assente vuol dire `az`, o `mio` se c'è `manual: true`: le bacheche salvate prima del chip «Ordine» si leggono così senza conversioni.
 - `lock` (sulla vista, accanto a `lay`): la vista è bloccata. Il lucchetto non tocca gli stick, ma mette in pausa nome, gruppi, elimina e duplica, e il trascinare e ridimensionare.
 - `pin`: gli stick fissati, che tengono il loro posto quando gli altri si spostano (e non si trascinano).
-- `hg` / `hc`: la riga dei gruppi o quella delle categorie è chiusa (il chevron sull'etichetta). Lo schema v7 li accetta senza modifiche, perché `lay` non è chiuso.
 - Il vecchio `riapri` (chi era aperto all'ultimo «Chiudi tutti») non c'è più: quel comando è stato sostituito da «Annulla»/«Avanti» e da «Solo aperti». Nei salvataggi vecchi viene semplicemente ignorato.
 - Misure: `w` è la frazione della larghezza della griglia (con 5 colonne, 0.6 = 3 colonne); `h` in pixel, tra 60 e 6000. Senza misura un post-it aperto è un quadrato di due colonne.
 

@@ -18,7 +18,7 @@
   --bg:#F4F2EC;--fg:#23211C;--muted:#6B675D;--line:#DDD8CC;--hover:#EFECE4;
   --card-shadow:0 1px 0 rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.06);--pop-shadow:0 10px 30px rgba(0,0,0,.14);
   --mio:#E5DBFF;--mio-ink:#3D2A80;
-  --codice-ink:#173F73;
+  --codice-ink:#173F73;--fissa:#C4362B;
   --code:#FBFAF6;--chip:#FFFFFF;
   --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
 }
@@ -27,7 +27,7 @@
   --bg:#17181B;--fg:#ECEAE4;--muted:#A19D93;--line:#33343A;--hover:#2C2D33;
   --card-shadow:none;--pop-shadow:0 10px 30px rgba(0,0,0,.5);
   --mio:#2A2342;--mio-ink:#C9B8FF;
-  --codice-ink:#A9CBFA;
+  --codice-ink:#A9CBFA;--fissa:#FF8F85;
   --code:#101113;--chip:#222328;
 }
 *{box-sizing:border-box}
@@ -205,10 +205,18 @@ button{-webkit-tap-highlight-color:transparent}
    chiude il blocco e non si accende mai, i chip accanto si spuntano. Niente
    chip invertito: con dieci categorie una fila di rettangoli neri si legge male. */
 .chip[aria-pressed="true"]{border-color:var(--fg);font-weight:600}
-.chip .fl{display:inline-grid;place-items:center;width:13px;height:13px;margin-right:6px;vertical-align:-2px;border:1.5px solid currentColor;border-radius:4px;opacity:.4}
-.chip .fl svg{width:11px;height:11px;display:block}
-.chip[aria-pressed="true"] .fl{opacity:1;background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.fl{display:inline-grid;place-items:center;width:14px;height:14px;border:1.5px solid currentColor;border-radius:4px;opacity:.4}
+.fl svg{width:11px;height:11px;display:block}
+.pop .it[aria-pressed="true"] .fl{opacity:1;background:var(--fg);border-color:var(--fg);color:var(--bg)}
+.pop .it[aria-pressed="true"] .nm{font-weight:600}
+.pop .it .x{margin-left:6px;font-weight:700;opacity:0}
+.pop .it:hover .x,.pop .it:focus-visible .x,.pop .it.armed .x{opacity:.75}
+@media (hover:none){.pop .it .x{opacity:.75}}
+/* se un filtro e' acceso l'etichetta smette di essere grigia: se no non sai perche' ne vedi meno */
+.chip.etich.filtrata{color:var(--fg)}
 .chip.etich{background:transparent;border-color:transparent;color:var(--muted);font-weight:600}
+.chip.etich[aria-expanded="true"]{background:var(--hover);color:var(--fg)}
+.chip.etich[aria-expanded="true"] .cv{transform:rotate(180deg)}
 .chip.etich:hover{background:var(--hover);color:var(--fg)}
 .chip .n{opacity:.6;margin-left:4px}
 .gchips .pin{width:auto;max-width:200px;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;letter-spacing:0}
@@ -385,6 +393,9 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card .fix button:hover,.card .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
 .card .fix button.on{opacity:1;background:color-mix(in srgb, currentColor 14%, transparent)}
 .card .fix svg,.card .vis svg{width:18px;height:18px;display:block}
+/* la puntina sta storta, come una puntina vera, e da fissata si accende di rosso */
+.card .fix svg{transform:rotate(-32deg)}
+.card .fix button.on{color:var(--fissa)}
 /* da chiuso stanno sopra al testo: un fondo che li stacca, se no si leggono male */
 .card:not(.open) .fix button,.card:not(.open) .vis button{background:var(--chip);box-shadow:0 0 0 1px var(--line)}
 /* i due pulsanti stanno nell'angolo: la riga sotto gli fa posto */
@@ -490,7 +501,7 @@ body.lb-open{overflow:hidden}
     </div>
     <div class="fcols">
       <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
-      <div class="chips" id="chips" role="group" data-ta="filtra"></div>
+      <div class="grow"><div class="chips" id="chips" role="group" data-ta="filtra"></div><div class="pop left" id="cPop" role="menu"></div></div>
     </div>
     <div class="sotto">
       <button class="icon" id="sumBtn" type="button" hidden data-ta="riassumi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button>
@@ -929,6 +940,8 @@ var TXT = {
   annullato: "Annullato",
   rifatto: "Rifatto",
   ridimensiona: "Trascina per ridimensionare, doppio clic per tornare com'era",
+  spuntatiG: "spuntati",
+  spuntateC: "spuntate",
   blocca: "Blocca la vista: non la cambi per sbaglio",
   sblocca: "Sblocca la vista",
   bloccata: "Vista bloccata",
@@ -1032,7 +1045,7 @@ function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).r
 
 /* ============ DOM ============ */
 function $(id){ return document.getElementById(id); }
-var grid = $("grid"), chips = $("chips"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
+var grid = $("grid"), chips = $("chips"), cPop = $("cPop"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
     creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
@@ -1702,7 +1715,6 @@ btitle.addEventListener("click", function(e){
     closePops();
     var l = !bloccata();
     updateCur(function(v){ v.lock = l; });
-    if (l){ var L = getLay(); L.hg = true; L.hc = true; setLay(L); }   /* bloccata: i filtri si chiudono da soli */
     render(); renderHeader(); toast(l ? TXT.bloccata : TXT.sbloccata);
     return;
   }
@@ -1793,7 +1805,8 @@ $("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePo
 $("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
 function closePops(){
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
-  vPop.classList.remove("show"); gPop.classList.remove("show");
+  vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show");
+  [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
   ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
   chiudiFwd();                        /* "Inoltra" nasce e muore dentro la card */
   var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
@@ -1824,73 +1837,43 @@ document.addEventListener("click", function(){ closePops(); });
    fondo apre i gruppi da aggiungere e il nuovo. Prima tutto questo stava in un
    menu sotto il titolo della vista, cioe' dove non lo cercavi. */
 var gchips = $("gchips"), gPop = $("gPop");
-function renderGChips(items, on){
-  var s = selGroups(), n = {}, bloc = bloccata();
-  gchips.innerHTML = "";
-  items.forEach(function(i){ n[i.grp] = (n[i.grp] || 0) + 1; });
-  var etich = s.length > 1, chiuso = etich && !!getLay().hg;
-  var tutti = etich ? [{ id: "", name: TXT.gruppi, n: items.length }] : [];
-  tutti.concat(chiuso ? [] : s.map(function(id){ return { id: id, name: groupName(id), n: n[id] || 0 }; })).forEach(function(g){
-    var b = document.createElement("button"), active = g.id ? on.indexOf(g.id) > -1 : false;
-    b.type = "button"; b.className = "chip" + (!g.id ? " etich" : "") + (!g.id && chiuso ? " chiuso" : "");
-    if (g.id) b.setAttribute("aria-pressed", String(active));
-    if (g.id) b.setAttribute("data-grp", g.id);
-    b.innerHTML = (g.id ? casella(active) : '') + '<span class="nm">' + esc(g.name) + '</span><span class="n">' + g.n + '</span>' +
-      (g.id && !bloc ? '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(g.id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>'
-            : g.id ? '' : '<span class="cv" data-cv="hg" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.gruppi.toLowerCase()) + '">' + CHEV + '</span>');
-    function filtra(){
-      var f = flt(), k = on.indexOf(g.id);
-      f.g = on.slice(); if (k > -1) f.g.splice(k, 1); else f.g.push(g.id);
-      if (f.g.length >= s.length) f.g = [];
-      setFlt(f); render();
-    }
-    b.onclick = function(e){
-      if (e.target.tagName === "INPUT") return;              /* lo stai rinominando */
-      /* l'etichetta non e' un filtro: apre e chiude il blocco, e basta */
-      if (!g.id){ var L = getLay(); L.hg = !L.hg; setLay(L); render(); return; }
-      /* la x: via da questa vista, o - se questa e' l'unica sua casa - via del tutto */
-      if (b.classList.contains("armed")){ deleteGroup(g.id); render(); return; }
-      if (e.target.getAttribute && e.target.getAttribute("data-viagrp")){
-        if (!canRemoveHere(g.id)){
-          var q = mineAll().filter(function(m){ return m.grp === g.id; }).length;
-          arm(b, fmt(TXT.eliminaGruppoSoloQ, "«" + g.name + "»" + (q ? " (" + q + " stick)" : "")));
-          return;
-        }
-        removeFromView(g.id); render(); toast(fmt(TXT.toltoDaVista, g.name));
-        return;
-      }
-      /* Il filtro scatta subito: aspettare il doppio clic per 280 ms si sentiva.
-         Il secondo clic allora rifa' il giro - che rimette il filtro com'era - e
-         apre il campo per rinominare, sul chip appena ridisegnato. */
-      var now = Date.now(), doppio = gLast.id === g.id && now - gLast.t < 280;
-      gLast = doppio ? { id: "", t: 0 } : { id: g.id, t: now };
-      filtra();
-      if (!doppio || bloc) return;
-      /* il campo prende il posto del chip intero, non del nome dentro: dentro un
-         pulsante la barra spaziatrice lo avrebbe premuto a ogni parola */
-      var nb = gchips.querySelector('[data-grp="' + g.id + '"]');
-      if (nb) inlineInput(nb, g.name, true, function(v){ renameGroup(g.id, v); render(); });
-    };
-    gchips.appendChild(b);
-  });
-  if (chiuso || bloc) return;
-  var piu = document.createElement("button");
-  piu.type = "button"; piu.className = "chip azione"; piu.id = "piuGrp";
-  piu.setAttribute("aria-haspopup", "true"); piu.setAttribute("aria-expanded", gPop.classList.contains("show"));
-  piu.title = TXT.aggiungiGruppo; piu.setAttribute("aria-label", TXT.aggiungiGruppo);
-  piu.textContent = "+";
-  piu.onclick = function(e){
+/* Nella barra restano due chip soli: "Gruppi" e "Categorie". Il clic apre il
+   pannello, dove ogni gruppo e ogni categoria ha la sua casella - come la pila
+   delle viste. Prima i chip stavano tutti in riga: con sette gruppi e dodici
+   categorie l'intestazione era una parete di pillole. */
+function etichettaFiltro(nodo, testo, quanti, nomi, molti, apri, pop){
+  nodo.innerHTML = "";
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip etich" + (nomi.length ? " filtrata" : "");
+  b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", String(pop.classList.contains("show")));
+  /* se hai spuntato qualcosa l'etichetta lo dice: "Categorie: Nota" o "Categorie: 3 spuntate" */
+  var dice = testo + (!nomi.length ? "" : ": " + (nomi.length <= 2 ? nomi.join(", ") : nomi.length + " " + molti));
+  b.innerHTML = '<span class="nm">' + esc(dice) + '</span>' +
+    '<span class="n">' + quanti + '</span><span class="cv">' + CHEV + '</span>';
+  b.onclick = function(e){
     e.stopPropagation();
-    var aperto = gPop.classList.contains("show"); closePops();
-    if (!aperto) apriGPop();
+    var aperto = pop.classList.contains("show"); closePops();
+    if (!aperto) apri();
   };
-  gchips.appendChild(piu);
+  nodo.appendChild(b);
+  return b;
 }
-var gLast = { id: "", t: 0 };
-/* il pannellino del "+": i gruppi che non sono in questa vista, e il nuovo */
+/* il pannello dei gruppi: quelli della vista con la loro casella, poi quelli
+   da aggiungere e il nuovo. La x toglie il gruppo da questa vista - o, se e'
+   la sua unica casa, lo elimina davvero dopo conferma. */
+function renderGChips(items, on){
+  etichettaFiltro(gchips, TXT.gruppi, items.length, on.map(groupName), TXT.spuntatiG, apriGPop, gPop);
+}
 function apriGPop(){
-  var s = selGroups(), counts = {}, h = "";
+  var s = selGroups(), counts = {}, h = "", on = flt().g, bloc = bloccata();
   mineAll().forEach(function(m){ counts[m.grp] = (counts[m.grp] || 0) + 1; });
+  s.forEach(function(id){
+    var att = on.indexOf(id) > -1;
+    h += '<button type="button" class="it riga" data-grp="' + id + '" aria-pressed="' + att + '"><span class="ck">' +
+      casella(att) + '</span><span class="nm">' + esc(groupName(id)) + '</span><span class="n">' + (counts[id] || 0) + '</span>' +
+      (bloc ? '' : '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>') + '</button>';
+  });
+  if (bloc){ gPop.innerHTML = h; apriPop(gPop, gchips.firstChild); return; }
   var altri = groups().filter(function(g){ return s.indexOf(g.id) < 0; });
   if (altri.length){
     h += '<div class="lbl">' + esc(TXT.aggiungiGruppo) + '</div>';
@@ -1901,49 +1884,84 @@ function apriGPop(){
   }
   h += '<button type="button" class="it" data-new="1"><span class="ck">+</span><span class="nm">' + esc(TXT.nuovoGruppoMenu) + '</span></button>';
   gPop.innerHTML = h;
-  var b = document.getElementById("piuGrp");
-  gPop.style.left = "0";
-  gPop.classList.add("show");
-  /* si apre sotto il "+", ma senza uscire dallo schermo */
-  if (b){
-    var largo = gPop.offsetWidth, posto = gPop.parentNode.clientWidth - largo;
-    gPop.style.left = Math.max(0, Math.min(b.offsetLeft, posto)) + "px";
-  }
-  if (b) b.setAttribute("aria-expanded", "true");
+  apriPop(gPop, gchips.firstChild);
 }
+var gLast = { id: "", t: 0 };
 gPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
   var ad = b.getAttribute("data-add");
   if (ad){ closePops(); addToView([ad]); render(); return; }
-  if (b.getAttribute("data-new"))
+  if (b.getAttribute("data-new")){
     inlineInput(b, "", false, function(v){ closePops(); addToView([ensureGroup(v)]); render(); });
+    return;
+  }
+  var id = b.getAttribute("data-grp"); if (!id) return;
+  if (b.classList.contains("armed")){ deleteGroup(id); render(); apriGPop(); return; }
+  if (e.target.getAttribute && e.target.hasAttribute("data-viagrp")){
+    if (!canRemoveHere(id)){
+      var q = mineAll().filter(function(m){ return m.grp === id; }).length;
+      arm(b, fmt(TXT.eliminaGruppoSoloQ, "«" + groupName(id) + "»" + (q ? " (" + q + " stick)" : "")));
+      return;
+    }
+    removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, groupName(id)));
+    apriGPop(); return;
+  }
+  /* doppio clic sul nome: lo rinomini qui dentro, come le viste */
+  var now = Date.now(), doppio = gLast.id === id && now - gLast.t < 280;
+  gLast = doppio ? { id: "", t: 0 } : { id: id, t: now };
+  if (doppio){
+    inlineInput(b, groupName(id), true, function(v){ renameGroup(id, v); render(); apriGPop(); });
+    return;
+  }
+  var f = flt(), ons = f.g.slice(), k = ons.indexOf(id);
+  if (k > -1) ons.splice(k, 1); else ons.push(id);
+  if (ons.length >= selGroups().length) ons = [];
+  f.g = ons; setFlt(f); render(); apriGPop();
 });
 
 /* ============ FILTRI PER CATEGORIA ============ */
 function renderChips(total, list, on){
-  chips.innerHTML = "";
-  var chiuso = !!getLay().hc;
-  var bloc = bloccata();
-  [{ key: "", name: TXT.categorie, n: total }].concat(chiuso ? [] : list).forEach(function(c){
-    var b = document.createElement("button"), active = c.key ? on.indexOf(c.key) > -1 : false;
-    b.type = "button"; b.className = "chip" + (!c.key ? " etich" : "") + (!c.key && chiuso ? " chiuso" : "");
-    if (c.key) b.setAttribute("aria-pressed", String(active));
-    b.innerHTML = (c.key ? casella(active) : '') + esc(c.name) + '<span class="n">' + c.n + '</span>' +
-      (c.user && active && !bloc && on.length === 1 ? '<span class="x" data-delcat="1" title="' + esc(TXT.eliminaCat) + '">×</span>' : '') +
-      (c.key ? '' : '<span class="cv" data-cv="hc" title="' + esc((chiuso ? TXT.mostra : TXT.nascondi) + " " + TXT.categorie.toLowerCase()) + '">' + CHEV + '</span>');
-    b.onclick = function(e){
-      /* l'etichetta non e' un filtro: apre e chiude il blocco, e basta */
-      if (!c.key){ var L = getLay(); L.hc = !L.hc; setLay(L); render(); return; }
-      if (b.classList.contains("armed")){ deleteCat(c.key); return; }
-      if (e.target.getAttribute && e.target.getAttribute("data-delcat")){ arm(b, fmt(TXT.eliminaCatQ, c.name)); return; }
-      var f = flt(), k = on.indexOf(c.key);
-      f.c = on.slice(); if (k > -1) f.c.splice(k, 1); else f.c.push(c.key);
-      if (f.c.length >= list.length) f.c = [];
-      setFlt(f); render();
-    };
-    chips.appendChild(b);
+  CATS = list;
+  var nomi = on.map(function(k){ var c = list.filter(function(x){ return x.key === k; })[0]; return c ? c.name : k; });
+  etichettaFiltro(chips, TXT.categorie, total, nomi, TXT.spuntateC, apriCPop, cPop);
+}
+/* il pannello delle categorie: una casella per una, e la x per quelle tue */
+var CATS = [];
+function apriCPop(){
+  var on = flt().c, bloc = bloccata(), h = "";
+  CATS.forEach(function(c){
+    var att = on.indexOf(c.key) > -1;
+    h += '<button type="button" class="it riga" data-cat="' + esc(c.key) + '" aria-pressed="' + att + '"><span class="ck">' +
+      casella(att) + '</span><span class="nm">' + esc(c.name) + '</span><span class="n">' + c.n + '</span>' +
+      (c.user && !bloc ? '<span class="x" data-delcat="' + esc(c.key) + '" title="' + esc(TXT.eliminaCat) + '">×</span>' : '') + '</button>';
   });
+  cPop.innerHTML = h || '<div class="lbl">' + esc(TXT.categorie) + '</div>';
+  apriPop(cPop, chips.firstChild);
+}
+cPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("button"); if (!b) return;
+  var k = b.getAttribute("data-cat"); if (k === null) return;
+  if (b.classList.contains("armed")){ deleteCat(k); render(); apriCPop(); return; }
+  var del = e.target.getAttribute && e.target.getAttribute("data-delcat");
+  if (del !== null && del !== undefined && e.target.hasAttribute("data-delcat")){
+    arm(b, fmt(TXT.eliminaCatQ, b.querySelector(".nm").textContent)); return;
+  }
+  var f = flt(), on = f.c.slice(), i = on.indexOf(k);
+  if (i > -1) on.splice(i, 1); else on.push(k);
+  if (on.length >= CATS.length) on = [];
+  f.c = on; setFlt(f); render(); apriCPop();
+});
+/* apre il pannello sotto la sua etichetta, senza uscire dallo schermo */
+function apriPop(pop, bottone){
+  pop.style.left = "0";
+  pop.classList.add("show");
+  if (bottone){
+    var largo = pop.offsetWidth, posto = pop.parentNode.clientWidth - largo;
+    pop.style.left = Math.max(0, Math.min(bottone.offsetLeft, posto)) + "px";
+    bottone.setAttribute("aria-expanded", "true");
+  }
 }
 /* ============ LA RIGA SOTTO: cerca, ordine, e le azioni ============ */
 var ANN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></svg>';
@@ -1972,10 +1990,7 @@ function renderSotto(){
 }
 function renderOrdPop(){
   var m = ordMode(), h = "";
-  /* "il mio ordine" non e' una voce: ci si va trascinando uno stick, e il chip
-     allora lo dice */
   ORDINI.forEach(function(k){
-    if (k === "mio") return;
     h += '<button type="button" class="it' + (k === m ? " on" : "") + '" data-ord="' + k + '"><span class="nm">' +
       esc(ordLabel(k)) + '</span></button>';
   });
@@ -2037,7 +2052,7 @@ function rimetti(o){
        l'ordine scelto, gli stick aperti, i fissati e il lucchetto no */
     var y = q.lay || {}, s = v.lay || {};
     v.lock = q.lock;
-    v.lay = { manual: y.manual, ord: y.ord, open: y.open, hg: y.hg, hc: y.hc, pin: y.pin,
+    v.lay = { manual: y.manual, ord: y.ord, open: y.open, pin: y.pin,
               order: s.order || [], size: s.size || {} };
   });
   save(VWKEY, viste || []);
@@ -2134,10 +2149,9 @@ function cleanLay(L){
     if (o.w || o.h) size[id] = o;
   });
   function ids(a){ return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : []; }
-  /* "ord": come sono ordinati gli stick; "hg"/"hc": i blocchi di chip chiusi;
-     "soloAperti": l'interruttore della riga sotto. Tutto per vista. */
+  /* "ord": come sono ordinati gli stick; "pin": quelli fissati. Tutto per vista. */
   var o = { manual: !!L.manual, order: ids(L.order), size: size,
-            open: ids(L.open), pin: ids(L.pin), hg: !!L.hg, hc: !!L.hc };
+            open: ids(L.open), pin: ids(L.pin) };
   if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
   return o;
 }
@@ -2273,10 +2287,11 @@ function renderGrid(){
       allv = (gOn.length || sg.length) > 1, list = chipList(items, allv);
   var cOn = f.c.filter(function(k){ return list.some(function(c){ return c.key === k; }); }); if (cOn.length >= list.length) cOn = [];
   if (gOn.length !== f.g.length || cOn.length !== f.c.length) setFlt({ g: gOn, c: cOn });
-  renderGChips(every, gOn);
+  renderGChips(items, gOn);
   byId = {}; every.forEach(function(i){ byId[i.id] = i; });
   chips.style.display = every.length ? "" : "none";
-  renderChips(items.length, list, cOn);
+  /* il numero sull'etichetta e' quello che resta dopo le sue spunte */
+  renderChips(cOn.length ? items.filter(function(i){ return cOn.indexOf(chipKey(i, allv)) > -1; }).length : items.length, list, cOn);
   renderSotto();
   grid.innerHTML = "";
   var cols = lastCols = gridCols(); grid.style.setProperty("--cols", cols);

@@ -111,7 +111,7 @@ with sync_playwright() as p:
           pg.locator("#ordBtn").inner_text() == "Ordine: Il mio ordine")
     pg.click("#ordBtn"); pg.wait_for_selector("#ordPop.show")
     modi = pg.locator("#ordPop .it").all_inner_texts()
-    check(f"i modi ci sono tutti: {modi}", modi == ["A–Z", "Z–A", "Più recente", "Dal meno recente"])
+    check(f"i modi ci sono tutti: {modi}", modi == ["A–Z", "Z–A", "Più recente", "Dal meno recente", "Il mio ordine"])
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     ordina("A–Z")
     check(f"A–Z ({ids(pg)[0]})", ids(pg)[0] in ("AAA nuovo", "API"))

@@ -3,6 +3,14 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 from playwright.sync_api import sync_playwright
 results, errors = [], []
+def righe(pg, pop):
+    """I gruppi e le categorie stanno nel loro pannello: lo apro e leggo le righe."""
+    chip = "#gchips .chip" if pop == "#gPop" else "#chips .chip"
+    if not pg.locator(pop + ".show").count():
+        pg.wait_for_timeout(330); pg.locator(chip).click(); pg.wait_for_selector(pop + ".show")
+    sel = " .it[data-grp] .nm" if pop == "#gPop" else " .it[data-cat] .nm"
+    return pg.locator(pop + sel).all_inner_texts()
+
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
@@ -12,10 +20,13 @@ with sync_playwright() as p:
     hdr = lambda: pg.locator("#grpName").inner_text()
     names = lambda: pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).map(g => g.name)")
     rows = lambda: pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('.vbtn').textContent)")
-    gruppi = lambda: pg.locator("#gchips .chip .nm").all_inner_texts()
-    chip = lambda n: pg.locator("#gchips .chip", has=pg.locator(".nm", has_text=n))
+    gruppi = lambda: righe(pg, "#gPop")
+    def chip(n):
+        piu()                                   # le righe stanno nel pannello: lo apro se serve
+        return pg.locator("#gPop .it", has=pg.locator(".nm", has_text=n))
     def piu():
-        pg.wait_for_timeout(330); pg.click("#piuGrp"); pg.wait_for_selector("#gPop.show")
+        if pg.locator("#gPop.show").count(): return
+        pg.wait_for_timeout(330); pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
     def viste():
         pg.wait_for_timeout(330); pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show")
     check(f"ogni gruppo con post-it ha la sua vista, niente Generale vuoto: {rows()} {names()}", rows() == ["*Gergo di progetto", "Basi tech", "Casa"] and "Generale" not in names())
@@ -26,7 +37,7 @@ with sync_playwright() as p:
     check(f"il «+» offre i gruppi delle altre viste: {others}", sorted(others) == ["Basi tech", "Casa"])
     pg.screenshot(path=R + "/tests/shots/90_piu_gruppi.png")
     pg.locator("#gPop [data-add]", has_text="Casa").click(); pg.wait_for_timeout(300)
-    check(f"aggiunto Casa: '{hdr()}' {gruppi()}", hdr() == "Gergo di progetto + Casa" and gruppi() == ["Gruppi", "Gergo di progetto", "Casa"])
+    check(f"aggiunto Casa: '{hdr()}' {gruppi()}", hdr() == "Gergo di progetto + Casa" and gruppi() == ["Gergo di progetto", "Casa"])
     # due clic sul nome: rinomina
     chip("Casa").locator(".nm").dblclick(); pg.wait_for_timeout(200)
     pg.keyboard.press("Control+a"); pg.keyboard.type("Casa mia"); pg.keyboard.press("Enter"); pg.wait_for_timeout(300)
@@ -46,15 +57,15 @@ with sync_playwright() as p:
     # Gergo sta solo qui: toglierlo lo farebbe sparire, quindi la x chiede conferma
     pg.wait_for_timeout(330)
     chip("Gergo").locator(".x").click(); pg.wait_for_timeout(300)
-    t = pg.locator("#gchips .chip.armed").inner_text() if pg.locator("#gchips .chip.armed").count() else ""
+    t = pg.locator("#gPop .it.armed").inner_text() if pg.locator("#gPop .it.armed").count() else ""
     check(f"gruppo solo qui: la x chiede conferma, '{t}'",
           t == "Eliminare «Gergo di progetto» (35 stick)?")
     pg.screenshot(path=R + "/tests/shots/92_x_gruppo.png")
     pg.wait_for_timeout(3200)
-    check("e se non confermi non succede niente", "Gergo di progetto" in names() and pg.locator("#gchips .chip.armed").count() == 0)
+    check("e se non confermi non succede niente", "Gergo di progetto" in names() and pg.locator("#gPop .it.armed").count() == 0)
     # nuovo gruppo: entra in questa vista
     piu(); pg.locator("#gPop [data-new]").click(); pg.keyboard.type("Palestra"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
-    check(f"nuovo gruppo in questa vista: {gruppi()}", gruppi() == ["Gruppi", "Gergo di progetto", "Palestra"])
+    check(f"nuovo gruppo in questa vista: {gruppi()}", gruppi() == ["Gergo di progetto", "Palestra"])
     # elimina la vista: avvisa dei gruppi che ci sono solo lì
     viste(); pg.locator("#vPop [data-vdel]").click()
     t = pg.locator("#mTxt").inner_text()
@@ -113,7 +124,7 @@ with sync_playwright() as p:
     pg.screenshot(path=R + "/tests/shots/91_viste_tel.png")
     bb = pg.locator("#vPop").bounding_box()
     check("telefono: il pannello delle viste sta nello schermo", bb["x"] + bb["width"] <= 375)
-    pg.keyboard.press("Escape"); pg.click("#piuGrp"); pg.wait_for_selector("#gPop.show"); pg.wait_for_timeout(200)
+    pg.keyboard.press("Escape"); pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show"); pg.wait_for_timeout(200)
     bb = pg.locator("#gPop").bounding_box()
     check("telefono: anche il pannellino del «+»", bb["x"] + bb["width"] <= 375)
     b.close()
