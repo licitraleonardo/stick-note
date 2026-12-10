@@ -142,9 +142,25 @@ with sync_playwright() as p:
     terzo.click(); pg.wait_for_timeout(200)
     terzo.locator("[data-a=pin]").click(); pg.wait_for_timeout(300)
     pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
-    check(f"«{nome}» fissato: niente frecce per spostarlo, e la puntina si vede anche da chiuso",
-          pg.locator("#grid > .card.fissato .mv").count() == 0
-          and pg.locator("#grid > .card.fissato .fix [data-a=pin]").is_visible())
+    check(f"«{nome}» fissato: niente frecce per spostarlo",
+          pg.locator("#grid > .card.fissato .mv").count() == 0)
+    # la puntina e' a scomparsa: compare col mouse sopra, da chiusa, da aperta e
+    # anche da fissata, e resta ancora un po quando te ne vai
+    opa = lambda: pg.locator("#grid > .card.fissato .fix").evaluate("e => getComputedStyle(e).opacity")
+    def mouseVia(ms=1300):
+        pg.locator("header").hover(); pg.wait_for_timeout(ms)
+    for stato in ["chiusa", "aperta"]:
+        mouseVia()
+        via = opa()
+        pg.locator("#grid > .card.fissato").hover(); pg.wait_for_timeout(250)
+        sopra = opa()
+        mouseVia(200)
+        subito = opa(); pg.wait_for_timeout(1300)
+        dopo = opa()
+        check(f"puntina {stato}: senza mouse {via}, col mouse {sopra}, appena via {subito}, dopo {dopo}",
+              via == "0" and sopra == "1" and subito == "1" and dopo == "0")
+        if stato == "chiusa": pg.locator("#grid > .card.fissato").click(); pg.wait_for_timeout(300)
+    pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
     src = pg.locator("#grid > .card").first.bounding_box(); dst = pg.locator("#grid > .card").nth(5).bounding_box()
     pg.mouse.move(src["x"] + 40, src["y"] + 20); pg.mouse.down()
     pg.mouse.move(src["x"] + 60, src["y"] + 20, steps=3)

@@ -380,18 +380,25 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card .acts{display:none;flex:none;justify-content:flex-end;gap:2px;margin:12px -8px -8px 0;position:relative;z-index:3}
 .card.open .acts{display:flex}
 .card .vis{display:none;position:absolute;top:8px;right:8px;gap:2px;z-index:3}
-.card .fix{display:none;position:absolute;top:8px;left:8px;z-index:3}
-.card.open .vis,.card.open .fix{display:flex}
-/* da chiuso si fanno vedere al passaggio del mouse; la puntina resta se e' fissato,
-   e l'occhio resta se la vista e' bloccata, che e' l'unico modo di leggere lo stick */
-.card:hover .vis,.card:focus-within .vis,.card:hover .fix,.card:focus-within .fix,.card.fissato .fix{display:flex}
+/* La puntina non sta mai li' ferma, nemmeno da aperto e nemmeno da fissata:
+   compare quando ci passi sopra e si spegne poco dopo che te ne vai. Un
+   bottone sempre acceso su ogni stick era un rumore di fondo. */
+.card .fix{display:flex;position:absolute;top:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
+.card:hover .fix,.card:focus-within .fix{opacity:1;transition:opacity .12s ease 0s}
+.card.open .vis{display:flex}
+/* da chiuso l'occhio si fa vedere al passaggio del mouse, e resta se la vista
+   e' bloccata, che e' l'unico modo di leggere lo stick */
+.card:hover .vis,.card:focus-within .vis{display:flex}
 .card:not(.open) .vis [data-a=close]{display:none}
-.card:not(.open).fissato .grp,.card:not(.open).fissato .inner > .head:first-child{padding-left:30px}
 /* col mouse basta passarci sopra; dove il mouse non c'e' (telefono) l'occhio
-   resta li', se no da bloccata non apriresti piu' niente */
+   resta li', se no da bloccata non apriresti piu' niente, e la puntina resta
+   dove serve: da aperto per piantarla, da fissata per levarla */
 @media (hover:none){
   #grid.bloccata .card:not(.open) .vis{display:flex}
   #grid.bloccata .card:not(.open) .grp,#grid.bloccata .card:not(.open) .inner > .head:first-child{padding-right:30px}
+  .card.open .fix,.card.fissato .fix{opacity:1;transition:none}
+  .card:not(.open):not(.fissato) .fix{pointer-events:none}   /* invisibile: il tocco apre lo stick */
+  .card:not(.open).fissato .grp,.card:not(.open).fissato .inner > .head:first-child{padding-left:30px}
 }
 .card .fix button,.card .vis button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
 .card .fix button:hover,.card .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
