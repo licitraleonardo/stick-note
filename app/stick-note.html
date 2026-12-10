@@ -234,9 +234,11 @@ button{-webkit-tap-highlight-color:transparent}
 /* popover: gruppi e menu */
 .pop{display:none;position:absolute;top:calc(100% + 6px);right:0;z-index:10;min-width:240px;max-width:min(320px,calc(100vw - 28px));padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--chip);box-shadow:var(--pop-shadow);font-size:14px;font-weight:400;letter-spacing:0;white-space:normal}
 .pop.left{left:0;right:auto}
-/* "Inoltra": il pannellino sta dentro la card, sopra la riga dei comandi. Il colore
-   lo prende dal tema e non dalla card, se no in scuro sarebbe scuro su scuro. */
-.card .pop.fwd{top:auto;bottom:46px;right:12px;z-index:20;min-width:190px;max-width:calc(100% - 24px);max-height:240px;overflow:auto;color:var(--fg);cursor:default}
+/* il menu del tasto destro: sta dove hai cliccato, non attaccato a un bottone */
+.pop.ctx{position:fixed;top:auto;right:auto;min-width:150px}
+.pop.ctx.show{display:block}
+/* lo stick tagliato resta al suo posto, smorto: e' ancora li' finche' non incolli */
+.card.tagliato{opacity:.45}
 .pop.show{display:block}
 .pop .lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:8px 10px 4px}
 .pop .it{display:flex;flex:1;width:100%;min-width:0;align-items:center;gap:10px;text-align:left;padding:9px 10px;border:0;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;font-size:14px}
@@ -254,9 +256,7 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .it[data-ren]{cursor:text}
 .pop .it[data-ren]:not(.armed):hover .nm{text-decoration:underline dotted;text-underline-offset:3px}
 .pop .mini svg{width:16px;height:16px;display:block;margin:auto}
-.pop .rowg .pin{flex:1;width:auto;min-width:0}
 .pop .n{flex:none;opacity:.6;font-size:12px}
-.pop .rowg{display:flex;align-items:center;gap:2px}
 .pop .mini{flex:none;width:32px;height:32px;border:0;border-radius:6px;background:transparent;color:var(--fg);cursor:pointer;font-size:15px;opacity:.7}
 .pop .mini:hover{background:var(--hover);opacity:1}
 .pop .mini.armed{background:var(--fg);color:var(--bg);opacity:1}
@@ -379,26 +379,31 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card.open pre{display:block}
 .card .acts{display:none;flex:none;justify-content:flex-end;gap:2px;margin:12px -8px -8px 0;position:relative;z-index:3}
 .card.open .acts{display:flex}
-.card .vis{display:none;position:absolute;top:8px;right:8px;gap:2px;z-index:3}
+.card .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
 /* La puntina non sta mai li' ferma, nemmeno da aperto e nemmeno da fissata:
    compare quando ci passi sopra e si spegne poco dopo che te ne vai. Un
    bottone sempre acceso su ogni stick era un rumore di fondo. */
 .card .fix{display:flex;position:absolute;top:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
 .card:hover .fix,.card:focus-within .fix{opacity:1;transition:opacity .12s ease 0s}
-.card.open .vis{display:flex}
-/* da chiuso l'occhio si fa vedere al passaggio del mouse, e resta se la vista
-   e' bloccata, che e' l'unico modo di leggere lo stick */
-.card:hover .vis,.card:focus-within .vis{display:flex}
+/* l'occhio compare e sparisce come la puntina: due bottoni sullo stesso stick
+   che si accendono con tempi diversi sembrano due cose scollegate */
+.card:hover .vis,.card:focus-within .vis{opacity:1;transition:opacity .12s ease 0s}
+/* uno stick fissato si riconosce dall'angolo piegato, visto che la puntina non
+   sta piu' li': piccolo, nel colore della puntina, e sparisce quando lei torna */
+.card.fissato::after{content:"";position:absolute;top:0;left:0;width:0;height:0;border:9px solid transparent;border-top-color:var(--fissa);border-left-color:var(--fissa);border-radius:4px 0 0 0;opacity:.55;pointer-events:none;z-index:2;transition:opacity .25s ease .7s}
+.card.fissato:hover::after,.card.fissato:focus-within::after{opacity:0;transition:opacity .12s ease 0s}
 .card:not(.open) .vis [data-a=close]{display:none}
 /* col mouse basta passarci sopra; dove il mouse non c'e' (telefono) l'occhio
    resta li', se no da bloccata non apriresti piu' niente, e la puntina resta
    dove serve: da aperto per piantarla, da fissata per levarla */
 @media (hover:none){
-  #grid.bloccata .card:not(.open) .vis{display:flex}
+  .card.open .vis,#grid.bloccata .card:not(.open) .vis{opacity:1;transition:none}
+  #grid:not(.bloccata) .card:not(.open) .vis{pointer-events:none}   /* invisibile: il tocco apre lo stick */
   #grid.bloccata .card:not(.open) .grp,#grid.bloccata .card:not(.open) .inner > .head:first-child{padding-right:30px}
   .card.open .fix,.card.fissato .fix{opacity:1;transition:none}
-  .card:not(.open):not(.fissato) .fix{pointer-events:none}   /* invisibile: il tocco apre lo stick */
+  .card:not(.open):not(.fissato) .fix{pointer-events:none}
   .card:not(.open).fissato .grp,.card:not(.open).fissato .inner > .head:first-child{padding-left:30px}
+  .card.fissato::after{display:none}                              /* qui la puntina si vede gia' */
 }
 .card .fix button,.card .vis button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
 .card .fix button:hover,.card .vis button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
@@ -870,6 +875,7 @@ var TXT = {
   gruppi: "Gruppi",
   scegliVista: "Scegli la vista",
   togliDaVista: "Togli da questa vista",
+  sbloccaPer: "Sblocca la vista per interagire con il piano",
   toltoDaVista: "«%s» tolto da questa vista",
   importa: "Carica da file",
   importaBtn: "Importa",
@@ -907,16 +913,17 @@ var TXT = {
   chiudi: "Chiudi",
   nonPiu: "Non mostrare più questo messaggio",
   modifica: "Modifica",
-  inoltra: "Manda in un altro gruppo",
-  inoltraQui: "In questa vista",
-  inoltraAltrove: "Nelle altre viste",
-  inoltraIn: "Sposta in «%s»",
-  inoltraCopiaIn: "Copia in «%s»",
+  copiaStick: "Copia",
+  tagliaStick: "Taglia",
+  incolla: "Incolla",
+  copiatoOk: "Copiato. Vai dove vuoi e incolla: Ctrl+V o tasto destro",
+  tagliatoOk: "Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro",
   inoltrato: "Spostato in «%s»",
   inoltratoCopia: "Copiato in «%s»",
   elimina: "Elimina",
   conferma: "Conferma",
   eliminaGruppo: "Elimina gruppo",
+  eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
   eliminaCat: "Elimina categoria",
   eliminaCatQ: "Eliminare «%s»?",
@@ -924,7 +931,7 @@ var TXT = {
   viste: "Viste",
   nuovaVista: "Nuova vista",
   vistaVuota: "Nuova vista",
-  aggiungiGruppo: "Aggiungi gruppo",
+  aggiungiGruppo: "Aggiungi gruppo da vista",
   duplicaVista: "Duplica questa vista",
   spostaup: "Sposta su",
   spostadown: "Sposta giù",
@@ -935,7 +942,9 @@ var TXT = {
   eliminaVistaQ: "Eliminare la vista «%s»?",
   eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g stick.",
   eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g stick.",
-  eliminaGruppoSoloQ: "Eliminare %s?",
+  eliminaGruppoSoloQ: "«%s» sta solo qui: eliminarlo%g?",
+  conStick: " con %s stick",
+  gruppoEliminato: "«%s» eliminato",
   ordine: "Ordine",
   ordAz: "A–Z",
   ordZa: "Z–A",
@@ -1702,7 +1711,7 @@ var XMARK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cur
 var DUP = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>';
 var TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 /* "Inoltra": una freccia che esce dalla scatola */
-var FWD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l6 6-6 6"/><path d="M19 11H9a4 4 0 0 0-4 4v4"/></svg>';
+var SCISSORS = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></svg>';
 function openVPop(){
   closePops(); renderHeader();
   vPop.classList.add("show");
@@ -1831,7 +1840,8 @@ function closePops(){
   vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show");
   [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
   ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
-  chiudiFwd();                        /* "Inoltra" nasce e muore dentro la card */
+  chiudiCtx();
+  chiudiCtx();
   var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
 }
 menuBtn.addEventListener("click", function(e){
@@ -1896,9 +1906,12 @@ function apriGPop(){
     var att = on.indexOf(id) < 0;
     h += '<button type="button" class="it riga" data-grp="' + id + '" aria-pressed="' + att + '"><span class="ck">' +
       casella(att) + '</span><span class="nm">' + esc(groupName(id)) + '</span><span class="n">' + (counts[id] || 0) + '</span>' +
-      (bloc ? '' : '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(id) ? TXT.togliDaVista : TXT.eliminaGruppo) + '">×</span>') + '</button>';
+      (bloc ? '' : '<span class="x" data-viagrp="1" title="' + esc(canRemoveHere(id) ? TXT.togliDaVista : TXT.eliminaGruppoSolo) + '">×</span>') + '</button>';
   });
   if (bloc){ gPop.innerHTML = h; apriPop(gPop, gchips.firstChild); return; }
+  /* "Nuovo gruppo" chiude la lista dei gruppi di questa vista: e' l'ultimo posto
+     dove guardi se quello che cerchi non c'e' */
+  h += '<button type="button" class="it" data-new="1"><span class="ck">+</span><span class="nm">' + esc(TXT.nuovoGruppoMenu) + '</span></button>';
   /* i gruppi da aggiungere stanno sotto la vista in cui vivono: prima apri la
      vista, poi scegli il gruppo. Un gruppo che sta in piu' viste compare una
      volta sola, sotto la prima. */
@@ -1920,7 +1933,6 @@ function apriGPop(){
     }).join("") + '</div>';
   });
   if (altri) h += '<div class="lbl">' + esc(TXT.aggiungiGruppo) + '</div>' + hv;
-  h += '<button type="button" class="it" data-new="1"><span class="ck">+</span><span class="nm">' + esc(TXT.nuovoGruppoMenu) + '</span></button>';
   gPop.innerHTML = h;
   apriPop(gPop, gchips.firstChild);
 }
@@ -1928,6 +1940,7 @@ var gLast = { id: "", t: 0 }, apertaV = "";
 gPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
   var vg = b.getAttribute("data-vg");
   if (vg){ apertaV = apertaV === vg ? "" : vg; apriGPop(); return; }
   var ad = b.getAttribute("data-add");
@@ -1937,11 +1950,13 @@ gPop.addEventListener("click", function(e){
     return;
   }
   var id = b.getAttribute("data-grp"); if (!id) return;
-  if (b.classList.contains("armed")){ deleteGroup(id); render(); apriGPop(); return; }
+  if (b.classList.contains("armed")){ var via = groupName(id); deleteGroup(id); render(); toast(fmt(TXT.gruppoEliminato, via)); apriGPop(); return; }
   if (e.target.getAttribute && e.target.hasAttribute("data-viagrp")){
+    /* un gruppo che vive solo qui non si "toglie": sparisce, coi suoi stick.
+       Dirlo, se no sembra che lo stai togliendo solo da questa vista. */
     if (!canRemoveHere(id)){
       var q = mineAll().filter(function(m){ return m.grp === id; }).length;
-      arm(b, fmt(TXT.eliminaGruppoSoloQ, "«" + groupName(id) + "»" + (q ? " (" + q + " stick)" : "")));
+      arm(b, fmt(TXT.eliminaGruppoSoloQ, groupName(id), q ? fmt(TXT.conStick, q) : ""));
       return;
     }
     removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, groupName(id)));
@@ -1981,6 +1996,7 @@ function apriCPop(){
 cPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
   var k = b.getAttribute("data-cat"); if (k === null) return;
   if (b.classList.contains("armed")){ deleteCat(k); render(); apriCPop(); return; }
   var del = e.target.getAttribute && e.target.getAttribute("data-delcat");
@@ -2043,6 +2059,7 @@ ordBtn.onclick = function(e){
 ordPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button[data-ord]"); if (!b) return;
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
   var l = getLay(); l.ord = b.getAttribute("data-ord"); l.manual = l.ord === "mio"; setLay(l);
   closePops(); render();
 });
@@ -2100,12 +2117,14 @@ function rimetti(o){
   render();
 }
 function annulla(){
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
   if (!STORIA.pila.length) return;
   STORIA.avanti.push(istantanea());
   rimetti(STORIA.pila.pop());
   toast(TXT.annullato);
 }
 function rifai(){
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
   if (!STORIA.avanti.length) return;
   STORIA.pila.push(istantanea());
   rimetti(STORIA.avanti.pop());
@@ -2356,7 +2375,8 @@ function renderGrid(){
   shown.forEach(function(i){
     var c = document.createElement("article"), open = L.open.indexOf(i.id) > -1, z = L.size[i.id],
         hh = big && open ? (z && z.h ? z.h : squarePx(cols)) : 0;
-    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "") + (nati && nati[i.id] ? " nato" : "") + (fissato(i.id) ? " fissato" : "");
+    c.className = "card c-" + i.cat + (open ? " open" : "") + (hh ? " fixed" : "") + (nati && nati[i.id] ? " nato" : "") + (fissato(i.id) ? " fissato" : "") +
+      (APPUNTI && APPUNTI.taglia && APPUNTI.id === i.id ? " tagliato" : "");
     c.tabIndex = 0;
     c.setAttribute("data-id", i.id);
     c.style.gridColumn = "span " + spanOf(z, open, cols);
@@ -2368,7 +2388,7 @@ function renderGrid(){
          mouse: fissare uno stick chiuso e' la cosa piu' utile che ci sia. */
       (bloccata() ? '' : '<div class="fix">' + (fissato(i.id) ? '<button type="button" data-a="pin" class="on" title="' + esc(TXT.libera) + '" aria-label="' + esc(TXT.libera) + '" aria-pressed="true">' + PIN + '</button>' : btn("pin", TXT.fissa, PIN)) + '</div>') +
       '<div class="vis">' + btn("focus", TXT.focus, EYE) + (bloccata() ? '' : btn("close", TXT.chiudi, ICLOSE)) + '</div>' +
-      '<div class="acts">' + btn("edit", TXT.modifica, PEN) + (groups().length > 1 ? btn("fwd", TXT.inoltra, FWD) : "") + btn("del", TXT.elimina, TRASH) + '</div>' +
+      '<div class="acts">' + btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
       (mano && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (mano && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
@@ -2386,18 +2406,8 @@ function renderGrid(){
         saveMine(mineAll().filter(function(m){ return m.id !== i.id; }));
         render(); gcImages(); gcCats(); return;
       }
-      var fb = e.target.closest && e.target.closest("[data-fwd]");
-      if (fb){ inoltra(i, fb.getAttribute("data-fwd"), fb.hasAttribute("data-copia")); return; }
-      var fv = e.target.closest && e.target.closest("[data-fv]");
-      /* apre o chiude una vista nell'elenco: apriFwd fa da interruttore, il
-         primo giro lo chiude e il secondo lo ridisegna col nuovo aperto */
-      if (fv){
-        e.stopPropagation();
-        var vid = fv.getAttribute("data-fv"); fwdV = fwdV === vid ? "" : vid;
-        apriFwd(c, i, null, true); apriFwd(c, i, null, true); return;
-      }
-      if (a === "fwd"){ e.stopPropagation(); apriFwd(c, i, ab); return; }
-      if (a === "close"){ chiudiFwd(); closeCard(i.id); return; }
+      if (a === "copia" || a === "taglia"){ e.stopPropagation(); negliAppunti(i, a === "taglia"); return; }
+      if (a === "close"){ closeCard(i.id); return; }
       if (e.target.classList && e.target.classList.contains("im")){ openLb(e.target.src); return; }
       if (isOpen(i.id) || bloccata()) return;    /* bloccata: resta com'e', si legge col focus */
       openCard(i.id, true);
@@ -2419,54 +2429,46 @@ function renderGrid(){
    fra quelli di questa vista e quelli delle altre, perché "mandarlo in un'altra
    vista" vuol dire metterlo in un gruppo che sta là: le viste scelgono gruppi.
    Il nome del gruppo lo sposta, la doppia scatola accanto lo copia. */
-function chiudiFwd(){
-  var p = grid.querySelector(".pop.fwd");
-  if (p && p.parentNode) p.parentNode.removeChild(p);
+/* ============ COPIA, TAGLIA, INCOLLA ============ */
+/* Prima c'era "Inoltra": un elenco di gruppi dentro la card, da scorrere per
+   trovare il posto giusto. Adesso lo stick lo prendi e basta, e il posto lo
+   scegli andandoci: apri la vista che vuoi e incolli, con Ctrl+V o col tasto
+   destro. Gli appunti tengono un id, non una copia dei dati: se lo stick
+   cambia o sparisce mentre e' negli appunti, incolli quello che c'e' adesso. */
+var APPUNTI = null;                       /* { id, taglia } */
+function negliAppunti(m, taglia){
+  APPUNTI = { id: m.id, taglia: !!taglia };
+  render();                               /* lo stick tagliato resta li', smorto */
+  toast(taglia ? TXT.tagliatoOk : TXT.copiatoOk, 3600);
 }
-var fwdV = "";
-function apriFwd(card, m, bottone, tieni){
-  var aperto = !!card.querySelector(".pop.fwd");
-  if (!tieni) fwdV = "";
-  closePops();                                           /* chiude anche questo */
-  if (bottone) bottone.setAttribute("aria-expanded", aperto ? "false" : "true");
-  if (aperto) return;                                    /* era aperto: il clic lo chiude */
-  /* i gruppi divisi per vista, col nome della vista: "mandalo in un'altra vista"
-     vuol dire metterlo in un gruppo che sta la', e senza il nome non si sa quale.
-     Un gruppo che vive in piu' viste compare una volta sola, sotto la prima. */
-  var c = curView(), lb = viewLabels(), visto = {}, h = "";
-  function righe(gs){
-    return gs.map(function(g){
-      return '<div class="rowg"><button type="button" class="it" data-fwd="' + g.id + '"' +
-        lbl(fmt(TXT.inoltraIn, g.name)) + '><span class="nm">' + esc(g.name) + '</span></button>' +
-        '<button type="button" class="mini" data-fwd="' + g.id + '" data-copia="1"' +
-        lbl(fmt(TXT.inoltraCopiaIn, g.name)) + '>' + DUP + '</button></div>';
-    }).join("");
-  }
-  /* i gruppi di questa vista subito, le altre viste si aprono con un clic:
-     con sette viste l'elenco intero non ci stava in uno schermo */
-  views().forEach(function(v){
-    var gs = selIds(v.sel).filter(function(id){
-      if (id === m.grp || visto[id]) return false;
-      visto[id] = 1; return true;
-    }).map(function(id){ return { id: id, name: groupName(id) }; });
-    if (!gs.length) return;
-    var qui = c && v.id === c.id;
-    if (qui){ h += '<div class="lbl">' + esc(TXT.inoltraQui) + '</div>' + righe(gs); return; }
-    var ap = fwdV === v.id;
-    h += '<button type="button" class="it vg" data-fv="' + v.id + '" aria-expanded="' + ap + '"><span class="cv">' + CHEV +
-      '</span><span class="nm">' + esc(lb[v.id]) + '</span><span class="n">' + gs.length + '</span></button>' +
-      (ap ? '<div class="addl">' + righe(gs) + '</div>' : '');
-  });
-  var p = document.createElement("div");
-  p.className = "pop fwd show"; p.setAttribute("role", "menu");
-  p.innerHTML = h;
-  card.appendChild(p);
-  var primo = p.querySelector("button"); if (primo) primo.focus();
+function incolla(){
+  if (!APPUNTI) return;
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
+  var m = mineAll().filter(function(x){ return x.id === APPUNTI.id; })[0];
+  if (!m){ APPUNTI = null; render(); return; }
+  var taglia = APPUNTI.taglia; APPUNTI = null;
+  inoltra(m, targetGroup(), !taglia);
 }
-/* La categoria non segue lo stick, perché le categorie appartengono al gruppo: nel
-   gruppo nuovo si cerca una categoria con lo stesso nome (come fa l'import) e se non
-   c'è lo stick diventa una Nota. Le immagini sono condivise per id: copiare non le
-   duplica. */
+/* il menu del tasto destro: una voce sola, e compare solo se hai qualcosa in mano */
+var ctxPop = document.createElement("div");
+ctxPop.className = "pop ctx"; ctxPop.setAttribute("role", "menu");
+document.body.appendChild(ctxPop);
+function chiudiCtx(){ ctxPop.classList.remove("show"); }
+document.addEventListener("contextmenu", function(e){
+  if (!APPUNTI || e.target.closest("input,textarea,[contenteditable],.pop,header")) return;
+  if (!e.target.closest("main")) return;
+  e.preventDefault(); closePops();
+  ctxPop.innerHTML = '<button type="button" class="it" data-incolla="1"><span class="nm">' + esc(TXT.incolla) + '</span></button>';
+  ctxPop.style.left = Math.min(e.clientX, innerWidth - 170) + "px";
+  ctxPop.style.top = Math.min(e.clientY, innerHeight - 60) + "px";
+  ctxPop.classList.add("show");
+});
+ctxPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  if (!e.target.closest("[data-incolla]")) return;
+  chiudiCtx(); incolla();
+});
+
 function inoltra(m, gid, copia){
   var dove = groups().filter(function(g){ return g.id === gid; })[0];
   if (!dove) return;
@@ -2480,7 +2482,6 @@ function inoltra(m, gid, copia){
     tutti.forEach(function(x){ if (x.id === m.id){ x.grp = gid; x.cat = cat; } });
   }
   if (!saveMine(tutti)) return;
-  chiudiFwd();
   segnaNuovi([id]);
   render(); gcCats();
   toast(fmt(copia ? TXT.inoltratoCopia : TXT.inoltrato, dove.name));
@@ -2805,6 +2806,7 @@ document.addEventListener("keydown", function(e){
   if (e.key === "/" && !typing){ e.preventDefault(); qInput.focus(); return; }
   /* Ctrl+Z e Ctrl+Shift+Z: dentro un campo lasciamo fare al browser, che la' sta
      annullando quello che stai scrivendo */
+  if ((e.ctrlKey || e.metaKey) && !typing && /^[vV]$/.test(e.key) && APPUNTI){ e.preventDefault(); incolla(); return; }
   if ((e.ctrlKey || e.metaKey) && !typing && /^[zZyY]$/.test(e.key)){
     e.preventDefault();
     if (e.key.toLowerCase() === "y" || e.shiftKey) rifai(); else annulla();

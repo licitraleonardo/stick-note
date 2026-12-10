@@ -170,7 +170,30 @@ with sync_playwright() as p:
     check(f"nel pannello spariscono le × e il «+ Nuovo gruppo» ({xi} e {piu} prima)",
           xi > 0 and piu == 1 and pg.locator("#gPop .it .x").count() == 0
           and pg.locator("#gPop [data-new]").count() == 0 and pg.locator("#gPop .it").count() > 0)
+    # i filtri non sono spenti: rispondono, e dicono perché non si muovono
+    spente = "Sblocca la vista per interagire con il piano"
+    prima = pg.locator("#gPop .it[data-grp][aria-pressed=true]").count()
+    pg.locator("#gPop .it[data-grp]").first.click(); pg.wait_for_timeout(300)
+    check(f"bloccata, la spunta di un gruppo non si tocca: «{pg.locator('#toast').inner_text()}»",
+          pg.locator("#gPop .it[data-grp][aria-pressed=true]").count() == prima
+          and pg.locator("#toast").inner_text() == spente)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    pg.locator("#chips .chip").click(); pg.wait_for_selector("#cPop.show")
+    primaC = pg.locator("#cPop .it[aria-pressed=true]").count()
+    pg.locator("#cPop .it").first.click(); pg.wait_for_timeout(300)
+    check("e nemmeno quella di una categoria",
+          pg.locator("#cPop .it[aria-pressed=true]").count() == primaC
+          and pg.locator("#toast").inner_text() == spente)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    ord0 = pg.locator("#ordBtn .nm").inner_text()
+    pg.click("#ordBtn"); pg.wait_for_selector("#ordPop.show")
+    pg.locator("#ordPop .it:not(.on)").first.click(); pg.wait_for_timeout(300)
+    check(f"e l'ordine resta «{ord0}»",
+          pg.locator("#ordBtn .nm").inner_text() == ord0 and pg.locator("#toast").inner_text() == spente)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    if pg.locator("#azioni button").first.is_enabled():
+        pg.locator("#azioni button").first.click(); pg.wait_for_timeout(300)
+        check("e «Annulla» non torna indietro", pg.locator("#toast").inner_text() == spente)
     check("e niente frecce per spostare né bordi per ridimensionare",
           pg.locator("#grid .mv").count() == 0 and pg.locator("#grid .card.open .rz").count() == 0)
     aperti = pg.locator("#grid > .card.open").count()

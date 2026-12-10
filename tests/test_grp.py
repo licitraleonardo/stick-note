@@ -68,7 +68,7 @@ with sync_playwright() as p:
     chip("Gergo").locator(".x").click(); pg.wait_for_timeout(300)
     t = pg.locator("#gPop .it.armed").inner_text() if pg.locator("#gPop .it.armed").count() else ""
     check(f"gruppo solo qui: la x chiede conferma, '{t}'",
-          t == "Eliminare «Gergo di progetto» (35 stick)?")
+          t == "«Gergo di progetto» sta solo qui: eliminarlo con 35 stick?")
     pg.screenshot(path=R + "/tests/shots/92_x_gruppo.png")
     pg.wait_for_timeout(3200)
     check("e se non confermi non succede niente", "Gergo di progetto" in names() and pg.locator("#gPop .it.armed").count() == 0)
@@ -88,47 +88,65 @@ with sync_playwright() as p:
     p2.goto("file://" + R + "/app/stick-note.html"); p2.wait_for_timeout(500)
     miei2 = lambda: p2.evaluate("JSON.parse(localStorage.getItem('postit-miei'))")
     grp2 = lambda nome: p2.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).filter(g => g.name === '%s')[0].id" % nome)
-    # il modulo dello stick offre i gruppi di questa vista: per mandarlo fuori c'e' «Inoltra»
+    # il modulo dello stick offre i gruppi di questa vista: per portarlo fuori
+    # si taglia e si incolla nella vista dove lo vuoi
     p2.click("#addBtn"); p2.wait_for_timeout(300)
     opts = p2.locator("#fg option").all_inner_texts()
     check(f"il modulo offre i gruppi della vista, non tutti: {opts}",
           opts == ["Gergo di progetto", "+ Nuovo gruppo…"])
     p2.click("#fCancel"); p2.wait_for_timeout(200)
+    def vaiIn(nome):
+        p2.keyboard.press("Escape"); p2.wait_for_timeout(330)
+        p2.click("#viewBtn"); p2.wait_for_selector("#vPop.show")
+        p2.locator("#vlist [data-vsw]", has_text=nome).first.click(); p2.wait_for_timeout(400)
     p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
     titolo = p2.locator("#grid > .card.open .k").first.inner_text()
-    check('lo stick aperto ha anche "Inoltra"', p2.locator('#grid > .card.open [data-a="fwd"]').count() == 1)
-    p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
-    # le altre viste si aprono con un clic, i gruppi stanno dentro
-    viste2 = p2.locator(".card.open .pop.fwd .it.vg .nm").all_inner_texts()
-    check(f"offre le altre viste, da aprire: {viste2}", [v.lower() for v in viste2] == ["basi tech", "casa"])
-    def apriFwdV(nome):
-        p2.locator(".card.open .pop.fwd .it.vg", has=p2.locator(".nm", has_text=nome)).click(); p2.wait_for_timeout(300)
-    apriFwdV("Basi tech")
-    gruppi2 = p2.locator(".card.open .pop.fwd .addl .rowg .nm").all_inner_texts()
-    check(f"aperta la vista, dentro c'e' il suo gruppo: {gruppi2}", gruppi2 == ["Basi tech"])
-    p2.screenshot(path=R + "/tests/shots/92_inoltra.png")
-    p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Basi tech")).locator("[data-fwd]:not(.mini)").click()
-    p2.wait_for_timeout(500)
+    check("lo stick aperto ha copia e taglia",
+          p2.locator('#grid > .card.open [data-a="copia"]').count() == 1
+          and p2.locator('#grid > .card.open [data-a="taglia"]').count() == 1)
+    p2.locator('#grid > .card.open [data-a="taglia"]').click(); p2.wait_for_timeout(300)
+    check(f"tagliato: lo stick resta li' smorto e il messaggio dice come si incolla «{p2.locator('#toast').inner_text()}»",
+          p2.locator("#grid > .card.tagliato").count() == 1
+          and "Ctrl+V" in p2.locator("#toast").inner_text())
+    p2.screenshot(path=R + "/tests/shots/92_taglia.png")
+    vaiIn("Basi tech")
+    p2.keyboard.press("Control+v"); p2.wait_for_timeout(500)
     dentro = [m for m in miei2() if m["k"] == titolo]
-    check(f"il nome lo sposta: «{titolo}» ora è in Basi tech ({len(dentro)} stick con quel nome)",
+    check(f"Ctrl+V lo sposta: «{titolo}» ora e' in Basi tech ({len(dentro)} stick con quel nome)",
           len(dentro) == 1 and dentro[0]["grp"] == grp2("Basi tech"))
     check(f"e lo dice: '{p2.locator('#toast').inner_text()}'",
           p2.locator("#toast").inner_text() == "Spostato in «Basi tech»")
+    vaiIn("Gergo di progetto")
     check("sparendo dalla vista di prima", p2.locator("#grid > .card .k", has_text=titolo).count() == 0)
-    # la copia: lo stesso stick in due posti
+    # la copia col tasto destro: lo stesso stick in due posti
     p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
     t2 = p2.locator("#grid > .card.open .k").first.inner_text()
-    p2.locator('#grid > .card.open [data-a="fwd"]').click(); p2.wait_for_timeout(250)
-    apriFwdV("Casa")
-    p2.locator(".card.open .pop.fwd .rowg", has=p2.locator(".nm", has_text="Casa")).locator("[data-copia]").click()
-    p2.wait_for_timeout(500)
+    p2.locator('#grid > .card.open [data-a="copia"]').click(); p2.wait_for_timeout(300)
+    check("copiato: nessuno stick smorto, non l'hai tolto da nessuna parte",
+          p2.locator("#grid > .card.tagliato").count() == 0)
+    vaiIn("Casa")
+    p2.locator("#grid").click(button="right"); p2.wait_for_timeout(300)
+    check(f"il tasto destro offre «{p2.locator('.pop.ctx.show .nm').inner_text()}»",
+          p2.locator(".pop.ctx.show .it").count() == 1)
+    p2.screenshot(path=R + "/tests/shots/92_incolla.png")
+    p2.locator(".pop.ctx .it").click(); p2.wait_for_timeout(500)
     copie = [m for m in miei2() if m["k"] == t2]
-    check(f"la doppia scatola lo copia: «{t2}» in due posti ({[m['grp'] == grp2('Casa') for m in copie]})",
+    check(f"incollata la copia: «{t2}» in due posti ({[m['grp'] == grp2('Casa') for m in copie]})",
           len(copie) == 2 and any(m["grp"] == grp2("Casa") for m in copie)
           and len(set(m["id"] for m in copie)) == 2)
+    check("e il menu del tasto destro si chiude", p2.locator(".pop.ctx.show").count() == 0)
+    vaiIn("Gergo di progetto")
     check(f"e resta anche dov'era: {p2.locator('#grid > .card .k', has_text=t2).count()} in questa vista",
           p2.locator("#grid > .card .k", has_text=t2).count() == 1)
-    check("il pannellino si chiude da solo", p2.locator(".pop.fwd").count() == 0)
+    # col lucchetto chiuso non si incolla
+    p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(250)
+    p2.locator('#grid > .card.open [data-a="copia"]').click(); p2.wait_for_timeout(300)
+    p2.click("#lockBtn"); p2.wait_for_timeout(300)
+    quanti = len(miei2())
+    p2.keyboard.press("Control+v"); p2.wait_for_timeout(400)
+    check(f"vista bloccata: non incolla e lo dice «{p2.locator('#toast').inner_text()}»",
+          len(miei2()) == quanti and p2.locator("#toast").inner_text() == "Sblocca la vista per interagire con il piano")
+    p2.click("#lockBtn"); p2.wait_for_timeout(300)
     ctx2.close()
     b.close()
     b = p.chromium.launch(**LAUNCH)

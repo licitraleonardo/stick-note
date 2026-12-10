@@ -102,8 +102,13 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | premo il cestino su uno stick | il pulsante stesso, per 3 s | Conferma | `conferma` | |
 | premo la × su un filtro di categoria | il chip stesso, per 3 s | Eliminare «Strumenti»? | `eliminaCatQ` | |
 | premo «Togli questa sezione» nel modulo, e qualcosa c'era scritto | il pulsante stesso, per 3 s | Confermi? | `viaSezQ` | |
-| mando uno stick in un altro gruppo | toast | Spostato in «Clienti» | `inoltrato` | |
-| …o lo copio | toast | Copiato in «Clienti» | `inoltratoCopia` | |
+| taglio uno stick | toast | Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `tagliatoOk` | 3,6 s: c'è da leggerlo |
+| …o lo copio | toast | Copiato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `copiatoOk` | |
+| incollo uno stick tagliato | toast | Spostato in «Clienti» | `inoltrato` | |
+| …o copiato | toast | Copiato in «Clienti» | `inoltratoCopia` | |
+| tocco un comando con la vista bloccata | toast | Sblocca la vista per interagire con il piano | `sbloccaPer` | filtri, ordine, Annulla, incolla |
+| elimino un gruppo che sta solo qui | conferma nella riga | «progetti» sta solo qui: eliminarlo con 2 stick? | `eliminaGruppoSoloQ` | il secondo clic lo elimina davvero |
+| …e dopo | toast | «progetti» eliminato | `gruppoEliminato` | |
 | elimino una vista | finestra | Eliminare la vista «Lavoro»? | `eliminaVistaQ` | |
 | …e quella vista è l'unica casa di un gruppo | finestra | Eliminare la vista «Lavoro»? Clienti c'è solo qui: si elimina anche, con 12 stick. | `eliminaVistaGruppiQ` | |
 | …di più gruppi | finestra | Eliminare la vista «Lavoro»? Clienti, Fornitori ci sono solo qui: si eliminano anche, con 12 stick. | `eliminaVistaGruppiQn` | |
