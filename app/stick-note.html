@@ -192,7 +192,14 @@ button{-webkit-tap-highlight-color:transparent}
 .icon{width:36px;height:36px;display:inline-grid;place-items:center;padding:0;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);cursor:pointer}
 .icon svg{width:18px;height:18px;display:block}
 .icon[aria-expanded="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
-.icon.dsk{display:none}            /* i comandi del file stanno nel menu, non piu' uno per uno nella barra */
+.icon.dsk{display:none}
+/* lo zoom della bacheca: due tasti e la percentuale, che e' anche il "torna al 100%" */
+.zoomc{flex:none;display:flex;align-items:center;gap:0}
+.zoomc .icon{width:28px;height:28px}
+.zoomc .icon svg{width:16px;height:16px}
+.pc{min-width:46px;padding:0 2px;border:0;background:transparent;color:var(--muted);font:600 12px/1 var(--mono);cursor:pointer;text-align:center}
+.pc:hover{color:var(--fg)}
+@media (max-width:520px){.zoomc{display:none}}            /* i comandi del file stanno nel menu, non piu' uno per uno nella barra */
 .add{height:36px;font-size:13px;font-weight:600;padding:0 12px;border-radius:8px;border:1px solid var(--mio-ink);background:var(--mio);color:var(--mio-ink);cursor:pointer;white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 
@@ -529,6 +536,11 @@ body.lb-open{overflow:hidden}
       <input id="q" type="search" autocomplete="off" data-tp="cerca" data-ta="cerca">
       <span class="cend" id="azioni"></span>
       <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop" id="ordPop" role="menu"></div></div>
+      <div class="zoomc">
+        <button class="icon" id="zoomOut" type="button" data-ta="zoomMeno"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+        <button type="button" id="zoomPc" class="pc" data-ta="zoomRip">100%</button>
+        <button class="icon" id="zoomIn" type="button" data-ta="zoomPiu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
+      </div>
       <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
@@ -880,6 +892,9 @@ var TXT = {
   gruppi: "Gruppi",
   scegliVista: "Scegli la vista",
   togliDaVista: "Togli da questa vista",
+  zoomMeno: "Rimpicciolisci la bacheca (Ctrl −)",
+  zoomPiu: "Ingrandisci la bacheca (Ctrl +)",
+  zoomRip: "Torna al 100% (Ctrl 0)",
   togliDaVistaQ: "Eliminare «%s» da questa vista?",
   sbloccaPer: "Sblocca la vista per interagire con il piano",
   toltoDaVista: "«%s» tolto da questa vista",
@@ -924,7 +939,8 @@ var TXT = {
   incolla: "Incolla",
   copiatoOk: "Copiato. Vai dove vuoi e incolla: Ctrl+V o tasto destro",
   tagliatoOk: "Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro",
-  inoltrato: "Spostato in «%s»",
+  gruppoArrivato: "«%s» arriva in questa vista",
+  gruppoGiaQui: "«%s» c'è già in questa vista",
   inoltratoCopia: "Copiato in «%s»",
   elimina: "Elimina",
   conferma: "Conferma",
@@ -2218,6 +2234,7 @@ function cleanLay(L){
   /* "ord": come sono ordinati gli stick; "pin": quelli fissati. Tutto per vista. */
   var o = { manual: !!L.manual, order: ids(L.order), size: size,
             open: ids(L.open), pin: ids(L.pin) };
+  if (typeof L.zoom === "number" && L.zoom >= .25 && L.zoom <= 2) o.zoom = Math.round(L.zoom * 100) / 100;
   if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
   return o;
 }
@@ -2285,6 +2302,39 @@ function bloccata(){ var c = curView(); return !!(c && c.lock); }
 function manoLibera(){ return canLayout() && !bloccata(); }
 function canLayout(){ return innerWidth > 600 && !!window.matchMedia && matchMedia("(pointer: fine)").matches; }
 function gapPx(){ return innerWidth <= 600 ? 10 : 14; }
+/* ============ ZOOM DELLA BACHECA ============ */
+/* Solo la bacheca, non la barra: la barra e' il comando, e un comando non si
+   rimpicciolisce. Uso la proprieta' CSS "zoom" e non una trasformazione perche'
+   quella cambia anche le misure: rimpicciolendo, la griglia si ritrova piu'
+   spazio e ci mette piu' colonne - che e' il punto, vedere piu' stick insieme -
+   e la pagina resta alta quanto quello che si vede. Sta nella disposizione
+   della vista: ogni vista si ricorda a quanto l'avevi lasciata. */
+var ZMIN = .25, ZMAX = 2;
+function zoomOra(){ return getLay().zoom || 1; }
+function setZoom(z){
+  z = Math.max(ZMIN, Math.min(ZMAX, Math.round(z * 100) / 100));
+  if (z === zoomOra()) return;
+  var L = getLay(); L.zoom = z; setLay(L);
+  render();
+}
+function applicaZoom(){
+  var z = zoomOra(), m = grid.parentNode;
+  grid.style.zoom = z === 1 ? "" : z;
+  /* le frecce per spostare sporgono di 22px dal bordo della card, e ingrandite
+     sporgono di piu': il margine della pagina cresce con loro, se no la pagina
+     scorre di lato */
+  if (m && m.tagName === "MAIN") m.style.paddingLeft = m.style.paddingRight = z > 1 ? Math.ceil(22 * z) + "px" : "";
+  var pc = $("zoomPc"); if (pc) pc.textContent = Math.round(z * 100) + "%";
+}
+$("zoomOut").onclick = function(e){ e.stopPropagation(); setZoom(zoomOra() - .1); };
+$("zoomIn").onclick = function(e){ e.stopPropagation(); setZoom(zoomOra() + .1); };
+$("zoomPc").onclick = function(e){ e.stopPropagation(); setZoom(1); };
+/* la rotella col Ctrl, ma solo sopra la bacheca: altrove e' lo zoom del browser */
+document.addEventListener("wheel", function(e){
+  if (!e.ctrlKey || !e.target.closest || !e.target.closest("main")) return;
+  e.preventDefault();
+  setZoom(zoomOra() + (e.deltaY < 0 ? .1 : -.1));
+}, { passive: false });
 function gridCols(){ var unit = innerWidth <= 600 ? 150 : 210, g = gapPx(); return Math.max(1, Math.floor((grid.clientWidth + g) / (unit + g))); }
 function colW(cols){ var g = gapPx(); return (grid.clientWidth - g * (cols - 1)) / cols; }
 /* aperto: un quadrato largo due colonne (sul telefono tutta la larghezza) */
@@ -2347,6 +2397,7 @@ var MVS = ["up", "down", "left", "right"].map(function(d){
 var RZ = '<span class="rz rz-x" data-rz="x"></span><span class="rz rz-y" data-rz="y"></span><span class="rz rz-xy" data-rz="xy"></span>';
 function renderGrid(){
   renderHeader();
+  applicaZoom();
   var every = ordered(all()), L = getLay(), f = flt(), sg = selGroups(), vecchio = f.v !== 2;
   /* salvataggio vecchio: dentro c'erano gli spuntati, qui servono quelli senza spunta */
   if (vecchio && f.g.length) f.g = sg.filter(function(id){ return f.g.indexOf(id) < 0; });
@@ -2450,13 +2501,25 @@ function negliAppunti(m, taglia){
   render();                               /* lo stick tagliato resta li', smorto */
   toast(taglia ? TXT.tagliatoOk : TXT.copiatoOk, 3600);
 }
+/* Incollare porta nella vista il gruppo dello stick, non lo stick in un gruppo
+   di qui: cosi' si porta dietro la sua categoria e resta quello che era. Il
+   prezzo e' che arriva tutto il gruppo, e che dopo un "taglia" lo stick si
+   vede anche dove stava: il gruppo adesso e' in tutte e due le viste. */
 function incolla(){
   if (!APPUNTI) return;
   if (bloccata()){ toast(TXT.sbloccaPer); return; }
   var m = mineAll().filter(function(x){ return x.id === APPUNTI.id; })[0];
   if (!m){ APPUNTI = null; render(); return; }
-  var taglia = APPUNTI.taglia; APPUNTI = null;
-  inoltra(m, targetGroup(), !taglia);
+  var taglia = APPUNTI.taglia, nome = groupName(m.grp), gia = selGroups().indexOf(m.grp) > -1;
+  APPUNTI = null;
+  if (!gia) addToView([m.grp]);
+  if (taglia){ render(); toast(fmt(gia ? TXT.gruppoGiaQui : TXT.gruppoArrivato, nome)); return; }
+  /* copia: un secondo stick uguale, nello stesso gruppo */
+  var tutti = mineAll(), nuovo = JSON.parse(JSON.stringify(m));
+  nuovo.id = uid("m"); tutti.push(nuovo);
+  if (!saveMine(tutti)) return;
+  segnaNuovi([nuovo.id]); render();
+  toast(fmt(TXT.inoltratoCopia, nome));
 }
 /* il menu del tasto destro: una voce sola, e compare solo se hai qualcosa in mano */
 var ctxPop = document.createElement("div");
@@ -2478,23 +2541,6 @@ ctxPop.addEventListener("click", function(e){
   chiudiCtx(); incolla();
 });
 
-function inoltra(m, gid, copia){
-  var dove = groups().filter(function(g){ return g.id === gid; })[0];
-  if (!dove) return;
-  var vecchia = catOf(m.cat), uguale = vecchia && findCat(gid, vecchia.name),
-      cat = uguale ? uguale.id : "mio", tutti = mineAll(), id = m.id;
-  if (copia){
-    var nuovo = JSON.parse(JSON.stringify(m));
-    nuovo.id = id = uid("m"); nuovo.grp = gid; nuovo.cat = cat;
-    tutti.push(nuovo);
-  } else {
-    tutti.forEach(function(x){ if (x.id === m.id){ x.grp = gid; x.cat = cat; } });
-  }
-  if (!saveMine(tutti)) return;
-  segnaNuovi([id]);
-  render(); gcCats();
-  toast(fmt(copia ? TXT.inoltratoCopia : TXT.inoltrato, dove.name));
-}
 
 /* ============ FRECCE: spostare un post-it di un posto ============ */
 /* compare solo la freccia del bordo a cui ti avvicini */
@@ -2630,19 +2676,20 @@ function startResize(e, h){
   var card = h.closest(".card"); if (!card) return;
   e.preventDefault(); e.stopPropagation();
   var r = card.getBoundingClientRect();
+  var z = zoomOra();
   rsz = { card: card, id: card.getAttribute("data-id"), dir: h.getAttribute("data-rz"), x: e.clientX, y: e.clientY,
-          w: r.width, h: r.height, cols: gridCols(), k: null, hh: null };
+          w: r.width / z, h: r.height / z, cols: gridCols(), k: null, hh: null, z: z };
   card.classList.add("resizing"); document.body.classList.add("is-dragging");
 }
 function moveResize(e){
   e.preventDefault();
   var g = gapPx(), cw = colW(rsz.cols);
   if (rsz.dir !== "y"){
-    var k = Math.max(1, Math.min(rsz.cols, Math.round((rsz.w + e.clientX - rsz.x + g) / (cw + g))));
+    var k = Math.max(1, Math.min(rsz.cols, Math.round((rsz.w + (e.clientX - rsz.x) / rsz.z + g) / (cw + g))));
     if (k !== rsz.k){ rsz.k = k; rsz.card.style.gridColumn = "span " + k; }
   }
   if (rsz.dir === "y" || (rsz.dir === "xy" && (rsz.hh !== null || Math.abs(e.clientY - rsz.y) > 8))){
-    rsz.hh = Math.max(80, Math.round(rsz.h + e.clientY - rsz.y));
+    rsz.hh = Math.max(80, Math.round(rsz.h + (e.clientY - rsz.y) / rsz.z));
     rsz.card.style.height = rsz.hh + "px"; rsz.card.classList.add("fixed");
   }
 }
@@ -2816,6 +2863,11 @@ document.addEventListener("keydown", function(e){
   /* Ctrl+Z e Ctrl+Shift+Z: dentro un campo lasciamo fare al browser, che la' sta
      annullando quello che stai scrivendo */
   if ((e.ctrlKey || e.metaKey) && !typing && /^[vV]$/.test(e.key) && APPUNTI){ e.preventDefault(); incolla(); return; }
+  if ((e.ctrlKey || e.metaKey) && !typing && /^[+=\-_0]$/.test(e.key)){
+    e.preventDefault();
+    setZoom(e.key === "0" ? 1 : zoomOra() + (e.key === "-" || e.key === "_" ? -.1 : .1));
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && !typing && /^[zZyY]$/.test(e.key)){
     e.preventDefault();
     if (e.key.toLowerCase() === "y" || e.shiftKey) rifai(); else annulla();

@@ -21,7 +21,7 @@ Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esem
   "viste": [{
     "id": "v…", "name": "Tirocinio",                    // name vuoto = si chiama come i suoi gruppi
     "sel": "gA,gB,gC",                                    // gruppi nell'ordine dei filtri
-    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [] },
+    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [], "zoom": 1 },
     "flt": { "g": [], "c": [], "v": 2 }                   // i gruppi e le categorie SENZA spunta; vuoti = si vede tutto
   }],
   "vista": "v…"

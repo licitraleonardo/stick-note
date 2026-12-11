@@ -59,8 +59,8 @@ with sync_playwright() as p:
           azioni == ["Annulla", "Rifai"] and pg.locator("#azioni .chip .nm").count() == 0
           and pg.locator("#azioni .chip .ic svg").count() == 2)
     riga = pg.evaluate("[...document.querySelector('.sotto').children].map(e => e.id || e.className)")
-    check(f"nell'ordine riassumi, cerca, annulla, avanti, ordina, menu: {riga}",
-          riga == ["sumBtn", "q", "azioni", "grow", "tools"])
+    check(f"nell'ordine riassumi, cerca, annulla, avanti, ordina, zoom, menu: {riga}",
+          riga == ["sumBtn", "q", "azioni", "grow", "zoomc", "tools"])
     # il pannellino dell'ordine si apre verso sinistra: non deve allargare la pagina
     for w in (1280, 900, 700):
         pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(250)
@@ -239,5 +239,47 @@ with sync_playwright() as p:
           fb["x"] >= 0 and fb["x"] + fb["width"] <= 375
           and pg.evaluate("document.documentElement.scrollWidth") <= 375)
     pg.screenshot(path=R + "/tests/shots/c2_telefono_nuovo.png")
+    ctx.close()
+
+    # lo zoom della bacheca: rimpicciolendo entrano piu' stick per riga
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("zoom: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(500)
+    cols = lambda: pg.evaluate("getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length")
+    pc = lambda: pg.locator("#zoomPc").inner_text()
+    c0 = cols()
+    check(f"si parte dal 100% con {c0} colonne", pc() == "100%" and c0 > 1)
+    for _ in range(5): pg.click("#zoomOut"); pg.wait_for_timeout(120)
+    pg.wait_for_timeout(250)
+    check(f"al {pc()} le colonne raddoppiano ({c0} → {cols()})", pc() == "50%" and cols() >= c0 * 2)
+    check("e la barra non si rimpicciolisce con lei",
+          pg.evaluate("getComputedStyle(document.querySelector('header')).zoom") in ("1", "normal"))
+    pg.screenshot(path=R + "/tests/shots/c3_zoom50.png")
+    # trascinare funziona lo stesso
+    prima = pg.locator("#grid > .card .k").all_inner_texts()
+    src = pg.locator("#grid > .card").first.bounding_box(); dst = pg.locator("#grid > .card").nth(3).bounding_box()
+    pg.mouse.move(src["x"] + 20, src["y"] + 10); pg.mouse.down()
+    pg.mouse.move(src["x"] + 40, src["y"] + 10, steps=3)
+    pg.mouse.move(dst["x"] + dst["width"] - 5, dst["y"] + 10, steps=15); pg.mouse.up(); pg.wait_for_timeout(400)
+    dopo = pg.locator("#grid > .card .k").all_inner_texts()
+    check(f"rimpicciolita, gli stick si trascinano lo stesso: {prima[:4]} → {dopo[:4]}", dopo[:3] == prima[1:4])
+    # la rotella col Ctrl, e il tasto con la percentuale che riporta al 100%
+    pg.mouse.move(640, 300); pg.keyboard.down("Control"); pg.mouse.wheel(0, -120); pg.keyboard.up("Control"); pg.wait_for_timeout(300)
+    check(f"Ctrl e rotella sulla bacheca: {pc()}", pc() == "60%")
+    pg.click("#zoomPc"); pg.wait_for_timeout(300)
+    check(f"il tasto con la percentuale riporta al 100% ({pc()})", pc() == "100%" and cols() == c0)
+    for _ in range(30): pg.keyboard.press("Control+Minus")
+    pg.wait_for_timeout(400)
+    check(f"non si scende sotto il 25% ({pc()}), e la pagina non scorre di lato",
+          pc() == "25%" and pg.evaluate("document.documentElement.scrollWidth") <= 1280)
+    for _ in range(30): pg.keyboard.press("Control+Equal")
+    pg.wait_for_timeout(400)
+    check(f"e non si sale sopra il 200% ({pc()}), idem",
+          pc() == "200%" and pg.evaluate("document.documentElement.scrollWidth") <= 1280)
+    # se lo ricorda, per vista
+    pg.click("#zoomPc"); pg.wait_for_timeout(200)
+    for _ in range(3): pg.click("#zoomOut"); pg.wait_for_timeout(120)
+    pg.reload(); pg.wait_for_timeout(700)
+    check(f"e la vista si ricorda a quanto l'avevi lasciata ({pc()})", pc() == "70%")
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

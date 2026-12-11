@@ -104,8 +104,9 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | premo «Togli questa sezione» nel modulo, e qualcosa c'era scritto | il pulsante stesso, per 3 s | Confermi? | `viaSezQ` | |
 | taglio uno stick | toast | Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `tagliatoOk` | 3,6 s: c'è da leggerlo |
 | …o lo copio | toast | Copiato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `copiatoOk` | |
-| incollo uno stick tagliato | toast | Spostato in «Clienti» | `inoltrato` | |
-| …o copiato | toast | Copiato in «Clienti» | `inoltratoCopia` | |
+| incollo uno stick tagliato | toast | «Clienti» arriva in questa vista | `gruppoArrivato` | arriva il gruppo, con lui lo stick |
+| …e il gruppo c'era già | toast | «Clienti» c'è già in questa vista | `gruppoGiaQui` | |
+| …o incollo una copia | toast | Copiato in «Clienti» | `inoltratoCopia` | |
 | tocco un comando con la vista bloccata | toast | Sblocca la vista per interagire con il piano | `sbloccaPer` | filtri, ordine, Annulla, incolla |
 | premo la × su un gruppo che sta anche altrove | conferma nella riga, 3 s | Eliminare «Casa» da questa vista? | `togliDaVistaQ` | il secondo clic lo toglie da qui, il gruppo resta |
 | premo la × su un gruppo che sta solo qui | conferma nella riga, 3 s | Eliminare definitivamente «progetti»? | `eliminaGruppoSoloQ` | il secondo clic elimina gruppo e stick (Annulla li rimette) |

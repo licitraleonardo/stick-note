@@ -115,15 +115,19 @@ with sync_playwright() as p:
     vaiIn("Basi tech")
     p2.keyboard.press("Control+v"); p2.wait_for_timeout(500)
     dentro = [m for m in miei2() if m["k"] == titolo]
-    check(f"Ctrl+V lo sposta: «{titolo}» ora e' in Basi tech ({len(dentro)} stick con quel nome)",
-          len(dentro) == 1 and dentro[0]["grp"] == grp2("Basi tech"))
+    # incollare porta qui il GRUPPO dello stick: lo stick resta suo, con la sua
+    # categoria, e la vista si prende la colonna da cui viene
+    check(f"Ctrl+V porta qui il gruppo, e lo stick resta dov'era di casa ({len(dentro)} stick con quel nome)",
+          len(dentro) == 1 and dentro[0]["grp"] == grp2("Gergo di progetto"))
     check(f"e lo dice: '{p2.locator('#toast').inner_text()}'",
-          p2.locator("#toast").inner_text() == "Spostato in «Basi tech»")
-    vaiIn("Gergo di progetto")
-    check("sparendo dalla vista di prima", p2.locator("#grid > .card .k", has_text=titolo).count() == 0)
+          p2.locator("#toast").inner_text() == "«Gergo di progetto» arriva in questa vista")
+    check(f"la vista adesso ha tutti e due i gruppi: '{p2.locator('#grpName').inner_text()}'",
+          p2.locator("#grpName").inner_text() == "Basi tech + Gergo di progetto"
+          and p2.locator("#grid > .card .k", has_text=titolo).count() == 1)
     # la copia col tasto destro: lo stesso stick in due posti
     p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(300)
     t2 = p2.locator("#grid > .card.open .k").first.inner_text()
+    suo = [m for m in miei2() if m["k"] == t2][0]["grp"]       # il gruppo di casa sua
     p2.locator('#grid > .card.open [data-a="copia"]').click(); p2.wait_for_timeout(300)
     check("copiato: nessuno stick smorto, non l'hai tolto da nessuna parte",
           p2.locator("#grid > .card.tagliato").count() == 0)
@@ -134,13 +138,14 @@ with sync_playwright() as p:
     p2.screenshot(path=R + "/tests/shots/92_incolla.png")
     p2.locator(".pop.ctx .it").click(); p2.wait_for_timeout(500)
     copie = [m for m in miei2() if m["k"] == t2]
-    check(f"incollata la copia: «{t2}» in due posti ({[m['grp'] == grp2('Casa') for m in copie]})",
-          len(copie) == 2 and any(m["grp"] == grp2("Casa") for m in copie)
+    check(f"incollata la copia: «{t2}» in due, nello stesso gruppo",
+          len(copie) == 2 and all(m["grp"] == suo for m in copie)
           and len(set(m["id"] for m in copie)) == 2)
+    check(f"e il gruppo e' arrivato anche qui: '{p2.locator('#grpName').inner_text()}'",
+          "+" in p2.locator("#grpName").inner_text())
     check("e il menu del tasto destro si chiude", p2.locator(".pop.ctx.show").count() == 0)
-    vaiIn("Gergo di progetto")
-    check(f"e resta anche dov'era: {p2.locator('#grid > .card .k', has_text=t2).count()} in questa vista",
-          p2.locator("#grid > .card .k", has_text=t2).count() == 1)
+    check(f"e si vedono tutte e due qui: {p2.locator('#grid > .card .k', has_text=t2).count()}",
+          p2.locator("#grid > .card .k", has_text=t2).count() == 2)
     # col lucchetto chiuso non si incolla
     p2.locator("#grid > .card").first.click(); p2.wait_for_timeout(250)
     p2.locator('#grid > .card.open [data-a="copia"]').click(); p2.wait_for_timeout(300)

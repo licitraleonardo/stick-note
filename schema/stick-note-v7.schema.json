@@ -97,7 +97,8 @@
               },
               "open": { "type": "array", "items": { "type": "string" } },
               "ord": { "enum": ["az", "za", "new", "old", "mio"], "description": "come sono ordinati gli stick; assente = alfabetico (o 'mio' se manual)" },
-              "pin": { "type": "array", "items": { "type": "string" }, "description": "id dei post-it fissati: tengono il loro posto quando gli altri si spostano" }
+              "pin": { "type": "array", "items": { "type": "string" }, "description": "id dei post-it fissati: tengono il loro posto quando gli altri si spostano" },
+              "zoom": { "type": "number", "minimum": 0.25, "maximum": 2, "description": "quanto e' rimpicciolita o ingrandita la bacheca in questa vista; assente = 1" }
             }
           },
           "lock": { "type": "boolean", "description": "vista bloccata: nome, gruppi, elimina/duplica e la disposizione non si toccano" },
