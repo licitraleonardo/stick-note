@@ -114,13 +114,15 @@ with sync_playwright() as p:
     # Casa sta in due viste: la x la toglie solo da questa
     pg.wait_for_timeout(350)
     apri(pg, "#gPop")
-    pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Casa")).locator(".x").click(); pg.wait_for_timeout(400)
+    pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Casa")).locator(".x").click(); pg.wait_for_timeout(300)
+    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)     # la x chiede conferma
     check(f"Casa tolta solo da qui: '{pg.locator('#toast').inner_text()}', il gruppo resta",
           pg.locator("#toast").inner_text() == "«Casa» tolto da questa vista"
           and pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Casa')"))
     # Tirocinio sta anche nella copia della vista, quindi anche lui se ne va solo da qui
     apri(pg, "#gPop")
-    pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Tirocinio")).locator(".x").click(); pg.wait_for_timeout(400)
+    pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Tirocinio")).locator(".x").click(); pg.wait_for_timeout(300)
+    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)
     chiudi(pg)
     check(f"e cosi' Tirocinio: {righe(pg, '#gPop')}",
           pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Tirocinio')"))

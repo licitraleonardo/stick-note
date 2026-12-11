@@ -54,7 +54,10 @@ with sync_playwright() as p:
     pg.keyboard.type("XXX"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     check(f"Esc annulla la rinomina: {names()}", "Gergo di progetto" in names())
     # la x: Casa mia vive anche nella sua vista, quindi la x la toglie solo da qui
-    chip("Casa mia").locator(".x").click(); pg.wait_for_timeout(400)
+    chip("Casa mia").locator(".x").click(); pg.wait_for_timeout(300)
+    check(f"anche togliere dalla vista chiede conferma: «{pg.locator('#gPop .it.armed').inner_text()}»",
+          pg.locator("#gPop .it.armed").inner_text() == "Eliminare «Casa mia» da questa vista?")
+    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)
     check(f"la x toglie dalla vista e lo dice: '{pg.locator('#toast').inner_text()}'",
           pg.locator("#toast").inner_text() == "«Casa mia» tolto da questa vista")
     check(f"il gruppo resta al mondo: '{hdr()}' {names()} {rows()}",
@@ -68,7 +71,7 @@ with sync_playwright() as p:
     chip("Gergo").locator(".x").click(); pg.wait_for_timeout(300)
     t = pg.locator("#gPop .it.armed").inner_text() if pg.locator("#gPop .it.armed").count() else ""
     check(f"gruppo solo qui: la x chiede conferma, '{t}'",
-          t == "«Gergo di progetto» sta solo qui: eliminarlo con 35 stick?")
+          t == "Eliminare definitivamente «Gergo di progetto»?")
     pg.screenshot(path=R + "/tests/shots/92_x_gruppo.png")
     pg.wait_for_timeout(3200)
     check("e se non confermi non succede niente", "Gergo di progetto" in names() and pg.locator("#gPop .it.armed").count() == 0)

@@ -107,13 +107,13 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | incollo uno stick tagliato | toast | Spostato in «Clienti» | `inoltrato` | |
 | …o copiato | toast | Copiato in «Clienti» | `inoltratoCopia` | |
 | tocco un comando con la vista bloccata | toast | Sblocca la vista per interagire con il piano | `sbloccaPer` | filtri, ordine, Annulla, incolla |
-| elimino un gruppo che sta solo qui | conferma nella riga | «progetti» sta solo qui: eliminarlo con 2 stick? | `eliminaGruppoSoloQ` | il secondo clic lo elimina davvero |
+| premo la × su un gruppo che sta anche altrove | conferma nella riga, 3 s | Eliminare «Casa» da questa vista? | `togliDaVistaQ` | il secondo clic lo toglie da qui, il gruppo resta |
+| premo la × su un gruppo che sta solo qui | conferma nella riga, 3 s | Eliminare definitivamente «progetti»? | `eliminaGruppoSoloQ` | il secondo clic elimina gruppo e stick (Annulla li rimette) |
 | …e dopo | toast | «progetti» eliminato | `gruppoEliminato` | |
 | elimino una vista | finestra | Eliminare la vista «Lavoro»? | `eliminaVistaQ` | |
 | …e quella vista è l'unica casa di un gruppo | finestra | Eliminare la vista «Lavoro»? Clienti c'è solo qui: si elimina anche, con 12 stick. | `eliminaVistaGruppiQ` | |
 | …di più gruppi | finestra | Eliminare la vista «Lavoro»? Clienti, Fornitori ci sono solo qui: si eliminano anche, con 12 stick. | `eliminaVistaGruppiQn` | |
-| premo la × su un gruppo che sta anche in altre viste | toast | «Clienti» tolto da questa vista | `toltoDaVista` | |
-| premo la × su un gruppo che sta solo qui | il chip stesso, per 3 s | Eliminare «Clienti» (12 stick)? | `eliminaGruppoSoloQ` | |
+| tolto il gruppo dalla vista | toast | «Clienti» tolto da questa vista | `toltoDaVista` | |
 | annullo l'ultima mossa | toast | Annullato | `annullato` | |
 | …e la rifaccio | toast | Rifatto | `rifatto` | |
 | copio il testo di una sezione | il pulsante, per 1,2 s | Copiato | `copiato` | |

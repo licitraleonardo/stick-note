@@ -13,6 +13,13 @@ with sync_playwright() as p:
     c = card(pg, "CR"); cb = c.bounding_box(); ab = c.locator(".acts").bounding_box()
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)
     check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 4)
+    # anche i comandi in basso se ne vanno quando il mouse non e' sullo stick
+    opa = lambda: c.locator(".acts").evaluate("e => getComputedStyle(e).opacity")
+    c.hover(); pg.wait_for_timeout(250); sopra = opa()
+    alto = c.locator(".acts").bounding_box()["height"]
+    pg.locator("header").hover(); pg.wait_for_timeout(1400)
+    check(f"i comandi in basso vanno via senza mouse ({sopra} → {opa()}) tenendosi il posto ({alto:.0f} px)",
+          sopra == "1" and opa() == "0" and abs(c.locator(".acts").bounding_box()["height"] - alto) < 1)
     vb = c.locator(".vis").bounding_box()
     check(f"occhio e rimpicciolisci in alto a destra, la puntina a sinistra ({vb['x'] + vb['width']:.0f}/{cb['x'] + cb['width']:.0f})",
           c.locator(".vis button svg").count() == 2 and c.locator(".fix button svg").count() == 1

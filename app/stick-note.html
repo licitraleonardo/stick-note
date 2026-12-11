@@ -378,7 +378,11 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card pre{display:none;max-width:100%;margin:16px 0 0;padding:14px;border-radius:8px;background:var(--code);color:var(--fg);font:12.5px/1.6 var(--mono);overflow-x:auto;white-space:pre}
 .card.open pre{display:block}
 .card .acts{display:none;flex:none;justify-content:flex-end;gap:2px;margin:12px -8px -8px 0;position:relative;z-index:3}
-.card.open .acts{display:flex}
+/* anche i comandi in basso vanno via quando non guardi: lo stick aperto resta
+   un foglio scritto, non una barra di bottoni. Il posto se lo tengono, cosi'
+   il testo non salta quando tornano. */
+.card.open .acts{display:flex;opacity:0;transition:opacity .25s ease .7s}
+.card.open:hover .acts,.card.open:focus-within .acts{opacity:1;transition:opacity .12s ease 0s}
 .card .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
 /* La puntina non sta mai li' ferma, nemmeno da aperto e nemmeno da fissata:
    compare quando ci passi sopra e si spegne poco dopo che te ne vai. Un
@@ -398,6 +402,7 @@ body.is-dragging .card{transition:none;transform:none !important}
    dove serve: da aperto per piantarla, da fissata per levarla */
 @media (hover:none){
   .card.open .vis,#grid.bloccata .card:not(.open) .vis{opacity:1;transition:none}
+  .card.open .acts{opacity:1;transition:none}
   #grid:not(.bloccata) .card:not(.open) .vis{pointer-events:none}   /* invisibile: il tocco apre lo stick */
   #grid.bloccata .card:not(.open) .grp,#grid.bloccata .card:not(.open) .inner > .head:first-child{padding-right:30px}
   .card.open .fix,.card.fissato .fix{opacity:1;transition:none}
@@ -875,6 +880,7 @@ var TXT = {
   gruppi: "Gruppi",
   scegliVista: "Scegli la vista",
   togliDaVista: "Togli da questa vista",
+  togliDaVistaQ: "Eliminare «%s» da questa vista?",
   sbloccaPer: "Sblocca la vista per interagire con il piano",
   toltoDaVista: "«%s» tolto da questa vista",
   importa: "Carica da file",
@@ -942,8 +948,7 @@ var TXT = {
   eliminaVistaQ: "Eliminare la vista «%s»?",
   eliminaVistaGruppiQ: "Eliminare la vista «%s»? %l c'è solo qui: si elimina anche, con %g stick.",
   eliminaVistaGruppiQn: "Eliminare la vista «%s»? %l ci sono solo qui: si eliminano anche, con %g stick.",
-  eliminaGruppoSoloQ: "«%s» sta solo qui: eliminarlo%g?",
-  conStick: " con %s stick",
+  eliminaGruppoSoloQ: "Eliminare definitivamente «%s»?",
   gruppoEliminato: "«%s» eliminato",
   ordine: "Ordine",
   ordAz: "A–Z",
@@ -1950,17 +1955,21 @@ gPop.addEventListener("click", function(e){
     return;
   }
   var id = b.getAttribute("data-grp"); if (!id) return;
-  if (b.classList.contains("armed")){ var via = groupName(id); deleteGroup(id); render(); toast(fmt(TXT.gruppoEliminato, via)); apriGPop(); return; }
-  if (e.target.getAttribute && e.target.hasAttribute("data-viagrp")){
-    /* un gruppo che vive solo qui non si "toglie": sparisce, coi suoi stick.
-       Dirlo, se no sembra che lo stai togliendo solo da questa vista. */
-    if (!canRemoveHere(id)){
-      var q = mineAll().filter(function(m){ return m.grp === id; }).length;
-      arm(b, fmt(TXT.eliminaGruppoSoloQ, groupName(id), q ? fmt(TXT.conStick, q) : ""));
-      return;
-    }
-    removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, groupName(id)));
+  /* secondo clic su una riga gia' armata: fa quello che la domanda ha chiesto.
+     Toglierlo dalla vista e eliminarlo sono due cose diverse, e qui si decide
+     guardando di nuovo dove vive, non ricordandosi cosa era stato chiesto. */
+  if (b.classList.contains("armed")){
+    var via = groupName(id);
+    if (canRemoveHere(id)){ removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, via)); }
+    else { deleteGroup(id); render(); toast(fmt(TXT.gruppoEliminato, via)); }
     apriGPop(); return;
+  }
+  if (e.target.getAttribute && e.target.hasAttribute("data-viagrp")){
+    /* la x chiede sempre conferma: un clic solo e una colonna sparisce, e chi
+       guarda non sa se l'ha persa o spostata. Due domande, perche' sono due cose
+       diverse: da una vista lo togli, dall'ultima lo elimini. */
+    arm(b, fmt(canRemoveHere(id) ? TXT.togliDaVistaQ : TXT.eliminaGruppoSoloQ, groupName(id)));
+    return;
   }
   /* doppio clic sul nome: lo rinomini qui dentro, come le viste */
   var now = Date.now(), doppio = gLast.id === id && now - gLast.t < 280;
