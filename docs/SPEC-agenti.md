@@ -119,7 +119,7 @@ Lo stick lo costruisce l'app, non il server: titolo, descrizione, nessuna sezion
 
 ### Carica e riassumi
 - Nuovo pulsante in barra: icona a scintilla, etichetta «Carica e riassumi»; sul telefono nel "⋯".
-- Pannello: zona di trascinamento + scegli file + incolla testo; elenco dei file con dimensione e ×; casella **I file vengono inviati a Claude per essere letti** da spuntare prima di inviare; scelta "Metti in: nuova vista / vista attuale".
+- Pannello: zona di trascinamento + scegli file + incolla testo; elenco dei file con dimensione e ×; casella **I dati forniti vengono letti da modelli di intelligenza artificiale di Anthropic e OpenAI** da spuntare prima di inviare; scelta "Metti in: nuova vista / vista attuale".
 - Quota visibile solo come numero: "Prove rimaste: 2".
 - Durante: fasi in diretta (eventi SSE), Annulla.
 - Risultato: anteprima → **Aggiungi** (non sostituisce mai).

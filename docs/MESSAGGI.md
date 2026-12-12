@@ -75,7 +75,11 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | sta raggruppando | stato | Metto insieme | `sumRaggruppa` | |
 | sta scrivendo gli stick | stato | Scrivo gli stick | `sumComponi` | |
 | sta controllando | stato | Controllo | `sumValida` | |
-| la riga da spuntare prima di partire | | I file vengono inviati a Claude per essere letti, e l'audio a OpenAI per la trascrizione | `sumConsenso` | |
+| la riga da spuntare prima di partire | | I dati forniti vengono letti da modelli di intelligenza artificiale di Anthropic e OpenAI | `sumConsenso` | nomina i fornitori, non i prodotti |
+| metto più di dieci file | toast | Al massimo 10 file per volta | `sumTroppi` | prima sparivano in silenzio |
+| i file pesano più di 20 MB | riga sotto l'elenco | Oltre 20 MB in tutto: togli qualche file | `sumPesante` | prima lo diceva il server, dopo aver premuto |
+| finito il giro, in cima all'anteprima | | Letti un file. / Ne sono usciti 20 stick in 2 gruppi. / Vanno nella vista «Tirocinio». | `somLetti`, `somScritti`, `somDove` | conti fatti dall'app, non parole del modello |
+| …e un file non c'entra con niente | | Nessuno stick viene da registrazione.m4a. | `somNiente` | solo se altri file hanno prodotto qualcosa |
 | non è venuto fuori niente / è andata male / il server non risponde / prove finite | stato | come sopra | `obNiente`, `obRiprova`, `obGiu`, `obFinite` | |
 
 ## 5. Importo, carico, salvo su file

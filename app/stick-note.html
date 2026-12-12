@@ -85,6 +85,9 @@ button{-webkit-tap-highlight-color:transparent}
 .mbtns button.strong{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .mbtns button[disabled]{opacity:.4;cursor:default}
 .pbox{display:flex;flex-direction:column;max-width:560px;max-height:min(82vh,640px)}
+/* il resoconto di fine giro: cos'ha letto, cos'ha scritto, dove va a finire */
+.psom{display:flex;flex-direction:column;gap:3px;font-size:13.5px;line-height:1.45}
+.psom b{font-weight:600}
 .plist{flex:1;min-height:0;overflow:auto;margin:0 0 16px;border:1px solid var(--line);border-radius:10px}
 .pgrp{padding:7px 12px;background:var(--hover);font-size:13px;font-weight:700;border-bottom:1px solid var(--line)}
 .pit{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -137,7 +140,13 @@ button{-webkit-tap-highlight-color:transparent}
 .sbox{display:flex;flex-direction:column;gap:12px;max-width:560px;max-height:min(85vh,700px);overflow:auto}
 .szona{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:18px;border:1px dashed var(--line);border-radius:10px;font-size:14px;text-align:center}
 .szona.sopra{border-color:var(--fg);background:var(--hover)}
+/* cosa si puo' portare qui dentro, detto con le icone invece che con una riga
+   di spiegazioni: documenti, immagini, registrazioni, testo */
+.stipi{flex-basis:100%;display:flex;justify-content:center;gap:14px;color:var(--muted)}
+.sti{display:flex}
+.sti svg{width:19px;height:19px}
 .slist{display:flex;flex-direction:column;gap:5px;max-height:150px;overflow:auto}
+.speso{margin:0;font-size:13.5px}
 .sf{display:flex;align-items:center;gap:8px;font-size:13px}
 .sf .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sf .pe{flex:none;opacity:.7}
@@ -556,14 +565,22 @@ body.lb-open{overflow:hidden}
 
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTxt"><div class="mbox"><p class="mtxt" id="mTxt"></p><label class="sck" id="mCk" hidden><input type="checkbox" id="mCkIn"><span data-t="nonPiu"></span></label><div class="mbtns" id="mBtns"></div></div></div>
 
-<div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
+<div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="psom" id="pSom" hidden></div><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
 
 <div class="modal" id="sum" hidden role="dialog" aria-modal="true" aria-labelledby="sTxt"><div class="mbox sbox">
   <p class="mtxt" id="sTxt" data-t="riassumi"></p>
-  <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button></div>
-  <input type="file" id="sFile" multiple hidden>
+  <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button>
+    <div class="stipi">
+      <span class="sti" data-ta="tipoDoc"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
+      <span class="sti" data-ta="tipoImg"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 17"/></svg></span>
+      <span class="sti" data-ta="tipoAudio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <span class="sti" data-ta="tipoTesto"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 11h14M5 16h9"/></svg></span>
+    </div>
+  </div>
+  <input type="file" id="sFile" multiple hidden accept=".pdf,.txt,.md,.csv,.vtt,.srt,.mp3,.m4a,.wav,.webm,.ogg,.flac,.mp4,.mpga,image/*,audio/*,application/pdf,text/plain">
   <div class="tin"><textarea class="obt" id="sTesto" rows="2" data-tp="sumIncolla" data-ta="sumIncolla"></textarea></div>
   <div class="slist" id="sList"></div>
+  <p class="speso" id="sPeso" hidden></p>
   <label class="sck"><input type="checkbox" id="sOk"><span data-t="sumConsenso"></span></label>
   <div class="smetti"><span data-t="sumMettiIn"></span><button type="button" class="chip" id="sNuova" aria-pressed="true" data-t="sumNuovaVista"></button><button type="button" class="chip" id="sQui" aria-pressed="false" data-t="sumVistaAttuale"></button></div>
   <p class="obs" id="sStato" hidden></p>
@@ -878,6 +895,7 @@ Venerdì · vetro
    l'app resta esattamente com'era, esempio incorporato compreso. */
 var API = document.documentElement.getAttribute("data-api") || "";
 var MAXFILE = 10;   /* lo stesso di MAX_FILE sul server */
+var MAXBYTE = 20 * 1024 * 1024;   /* e lo stesso di MAX_BYTE */
 /* "Chiave tua" non sta nel menu: nessuno incolla la propria chiave API per provare
    un'app di appunti. Il codice resta, e con ?chiave nell'indirizzo torna la voce. */
 var CHIAVE_VISIBILE = /[?&]chiave(=|&|$)/.test(location.search);
@@ -1058,13 +1076,30 @@ var TXT = {
   riassumi: "Carica e riassumi",
   sumTrascina: "Trascina i file qui",
   sumScegli: "Scegli",
-  sumIncolla: "Oppure incolla del testo",
-  sumConsenso: "I file vengono inviati a Claude per essere letti, e l’audio a OpenAI per la trascrizione",
+  sumIncolla: "Scrivi pure qualcosa",
+  sumConsenso: "I dati forniti vengono letti da modelli di intelligenza artificiale di Anthropic e OpenAI",
+  tipoDoc: "Documenti e PDF",
+  tipoImg: "Immagini",
+  tipoAudio: "Registrazioni",
+  tipoTesto: "Testo e trascrizioni",
+  sumTroppi: "Al massimo %s file per volta",
+  sumPesante: "Oltre %s MB in tutto: togli qualche file",
   sumMettiIn: "Metti in",
   sumNuovaVista: "Nuova vista",
   sumVistaAttuale: "Vista attuale",
   sumVai: "Riassumi",
   sumRimaste: "Prove rimaste: %s",
+  somLetti: "Letti %s.",
+  somFileUno: "un file",
+  somFile: "%s file",
+  somTesto: "quello che hai scritto",
+  somScrittoUno: "Ne è uscito uno stick in %g.",
+  somScritti: "Ne sono usciti %s stick in %g.",
+  somGruppoUno: "un gruppo",
+  somGruppi: "%s gruppi",
+  somDove: "Vanno nella vista «%s».",
+  somDoveQui: "Vanno in questa vista.",
+  somNiente: "Nessuno stick viene da %s.",
   sumPrepara: "Preparo i file",
   sumTrascrivi: "Trascrivo l’audio (%s di %g)",
   sumEstrai: "Leggo i file (%s di %g)",
@@ -1096,7 +1131,7 @@ function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).r
 function $(id){ return document.getElementById(id); }
 var grid = $("grid"), chips = $("chips"), cPop = $("cPop"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
     creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
-    form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"),
+    form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"), pSom = $("pSom"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
     impFile = $("impFile"), toastEl = $("toast"),
     lb = $("lb"), lbImg = $("lbImg"), fwrap = $("fwrap");
@@ -1640,6 +1675,11 @@ function anteprima(bk, label, opz){
   closePops();
   var tieni = {};
   bk.miei.forEach(function(m){ tieni[m.id] = 1; });
+  pSom.hidden = !(opz.sommario && opz.sommario.length);
+  pSom.innerHTML = "";
+  (opz.sommario || []).forEach(function(riga){
+    var d = document.createElement("div"); d.textContent = riga; pSom.appendChild(d);
+  });
   pList.innerHTML = "";
   bk.gruppi.forEach(function(g){
     var suoi = bk.miei.filter(function(m){ return m.grp === g.id; });
@@ -3672,7 +3712,7 @@ obTesto.addEventListener("input", obPronto);
 
 /* ============ CARICA E RIASSUMI ============ */
 var sum = $("sum"), sZona = $("sZona"), sFile = $("sFile"), sTesto = $("sTesto"), sList = $("sList"),
-    sOk = $("sOk"), sNuova = $("sNuova"), sQui = $("sQui"), sStato = $("sStato"), sRim = $("sRim"),
+    sOk = $("sOk"), sNuova = $("sNuova"), sQui = $("sQui"), sStato = $("sStato"), sRim = $("sRim"), sPeso = $("sPeso"),
     sVai = $("sVai"), sChiudi = $("sChiudi"), sScegli = $("sScegli"), sumBtn = $("sumBtn");
 var sumFile = [], sumCorsa = null, sumVistaNuova = true, sumLavora = false, sumFinite = false;
 
@@ -3696,14 +3736,25 @@ function sumLista(){
     sList.appendChild(riga);
   });
 }
+function sumPeso(){
+  var t = 0; sumFile.forEach(function(f){ t += f.size || 0; }); return t;
+}
 function sumPronto(){
-  var roba = sumFile.length || sTesto.value.trim();
-  sVai.disabled = sumLavora || sumFinite || !roba || !sOk.checked;
+  var roba = sumFile.length || sTesto.value.trim(), pesante = sumPeso() > MAXBYTE;
+  sVai.disabled = sumLavora || sumFinite || !roba || !sOk.checked || pesante;
+  /* il peso lo diceva solo il server, dopo aver premuto: meglio dirlo prima.
+     Ha la sua riga, perche' sStato e' dove finiscono gli errori del server. */
+  sPeso.hidden = !pesante;
+  sPeso.textContent = pesante ? fmt(TXT.sumPesante, MAXBYTE / 1048576) : "";
   dettaSegue();
 }
 function sumAggiungi(arrivati){
-  [].forEach.call(arrivati || [], function(f){ if (sumFile.length < MAXFILE) sumFile.push(f); });
+  var avanzati = 0;
+  [].forEach.call(arrivati || [], function(f){
+    if (sumFile.length < MAXFILE) sumFile.push(f); else avanzati++;   /* non sparisce in silenzio */
+  });
   sumLista(); sumPronto();
+  if (avanzati) toast(fmt(TXT.sumTroppi, MAXFILE));
 }
 /* si: sta lavorando. testo: il messaggio di stato, "" per toglierlo */
 function sumMostra(si, testo){
@@ -3767,6 +3818,32 @@ function sumFase(d){
   if (d.nome === "valida") return TXT.sumValida;
   return "";
 }
+/* Il resoconto di fine giro. Sono conti fatti qui, non parole del modello:
+   quanti file ha letto, quanti stick ne sono usciti e dove vanno a finire.
+   I file che non compaiono in nessun "fonti" li dice, perche' e' l'unica cosa
+   che non si vede guardando l'elenco. */
+function sumSommario(bozza, bk){
+  var righe = [], dentro = [];
+  if (sumFile.length) dentro.push(sumFile.length === 1 ? TXT.somFileUno : fmt(TXT.somFile, sumFile.length));
+  if (sTesto.value.trim()) dentro.push(TXT.somTesto);
+  if (dentro.length) righe.push(fmt(TXT.somLetti, dentro.join(" e ")));
+  var ng = bk.gruppi.filter(function(g){
+    return bk.miei.some(function(m){ return m.grp === g.id; });
+  }).length;
+  var gruppi = ng === 1 ? TXT.somGruppoUno : fmt(TXT.somGruppi, ng);
+  righe.push(bk.miei.length === 1 ? fmt(TXT.somScrittoUno, "", gruppi)
+                                  : fmt(TXT.somScritti, bk.miei.length, gruppi));
+  righe.push(bk.viste && bk.viste.length ? fmt(TXT.somDove, bk.viste[0].name) : TXT.somDoveQui);
+  var citati = {};
+  (Array.isArray(bozza.gruppi) ? bozza.gruppi : []).forEach(function(g){
+    (Array.isArray(g.postit) ? g.postit : []).forEach(function(pt){
+      (Array.isArray(pt.fonti) ? pt.fonti : []).forEach(function(k){ citati[k] = 1; });
+    });
+  });
+  var muti = sumFile.filter(function(f, i){ return !citati[i]; }).map(function(f){ return f.name; });
+  if (muti.length && muti.length < sumFile.length) righe.push(fmt(TXT.somNiente, muti.join(", ")));
+  return righe;
+}
 function sumInvia(){
   if (dettaPrima(sVai, sumInvia)) return;                /* stava dettando qui: prima chiudo il microfono */
   var modulo = new FormData();
@@ -3800,6 +3877,7 @@ function sumInvia(){
     var opz = { soloAggiungi: true, senzaViste: !sumVistaNuova };
     return bozzaToBackup(arrivata.bozza, sumFile.slice(), opz).then(function(bk){
       if (!bk.miei.length){ sumMostra(false, TXT.obNiente); return; }
+      opz.sommario = sumSommario(arrivata.bozza, bk);
       sumMostra(false, ""); sum.hidden = true;
       anteprima(bk, TXT.riassumi, opz);
     });

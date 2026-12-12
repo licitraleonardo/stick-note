@@ -112,7 +112,8 @@ with sync_playwright() as p:
           "Gergo di progetto" in righe(pg, "#gPop"))
 
     # dove stanno e quanto sono grandi: anche quello e' una mossa
-    c = card(pg, "Alfa"); c.click(); pg.wait_for_timeout(300)
+    c = card(pg, "Alfa"); c.scroll_into_view_if_needed(); c.click(); pg.wait_for_timeout(300)
+    c.locator(".rz-x").wait_for(state="visible", timeout=5000)   # la maniglia nasce con l'apertura
     largo0 = c.bounding_box()["width"]
     h = c.locator(".rz-x").bounding_box()
     pg.mouse.move(h["x"] + 2, h["y"] + 40); pg.mouse.down()
