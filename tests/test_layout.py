@@ -59,8 +59,12 @@ with sync_playwright() as p:
           azioni == ["Annulla", "Rifai"] and pg.locator("#azioni .chip .nm").count() == 0
           and pg.locator("#azioni .chip .ic svg").count() == 2)
     riga = pg.evaluate("[...document.querySelector('.sotto').children].map(e => e.id || e.className)")
-    check(f"nell'ordine riassumi, cerca, annulla, avanti, ordina, zoom, menu: {riga}",
-          riga == ["sumBtn", "q", "azioni", "grow", "zoomc", "tools"])
+    check(f"nell'ordine riassumi, cerca, annulla, avanti, ordina, menu: {riga}",
+          riga == ["sumBtn", "q", "azioni", "grow", "tools"])
+    zc = pg.locator("#zoomc").bounding_box(); hh = pg.evaluate("innerHeight")
+    check(f"e lo zoom non sta nella barra: e' in basso a sinistra sulla bacheca ({zc['x']:.0f} da sinistra, {hh - zc['y'] - zc['height']:.0f} dal fondo)",
+          pg.locator("#zoomc").evaluate("e => getComputedStyle(e).position") == "fixed"
+          and zc["x"] < 30 and hh - zc["y"] - zc["height"] < 30)
     # il pannellino dell'ordine si apre verso sinistra: non deve allargare la pagina
     for w in (1280, 900, 700):
         pg.set_viewport_size({"width": w, "height": 900}); pg.wait_for_timeout(250)
@@ -281,5 +285,53 @@ with sync_playwright() as p:
     for _ in range(3): pg.click("#zoomOut"); pg.wait_for_timeout(120)
     pg.reload(); pg.wait_for_timeout(700)
     check(f"e la vista si ricorda a quanto l'avevi lasciata ({pc()})", pc() == "70%")
+    pg.click("#zoomPc"); pg.wait_for_timeout(300)
+
+    # la mano: si scorre trascinando la bacheca, e gli stick stanno fermi
+    cur = lambda: pg.locator("#grid > .card").first.evaluate("e => getComputedStyle(e).cursor")
+    check(f"di suo lo stick ha la mano aperta, non il dito: {cur()}", cur() == "grab")
+    pg.click("#manoBtn"); pg.wait_for_timeout(300)
+    check(f"in mano: il tasto resta premuto e lo dice ('{pg.locator('#toast').inner_text()}')",
+          pg.evaluate("document.body.classList.contains('mano')")
+          and pg.locator("#manoBtn").get_attribute("aria-pressed") == "true")
+    pg.screenshot(path=R + "/tests/shots/c4_mano.png")
+    pg.evaluate("window.scrollTo(0, 400)"); pg.wait_for_timeout(200)
+    y0 = pg.evaluate("window.scrollY"); ordine = pg.locator("#grid > .card .k").all_inner_texts()
+    pg.mouse.move(640, 300); pg.mouse.down(); pg.mouse.move(640, 500, steps=12); pg.mouse.up(); pg.wait_for_timeout(300)
+    check(f"trascinando la bacheca si scorre ({y0} → {pg.evaluate('window.scrollY')})",
+          pg.evaluate("window.scrollY") == max(0, y0 - 200))
+    check("e gli stick non si sono mossi di un posto",
+          pg.locator("#grid > .card .k").all_inner_texts() == ordine)
+    aperti = pg.locator("#grid > .card.open").count()
+    pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(350)
+    check(f"un clic fermo esce dalla mano, e non apre niente ({aperti} aperti prima, {pg.locator('#grid > .card.open').count()} dopo)",
+          not pg.evaluate("document.body.classList.contains('mano')")
+          and pg.locator("#grid > .card.open").count() == aperti
+          and pg.locator("#manoBtn").get_attribute("aria-pressed") == "false")
+    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(300)
+    vuoto = pg.evaluate("""() => {
+      for (var y = innerHeight - 10; y > 100; y -= 10)
+        for (var x = 40; x < innerWidth - 40; x += 60){
+          var el = document.elementFromPoint(x, y);
+          if (el && (el.tagName === 'MAIN' || el.id === 'grid')) return [x, y];
+        }
+      return null;
+    }""")
+    pg.mouse.dblclick(vuoto[0], vuoto[1]); pg.wait_for_timeout(300)
+    check(f"e ci si entra anche col doppio clic su uno spazio vuoto {tuple(vuoto)}",
+          pg.evaluate("document.body.classList.contains('mano')"))
+    pg.click("#manoBtn"); pg.wait_for_timeout(300)
+
+    # lo stick aperto si prende da qualsiasi punto, non solo dal titolo
+    pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
+    c = pg.locator("#grid > .card").first; c.click(); pg.wait_for_timeout(400)
+    prima = pg.locator("#grid > .card .k").all_inner_texts()
+    bb = c.bounding_box(); dst = pg.locator("#grid > .card").nth(4).bounding_box()
+    pg.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] - 24); pg.mouse.down()
+    pg.mouse.move(bb["x"] + bb["width"] / 2 + 40, bb["y"] + bb["height"] - 24, steps=4)
+    pg.mouse.move(dst["x"] + dst["width"] - 5, dst["y"] + 20, steps=12); pg.mouse.up(); pg.wait_for_timeout(400)
+    dopo = pg.locator("#grid > .card .k").all_inner_texts()
+    check(f"lo stick aperto si trascina anche dal corpo: {prima[:3]} → {dopo[:3]}", dopo[:2] == prima[1:3])
+    check("e la selezione del testo non resta appesa", pg.evaluate("String(window.getSelection())") == "")
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")
