@@ -287,42 +287,9 @@ with sync_playwright() as p:
     check(f"e la vista si ricorda a quanto l'avevi lasciata ({pc()})", pc() == "70%")
     pg.click("#zoomPc"); pg.wait_for_timeout(300)
 
-    # la mano: si scorre trascinando la bacheca, e gli stick stanno fermi
+    # il cursore dice cosa si puo' fare, e lo stick si prende da qualsiasi punto
     cur = lambda: pg.locator("#grid > .card").first.evaluate("e => getComputedStyle(e).cursor")
-    check(f"di suo lo stick ha la mano aperta, non il dito: {cur()}", cur() == "grab")
-    pg.click("#manoBtn"); pg.wait_for_timeout(300)
-    check(f"in mano: il tasto resta premuto e lo dice ('{pg.locator('#toast').inner_text()}')",
-          pg.evaluate("document.body.classList.contains('mano')")
-          and pg.locator("#manoBtn").get_attribute("aria-pressed") == "true")
-    pg.screenshot(path=R + "/tests/shots/c4_mano.png")
-    pg.evaluate("window.scrollTo(0, 400)"); pg.wait_for_timeout(200)
-    y0 = pg.evaluate("window.scrollY"); ordine = pg.locator("#grid > .card .k").all_inner_texts()
-    pg.mouse.move(640, 300); pg.mouse.down(); pg.mouse.move(640, 500, steps=12); pg.mouse.up(); pg.wait_for_timeout(300)
-    check(f"trascinando la bacheca si scorre ({y0} → {pg.evaluate('window.scrollY')})",
-          pg.evaluate("window.scrollY") == max(0, y0 - 200))
-    check("e gli stick non si sono mossi di un posto",
-          pg.locator("#grid > .card .k").all_inner_texts() == ordine)
-    aperti = pg.locator("#grid > .card.open").count()
-    pg.locator("#grid > .card").first.click(); pg.wait_for_timeout(350)
-    check(f"un clic fermo esce dalla mano, e non apre niente ({aperti} aperti prima, {pg.locator('#grid > .card.open').count()} dopo)",
-          not pg.evaluate("document.body.classList.contains('mano')")
-          and pg.locator("#grid > .card.open").count() == aperti
-          and pg.locator("#manoBtn").get_attribute("aria-pressed") == "false")
-    pg.evaluate("window.scrollTo(0, document.body.scrollHeight)"); pg.wait_for_timeout(300)
-    vuoto = pg.evaluate("""() => {
-      for (var y = innerHeight - 10; y > 100; y -= 10)
-        for (var x = 40; x < innerWidth - 40; x += 60){
-          var el = document.elementFromPoint(x, y);
-          if (el && (el.tagName === 'MAIN' || el.id === 'grid')) return [x, y];
-        }
-      return null;
-    }""")
-    pg.mouse.dblclick(vuoto[0], vuoto[1]); pg.wait_for_timeout(300)
-    check(f"e ci si entra anche col doppio clic su uno spazio vuoto {tuple(vuoto)}",
-          pg.evaluate("document.body.classList.contains('mano')"))
-    pg.click("#manoBtn"); pg.wait_for_timeout(300)
-
-    # lo stick aperto si prende da qualsiasi punto, non solo dal titolo
+    check(f"sullo stick c'e' la mano aperta, non il dito: {cur()}", cur() == "grab")
     pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
     c = pg.locator("#grid > .card").first; c.click(); pg.wait_for_timeout(400)
     prima = pg.locator("#grid > .card .k").all_inner_texts()

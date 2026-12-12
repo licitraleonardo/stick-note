@@ -197,10 +197,7 @@ button{-webkit-tap-highlight-color:transparent}
    della bacheca. Due tasti e la percentuale, che e' anche il "torna al 100%". */
 .zoomc{position:fixed;left:14px;bottom:14px;z-index:20;display:flex;align-items:center;gap:0;padding:2px;border-radius:999px;border:1px solid var(--line);background:var(--chip);box-shadow:var(--pop-shadow)}
 .zoomc .icon{width:28px;height:28px}
-.zoomc .sep{width:1px;height:18px;margin:0 2px;background:var(--line)}
-.zoomc .icon[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .zoomc .icon svg{width:16px;height:16px}
-#manoBtn svg{width:18px;height:18px}
 .pc{min-width:46px;padding:0 2px;border:0;background:transparent;color:var(--muted);font:600 12px/1 var(--mono);cursor:pointer;text-align:center}
 .pc:hover{color:var(--fg)}
 @media (max-width:520px){.zoomc{display:none}}            /* i comandi del file stanno nel menu, non piu' uno per uno nella barra */
@@ -433,9 +430,6 @@ body.is-dragging .card{transition:none;transform:none !important}
 #grid.trascina .card{cursor:grab}
 #grid.trascina .card.fissato{cursor:pointer}
 body.is-dragging, body.is-dragging .card{cursor:grabbing}
-/* la mano: doppio clic sulla bacheca e la trascini per scorrere */
-body.mano, body.mano .card{cursor:grab}
-body.mano.scorre, body.mano.scorre .card{cursor:grabbing}
 /* da chiuso stanno sopra al testo: un fondo che li stacca, se no si leggono male */
 .card:not(.open) .fix button,.card:not(.open) .vis button{background:var(--chip);box-shadow:0 0 0 1px var(--line)}
 /* i due pulsanti stanno nell'angolo: la riga sotto gli fa posto */
@@ -630,8 +624,6 @@ body.lb-open{overflow:hidden}
 <div class="modal" id="fwrap" hidden role="dialog" aria-modal="true" data-ta="nuovo"></div>
 <main><div class="grid" id="grid"></div></main>
 <div class="zoomc" id="zoomc">
-  <button class="icon" id="manoBtn" type="button" aria-pressed="false" data-ta="mano"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.9-2.8L7 15"/></svg></button>
-  <span class="sep"></span>
   <button class="icon" id="zoomOut" type="button" data-ta="zoomMeno"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
   <button type="button" id="zoomPc" class="pc" data-ta="zoomRip">100%</button>
   <button class="icon" id="zoomIn" type="button" data-ta="zoomPiu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg></button>
@@ -906,8 +898,6 @@ var TXT = {
   gruppi: "Gruppi",
   scegliVista: "Scegli la vista",
   togliDaVista: "Togli da questa vista",
-  mano: "Mano: trascina la bacheca per scorrere (doppio clic sul vuoto)",
-  manoOn: "Mano: trascina per scorrere, un clic per uscire",
   zoomMeno: "Rimpicciolisci la bacheca (Ctrl −)",
   zoomPiu: "Ingrandisci la bacheca (Ctrl +)",
   zoomRip: "Torna al 100% (Ctrl 0)",
@@ -2342,7 +2332,6 @@ function applicaZoom(){
   if (m && m.tagName === "MAIN") m.style.paddingLeft = m.style.paddingRight = z > 1 ? Math.ceil(22 * z) + "px" : "";
   var pc = $("zoomPc"); if (pc) pc.textContent = Math.round(z * 100) + "%";
 }
-$("manoBtn").onclick = function(e){ e.stopPropagation(); setManina(!manina); };
 $("zoomOut").onclick = function(e){ e.stopPropagation(); setZoom(zoomOra() - .1); };
 $("zoomIn").onclick = function(e){ e.stopPropagation(); setZoom(zoomOra() + .1); };
 $("zoomPc").onclick = function(e){ e.stopPropagation(); setZoom(1); };
@@ -2487,7 +2476,7 @@ function renderGrid(){
       if (a === "copia" || a === "taglia"){ e.stopPropagation(); negliAppunti(i, a === "taglia"); return; }
       if (a === "close"){ closeCard(i.id); return; }
       if (e.target.classList && e.target.classList.contains("im")){ openLb(e.target.src); return; }
-      if (manina || isOpen(i.id) || bloccata()) return;   /* in mano non si apre niente */
+      if (isOpen(i.id) || bloccata()) return;    /* bloccata: resta com'e', si legge col focus */
       openCard(i.id, true);
     });
     c.addEventListener("keydown", function(e){
@@ -2642,34 +2631,7 @@ function rimuri(d){
     grid.insertBefore(f.el, altri[f.k] || null);
   });
 }
-/* ============ LA MANO ============ */
-/* Doppio clic su uno spazio vuoto della bacheca e passi in mano: il cursore
-   diventa una mano aperta e trascinando scorri, invece di spostare gli stick.
-   Un clic solo e torni come prima. Serve quando la bacheca e' piu' alta dello
-   schermo e vuoi girarci dentro senza andare a cercare la barra di scorrimento. */
-var manina = false, pan = null;
-function setManina(on){
-  manina = !!on;
-  document.body.classList.toggle("mano", manina);
-  var b = $("manoBtn"); if (b) b.setAttribute("aria-pressed", manina ? "true" : "false");
-  if (!manina){ document.body.classList.remove("scorre"); pan = null; }
-  else toast(TXT.manoOn, 2600);
-}
-document.addEventListener("dblclick", function(e){
-  if (!e.target.closest || !e.target.closest("main")) return;
-  if (!manina && e.target.closest(".card, button, input, textarea, select, .pop")) return;
-  setManina(!manina);
-});
-document.addEventListener("pointerdown", function(e){
-  var centrale = e.button === 1;                     /* la rotella premuta scorre sempre */
-  if (!(manina && e.button === 0) && !centrale) return;
-  if (!e.target.closest || !e.target.closest("main")) return;
-  e.preventDefault();
-  pan = { x: e.clientX, y: e.clientY, sx: window.scrollX, sy: window.scrollY, on: false };
-  document.body.classList.add("scorre");
-});
 grid.addEventListener("pointerdown", function(e){
-  if (manina) return;                                /* in mano gli stick non si spostano */
   if (e.button !== 0 || !manoLibera()) return;
   var h = e.target.closest(".rz");
   if (h){ startResize(e, h); return; }
@@ -2680,13 +2642,6 @@ grid.addEventListener("pointerdown", function(e){
   drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false, t: 0, muri: muriOra() };
 });
 document.addEventListener("pointermove", function(e){
-  if (pan){
-    var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
-    if (!pan.on && Math.abs(dx) + Math.abs(dy) < 5) return;
-    pan.on = true; e.preventDefault();
-    window.scrollTo(pan.sx - dx, pan.sy - dy);
-    return;
-  }
   if (rsz){ moveResize(e); return; }
   if (!drag) return;
   if (!drag.on){
@@ -2724,15 +2679,7 @@ function endDrag(save){
   var L = getLay(); L.manual = true; L.ord = "mio"; L.order = tieniFissi(full, prima); setLay(L);
   render();
 }
-document.addEventListener("pointerup", function(){
-  if (pan){
-    var mosso = pan.on, daMano = manina; pan = null; document.body.classList.remove("scorre");
-    lastDrag = Date.now();                             /* il clic che segue non apre niente */
-    if (!mosso && daMano) setManina(false);            /* un clic fermo: esci dalla mano */
-    return;
-  }
-  if (rsz) endResize(); else endDrag(true);
-});
+document.addEventListener("pointerup", function(){ if (rsz) endResize(); else endDrag(true); });
 document.addEventListener("pointercancel", function(){ if (rsz) endResize(); else endDrag(false); });
 
 function startResize(e, h){

@@ -107,7 +107,6 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | incollo uno stick tagliato | toast | «Clienti» arriva in questa vista | `gruppoArrivato` | arriva il gruppo, con lui lo stick |
 | …e il gruppo c'era già | toast | «Clienti» c'è già in questa vista | `gruppoGiaQui` | |
 | …o incollo una copia | toast | Copiato in «Clienti» | `inoltratoCopia` | |
-| entro in mano | toast, 2,6 s | Mano: trascina per scorrere, un clic per uscire | `manoOn` | dice anche come uscirne |
 | tocco un comando con la vista bloccata | toast | Sblocca la vista per interagire con il piano | `sbloccaPer` | filtri, ordine, Annulla, incolla |
 | premo la × su un gruppo che sta anche altrove | conferma nella riga, 3 s | Eliminare «Casa» da questa vista? | `togliDaVistaQ` | il secondo clic lo toglie da qui, il gruppo resta |
 | premo la × su un gruppo che sta solo qui | conferma nella riga, 3 s | Eliminare definitivamente «progetti»? | `eliminaGruppoSoloQ` | il secondo clic elimina gruppo e stick (Annulla li rimette) |
