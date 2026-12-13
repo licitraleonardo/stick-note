@@ -287,6 +287,31 @@ with sync_playwright() as p:
     check(f"e la vista si ricorda a quanto l'avevi lasciata ({pc()})", pc() == "70%")
     pg.click("#zoomPc"); pg.wait_for_timeout(300)
 
+    # rimpicciolita, gli stick non si devono accavallare: le righe della griglia
+    # si contano in pixel veri, non in quelli che si vedono
+    sovrapposte = """() => {
+      const c = [...document.querySelectorAll('#grid > .card')].map(e => e.getBoundingClientRect());
+      let n = 0;
+      for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++){
+        const a = c[i], b = c[j];
+        const ov = Math.max(0, Math.min(a.right,b.right) - Math.max(a.left,b.left))
+                 * Math.max(0, Math.min(a.bottom,b.bottom) - Math.max(a.top,b.top));
+        if (ov > 4) n++;
+      }
+      return n;
+    }"""
+    pg.locator("#grid > .card").nth(2).click(); pg.wait_for_timeout(400)   # uno aperto, alto il doppio
+    guai = []
+    for quanto in (100, 70, 50, 30, 150, 200):
+        pg.keyboard.press("Control+0"); pg.wait_for_timeout(200)
+        for _ in range(abs(quanto - 100) // 10):
+            pg.keyboard.press("Control+Minus" if quanto < 100 else "Control+Equal"); pg.wait_for_timeout(60)
+        pg.wait_for_timeout(400)
+        guai.append((pc(), pg.evaluate(sovrapposte)))
+    check(f"a nessuno zoom gli stick si accavallano: {guai}", all(g[1] == 0 for g in guai))
+    pg.keyboard.press("Control+0"); pg.wait_for_timeout(300)
+    pg.locator("#grid > .card.open").first.click(); pg.wait_for_timeout(300)
+
     # il cursore dice cosa si puo' fare, e lo stick si prende da qualsiasi punto
     cur = lambda: pg.locator("#grid > .card").first.evaluate("e => getComputedStyle(e).cursor")
     check(f"sullo stick c'e' la mano aperta, non il dito: {cur()}", cur() == "grab")

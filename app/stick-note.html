@@ -2395,7 +2395,13 @@ var ro = window.ResizeObserver ? new ResizeObserver(function(en){ en.forEach(fun
 if (ro) grid.classList.add("lay");
 function fit(el){
   if (!ro || el.parentNode !== grid) return;
-  el.style.gridRowEnd = "span " + Math.max(1, Math.ceil((el.getBoundingClientRect().height + gapPx()) / RU));
+  /* getBoundingClientRect da' i pixel che si vedono, e con la bacheca
+     rimpicciolita sono meno di quelli veri: dividendo per lo zoom si torna
+     ai pixel della griglia, che e' dentro al "zoom" come la card. Senza
+     questa divisione, al 50% ogni stick si prende meta' delle righe che gli
+     servono e finisce sotto quello dopo. */
+  var h = el.getBoundingClientRect().height / (zoomOra() || 1);
+  el.style.gridRowEnd = "span " + Math.max(1, Math.ceil((h + gapPx()) / RU));
 }
 function observeGrid(){
   if (!ro) return;
