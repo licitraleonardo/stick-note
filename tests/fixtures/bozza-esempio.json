@@ -149,9 +149,15 @@
               "immagine": -1
             },
             {
-              "tipo": "codice",
+              "tipo": "testo",
               "titolo": "Riga",
               "testo": "Data        Entrata  Uscita  Ore  Firma\n__/__/____  __:__    __:__   __   ________",
+              "immagine": -1
+            },
+            {
+              "tipo": "elenco",
+              "titolo": "Cosa serve",
+              "testo": "la firma di chi presta il lavoro\nla firma del referente\nle ore del giorno",
               "immagine": -1
             }
           ],

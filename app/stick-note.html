@@ -311,6 +311,13 @@ button{-webkit-tap-highlight-color:transparent}
 .note .sh .mini:disabled{opacity:.3;cursor:default}
 /* armata: la × ha chiesto conferma e aspetta il secondo clic */
 .note .sh .mini.armed{background:var(--fg);color:var(--bg);border-color:var(--fg);opacity:1}
+/* gli interruttori della sezione: elenco, testo esatto, immagine. Acceso vuol
+   dire che il testo qui sotto si vede cosi' */
+.note .sh .tg svg{width:17px;height:17px;display:block}
+.note .sh .tg{opacity:.55}
+.note .sh .tg:hover{opacity:1}
+.note .sh .tg.on{opacity:1;background:var(--ink);color:var(--c);border-color:var(--ink)}
+.note .sh .tg + .mini[data-s="up"]{margin-left:6px}
 .note .sbody{min-height:64px}
 .note .sbody.code{background:var(--code);border-color:transparent;font:13px/1.5 var(--mono);white-space:pre;overflow-x:auto;tab-size:2}
 .note .simgs{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
@@ -350,6 +357,12 @@ main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .card .cell.code{padding:0;background:var(--code);color:var(--fg)}
 .card .cell.code pre{display:block;margin:0;padding:14px 50px 14px 14px;background:transparent}
 .card .txt{font-size:14.5px;line-height:1.65;white-space:pre-line}
+/* l'elenco puntato: una sezione come le altre, solo con i punti */
+.card .lis{margin:0;padding-left:19px;font-size:14.5px;line-height:1.6}
+.card .lis li{margin:3px 0}
+.card .lis li::marker{color:var(--muted)}
+/* testo e immagini possono stare nella stessa sezione: l'immagine va sotto */
+.card .cell + .imgs{margin-top:8px}
 .card .cp{position:absolute;top:6px;right:6px;width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
 .card .cp:hover,.card .cp.ok{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent)}
 .card .cp svg{width:16px;height:16px;display:block}
@@ -631,7 +644,7 @@ body.lb-open{overflow:hidden}
   <div class="nw" id="newgrp"><input type="text" id="ngName" maxlength="30" data-tp="nomeGruppo" data-ta="nomeGruppo"></div>
   <div class="nw" id="newcat"><input type="text" id="ncName" maxlength="24" data-tp="nomeCat" data-ta="nomeCat"><div class="sw" id="ncSw"></div><input type="color" id="ncColor" value="#FFF1A8" data-ta="colore"></div>
   <div class="secs" id="fsecs"></div>
-  <div class="adds"><button type="button" data-add="text" data-t="addTesto"></button><button type="button" data-add="code" data-t="addCodice"></button><button type="button" data-add="img" data-t="addImg"></button></div>
+  <div class="adds"><button type="button" data-add="text" data-t="addTesto"></button></div>
   <input type="file" id="secFile" hidden accept="image/*" multiple>
   <div class="row"><button type="button" id="fCancel" data-t="annulla"></button><button type="button" class="primary" id="fSave" data-t="salva"></button></div>
 </div></div>
@@ -861,16 +874,16 @@ Caldaia | Controllo prima dell'inverno | Chiama il tecnico a settembre: a ottobr
 Bollette | Luce, gas, acqua | Domiciliazione sul conto, così non ti scordi. Controlla i consumi due volte l'anno. | Scadenze
 Carbonara | Guanciale, uova, pecorino, pepe | | Ricette
 ## Ingredienti per 2
-200 g di spaghetti
-100 g di guanciale
-2 tuorli e 1 uovo intero
-50 g di pecorino
-Pepe nero
+- 200 g di spaghetti
+- 100 g di guanciale
+- 2 tuorli e 1 uovo intero
+- 50 g di pecorino
+- Pepe nero
 ## Procedimento
-Rosola il guanciale senza olio.
-Sbatti uova, pecorino e pepe.
-Scola la pasta, uniscila al guanciale e manteca fuori dal fuoco.
-Niente panna.
+- Rosola il guanciale senza olio.
+- Sbatti uova, pecorino e pepe.
+- Scola la pasta, uniscila al guanciale e manteca fuori dal fuoco.
+- Niente panna.
 Pasta e patate | Il piatto della domenica sera | La provola va alla fine, quando è già cremosa. | Ricette
 Wi-Fi | Nome della rete e password | Li trovi anche sull'etichetta sotto il router. | Tecnologia
 ## Rete
@@ -933,9 +946,11 @@ var TXT = {
   testo: "Testo",
   codice: "Codice",
   titoletto: "Titolo",
+  unaPerRiga: "Una voce per riga",
   addTesto: "+ Sezione",
-  addCodice: "+ Codice",
-  addImg: "+ Immagine",
+  sezElenco: "Elenco puntato",
+  sezEsatto: "Testo esatto: carattere a macchina, non va a capo",
+  sezImg: "Metti un'immagine qui",
   altreImg: "Aggiungi immagini",
   su: "Sposta su",
   giu: "Sposta giù",
@@ -1260,12 +1275,21 @@ var imgCache = {};
 var IMGRX = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/;
 var WEBP = (function(){ try { return document.createElement("canvas").toDataURL("image/webp").indexOf("data:image/webp") === 0; } catch(e){ return false; } })();
 function validImg(i){ return !!i && typeof i.id === "string" && /^i[\w-]{1,40}$/.test(i.id) && /^[sml]$/.test(i.s); }
-/* sezioni del post-it, come le celle di un notebook: testo, codice, immagini */
+/* Le sezioni di un post-it. Ce n'e' un tipo solo: un titoletto, del testo e
+   delle immagini, tutto facoltativo. Il testo puo' avere uno "stile":
+   "lista" lo mostra a punti, "riga" a carattere fisso senza andare a capo
+   (comandi, formule, modelli da copiare). Prima erano tre tipi separati -
+   testo, codice, immagine - e per mettere una foto sotto due righe di testo
+   servivano due sezioni; "codice" poi invitava a incorniciare di grigio
+   qualsiasi elenco. I vecchi tipi si leggono ancora e diventano stili. */
 function validSec(x){ return !!x && (x.type === "text" || x.type === "code" || x.type === "img"); }
 function cleanSec(x){
-  var s = { type: x.type, title: typeof x.title === "string" ? x.title.slice(0, 60) : "" };
-  if (x.type === "img") s.imgs = (Array.isArray(x.imgs) ? x.imgs : []).filter(validImg).map(function(i){ return { id: i.id, s: i.s === "s" ? "s" : "m" }; });
-  else s.body = typeof x.body === "string" ? x.body : "";
+  var s = { type: "text", title: typeof x.title === "string" ? x.title.slice(0, 60) : "" };
+  var st = x.type === "code" ? "riga" : (x.stile === "lista" || x.stile === "riga" ? x.stile : "");
+  if (st) s.stile = st;
+  s.body = typeof x.body === "string" ? x.body : "";
+  var im = (Array.isArray(x.imgs) ? x.imgs : []).filter(validImg).map(function(i){ return { id: i.id, s: i.s === "s" ? "s" : "m" }; });
+  if (im.length) s.imgs = im;
   return s;
 }
 /* i post-it delle versioni precedenti avevano dettaglio, immagini e codice fissi: diventano sezioni */
@@ -1273,11 +1297,20 @@ function secsOf(m){
   if (Array.isArray(m.secs)) return m.secs.filter(validSec).map(cleanSec);
   var out = [], im = (Array.isArray(m.img) ? m.img : []).filter(validImg);
   if (m.d) out.push({ type: "text", title: "", body: String(m.d) });
-  if (im.length) out.push({ type: "img", title: "", imgs: im.map(function(i){ return { id: i.id, s: i.s === "s" ? "s" : "m" }; }) });
-  if (m.code) out.push({ type: "code", title: "", body: String(m.code) });
+  if (im.length) out.push({ type: "text", title: "", body: "", imgs: im.map(function(i){ return { id: i.id, s: i.s === "s" ? "s" : "m" }; }) });
+  if (m.code) out.push({ type: "text", title: "", stile: "riga", body: String(m.code) });
   return out;
 }
-function imgIds(secs){ var o = []; secs.forEach(function(s){ if (s.type === "img") s.imgs.forEach(function(i){ o.push(i.id); }); }); return o; }
+function imgIds(secs){ var o = []; secs.forEach(function(s){ (s.imgs || []).forEach(function(i){ o.push(i.id); }); }); return o; }
+/* un elenco scritto a mano: righe che cominciano tutte con -, * o un pallino */
+function righeLista(body){
+  return String(body || "").split("\n").map(function(r){ return r.replace(/^\s*[-*\u2022]\s+/, "").trim(); })
+    .filter(function(r){ return r; });
+}
+function sembraLista(body){
+  var r = String(body || "").split("\n").filter(function(x){ return x.trim(); });
+  return r.length > 1 && r.every(function(x){ return /^\s*[-*\u2022]\s+\S/.test(x); });
+}
 function compress(file){
   return new Promise(function(res, rej){
     var url = URL.createObjectURL(file), im = new Image();
@@ -1454,7 +1487,7 @@ function migrate(){
 function parseLines(text){
   var out = [], cur = null, inCode = false, buf = [], lang = "", pend = "", txt = null;
   function flushCode(){
-    if (cur) cur.secs.push({ type: "code", title: pend || lang, body: buf.join("\n").replace(/^\n+|\s+$/g, "") });
+    if (cur) cur.secs.push({ type: "text", stile: "riga", title: pend || lang, body: buf.join("\n").replace(/^\n+|\s+$/g, "") });
     buf = []; pend = ""; lang = ""; txt = null;
   }
   String(text || "").replace(/\r\n?/g, "\n").split("\n").forEach(function(line){
@@ -1483,7 +1516,12 @@ function parseLines(text){
   });
   if (inCode) flushCode();
   out.forEach(function(i){
-    i.secs.forEach(function(x){ if (x.type === "text") x.body = x.body.replace(/^\n+|\s+$/g, ""); });
+    i.secs.forEach(function(x){
+      if (x.stile === "riga") return;
+      x.body = x.body.replace(/^\n+|\s+$/g, "");
+      /* righe tutte a trattino: e' un elenco, non del testo con dei trattini */
+      if (sembraLista(x.body)){ x.stile = "lista"; x.body = righeLista(x.body).join("\n"); }
+    });
     i.secs = i.secs.filter(function(x){ return x.body || x.title; });
   });
   return out;
@@ -2246,11 +2284,16 @@ function dentro(i, allv){
     (i.secs.length ? '<div class="secs">' + i.secs.map(function(x, n){
       var head = x.title ? '<div class="sect">' + esc(x.title) + '</div>' : '';
       var cpb = '<button type="button" class="cp" data-cp="' + n + '" title="' + esc(TXT.copia) + '" aria-label="' + esc(TXT.copia) + '">' + ICOPY + '</button>';
-      var body = x.type === "code" ? '<div class="cell code">' + cpb + '<pre>' + esc(x.body) + '</pre></div>'
-        : x.type === "img" ? '<div class="imgs">' + x.imgs.map(function(m){
-            return '<img class="im im-' + m.s + '" data-img="' + m.id + '" alt="">'; }).join("") + '</div>'
-        : '<div class="cell">' + cpb + '<div class="txt">' + esc(x.body) + '</div></div>';
-      return '<section class="sec sec-' + x.type + '">' + head + body + '</section>';
+      var body = "";
+      if (x.body){
+        body = x.stile === "riga" ? '<div class="cell code">' + cpb + '<pre>' + esc(x.body) + '</pre></div>'
+          : x.stile === "lista" ? '<div class="cell">' + cpb + '<ul class="lis">' + righeLista(x.body).map(function(r){
+              return '<li>' + esc(r) + '</li>'; }).join("") + '</ul></div>'
+          : '<div class="cell">' + cpb + '<div class="txt">' + esc(x.body) + '</div></div>';
+      }
+      var im = (x.imgs || []).length ? '<div class="imgs">' + x.imgs.map(function(m){
+        return '<img class="im im-' + m.s + '" data-img="' + m.id + '" alt="">'; }).join("") + '</div>' : '';
+      return '<section class="sec' + (x.stile ? " sec-" + x.stile : "") + (im ? " sec-img" : "") + '">' + head + body + im + '</section>';
     }).join("") + '</div>' : '') +
     '</div>';
 }
@@ -3048,11 +3091,16 @@ function saveForm(){
   fillGroups(grp); fillCats(grp, cat); paintForm();
   /* titolo, descrizione, sezioni (le vuote si scartano) */
   var secs = formSecs.map(function(x){
-    var o = { type: x.type, title: (x.title || "").trim().slice(0, 60) };
-    if (x.type === "img") o.imgs = x.imgs.map(function(i){ return { id: i.id, s: i.s }; });
-    else o.body = x.type === "code" ? (x.body || "").replace(/^\n+|\s+$/g, "") : (x.body || "").trim();
+    var o = { type: "text", title: (x.title || "").trim().slice(0, 60) };
+    if (x.stile === "riga" || x.stile === "lista") o.stile = x.stile;
+    /* la lista si mette in ordine qui: una voce per riga, senza trattini davanti.
+       Se no chi riapre la sezione si ritrova i trattini che ha scritto piu' i
+       punti che mettiamo noi. */
+    o.body = x.stile === "riga" ? (x.body || "").replace(/^\n+|\s+$/g, "")
+      : x.stile === "lista" ? righeLista(x.body).join("\n") : (x.body || "").trim();
+    if ((x.imgs || []).length) o.imgs = x.imgs.map(function(i){ return { id: i.id, s: i.s }; });
     return o;
-  }).filter(function(x){ return x.type === "img" ? x.imgs.length : (x.body || x.title); });
+  }).filter(function(x){ return x.body || x.title || (x.imgs || []).length; });
   var rec = { grp: grp, cat: cat, k: fk.value.trim(), t: ft.value.trim(), secs: secs };
   if (!rec.k){ markErr(fk); return; }
   var m = mineAll(), id = form.dataset.edit;
@@ -3086,26 +3134,35 @@ var SIZES = ["s","m"];
 function lbl(label){ return ' aria-label="' + esc(label) + '" title="' + esc(label) + '"'; }
 function sb(a, sym, label, n, dis){ return '<button type="button" class="mini" data-s="' + a + '" data-n="' + n + '"' + lbl(label) + (dis ? " disabled" : "") + '>' + sym + '</button>'; }
 function ib(a, sym, label, n, j, dis){ return '<button type="button" data-i="' + a + '" data-n="' + n + '" data-j="' + j + '"' + lbl(label) + (dis ? " disabled" : "") + '>' + sym + '</button>'; }
+var ILISTA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r=".9" fill="currentColor" stroke="none"/></svg>';
+var IESATTO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2" stroke-dasharray="3 2.5"/><path d="M7 12h10"/></svg>';
+var IIMG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 17"/></svg>';
+function tg(a, acceso, label, n, icona){
+  return '<button type="button" class="mini tg' + (acceso ? " on" : "") + '" data-g="' + a + '" data-n="' + n + '"' +
+    lbl(label) + ' aria-pressed="' + (acceso ? "true" : "false") + '">' + icona + '</button>';
+}
 function renderSecs(){
   var last = formSecs.length - 1;
   fsecs.innerHTML = formSecs.map(function(x, n){
+    var esatto = x.stile === "riga", lista = x.stile === "lista";
     var head = '<div class="sh"><input type="text" class="stitle" maxlength="60" data-n="' + n + '" placeholder="' + esc(TXT.titoletto) + '"' + lbl(TXT.titoletto) +
-      ' value="' + esc(x.title || "") + '">' + sb("up", "↑", TXT.su, n, n === 0) + sb("down", "↓", TXT.giu, n, n === last) + sb("rm", "×", TXT.viaSez, n, false) + '</div>';
-    var body;
-    if (x.type === "img"){
-      var lj = x.imgs.length - 1;
-      body = '<div class="simgs">' + x.imgs.map(function(m, j){
+      ' value="' + esc(x.title || "") + '">' +
+      tg("lista", lista, TXT.sezElenco, n, ILISTA) + tg("riga", esatto, TXT.sezEsatto, n, IESATTO) +
+      tg("img", false, TXT.sezImg, n, IIMG) +
+      sb("up", "↑", TXT.su, n, n === 0) + sb("down", "↓", TXT.giu, n, n === last) + sb("rm", "×", TXT.viaSez, n, false) + '</div>';
+    var ph = esatto ? TXT.codice : lista ? TXT.unaPerRiga : TXT.testo;
+    var body = '<textarea class="sbody' + (esatto ? " code" : "") + '" data-n="' + n + '" rows="' + Math.min(22, Math.max(3, String(x.body || "").split("\n").length + 1)) + '" spellcheck="' + (esatto ? "false" : "true") +
+      '" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">' + esc(x.body || "") + '</textarea>';
+    var im = x.imgs || [], lj = im.length - 1;
+    if (im.length){
+      body += '<div class="simgs">' + im.map(function(m, j){
         return '<div class="th th-' + m.s + '"><img data-img="' + m.id + '" alt=""><div class="thb">' +
           ib("left", "‹", TXT.imgSx, n, j, j === 0) + ib("smaller", "−", TXT.imgMeno, n, j, m.s === "s") +
           ib("bigger", "+", TXT.imgPiu, n, j, m.s === "m") + ib("right", "›", TXT.imgDx, n, j, j === lj) +
           ib("remove", "×", TXT.imgVia, n, j, false) + '</div></div>';
       }).join("") + '<button type="button" class="addimg" data-addimg="' + n + '"' + lbl(TXT.altreImg) + '>+</button></div>';
-    } else {
-      var ph = x.type === "code" ? TXT.codice : TXT.testo;
-      body = '<textarea class="sbody' + (x.type === "code" ? " code" : "") + '" data-n="' + n + '" rows="' + Math.min(22, Math.max(3, String(x.body || "").split("\n").length + 1)) + '" spellcheck="' + (x.type === "code" ? "false" : "true") +
-        '" placeholder="' + esc(ph) + '" aria-label="' + esc(ph) + '">' + esc(x.body || "") + '</textarea>';
     }
-    return '<div class="sec sec-' + x.type + '">' + head + body + '</div>';
+    return '<div class="sec' + (x.stile ? " sec-" + x.stile : "") + (im.length ? " sec-img" : "") + '">' + head + body + '</div>';
   }).join("");
   hydrate(fsecs);
 }
@@ -3117,7 +3174,15 @@ fsecs.addEventListener("input", function(e){
 fsecs.addEventListener("click", function(e){
   if (e.target.tagName === "IMG"){ openLb(e.target.src); return; }
   var b = e.target.closest("button"); if (!b) return;
-  var n = +b.getAttribute("data-n"), a = b.getAttribute("data-s");
+  var n = +b.getAttribute("data-n"), a = b.getAttribute("data-s"), g = b.getAttribute("data-g");
+  if (g){
+    var x = formSecs[n]; if (!x) return;
+    if (g === "img"){ pickImages(n); return; }
+    x.stile = x.stile === g ? "" : g;      /* lista e riga si escludono: e' lo stesso testo, vestito diverso */
+    renderSecs();
+    var ta = fsecs.querySelector('.sbody[data-n="' + n + '"]'); if (ta) ta.focus();
+    return;
+  }
   if (a){
     if (a === "up" && n > 0) formSecs.splice(n - 1, 0, formSecs.splice(n, 1)[0]);
     if (a === "down" && n < formSecs.length - 1) formSecs.splice(n + 1, 0, formSecs.splice(n, 1)[0]);
@@ -3158,11 +3223,9 @@ fsecs.addEventListener("keydown", function(e){
 });
 form.querySelector(".adds").addEventListener("click", function(e){
   var b = e.target.closest("button[data-add]"); if (!b) return;
-  var t = b.getAttribute("data-add"), n;
-  formSecs.push(t === "img" ? { type: "img", title: "", imgs: [] } : { type: t, title: "", body: "" });
-  renderSecs(); n = formSecs.length - 1;
-  if (t === "img") pickImages(n);
-  else { var ta = fsecs.querySelector('.sbody[data-n="' + n + '"]'); if (ta) ta.focus(); }
+  formSecs.push({ type: "text", title: "", body: "" });
+  renderSecs();
+  var ta = fsecs.querySelector('.sbody[data-n="' + (formSecs.length - 1) + '"]'); if (ta) ta.focus();
 });
 function pickImages(n){ secTarget = n; secFile.value = ""; secFile.click(); }
 secFile.addEventListener("change", function(){ addImages([].slice.call(secFile.files || []), secTarget); secFile.value = ""; });
@@ -3173,18 +3236,26 @@ function addImages(files, n){
       return IMG.put(id, data).then(function(){
         imgCache[id] = data;
         var x = formSecs[n];
-        if (form.classList.contains("show") && x && x.type === "img"){ x.imgs.push({ id: id, s: "m" }); renderSecs(); }
+        if (form.classList.contains("show") && x){
+          if (!Array.isArray(x.imgs)) x.imgs = [];
+          x.imgs.push({ id: id, s: "m" }); renderSecs();
+        }
       });
     }).catch(function(){ toast(TXT.imgErrore); });
   });
 }
-/* immagini trascinate o incollate: vanno nell'ultima sezione immagini, o in una nuova */
+/* immagini trascinate o incollate: vanno nell'ultima sezione che ne ha gia',
+   se no in fondo all'ultima sezione vuota, se no in una nuova */
 function takeImages(files, item){
   if (!files.length) return;
   if (!form.classList.contains("show")) openForm(item || null);
   var n = -1;
-  formSecs.forEach(function(x, k){ if (x.type === "img") n = k; });
-  if (n < 0){ formSecs.push({ type: "img", title: "", imgs: [] }); n = formSecs.length - 1; renderSecs(); }
+  formSecs.forEach(function(x, k){ if ((x.imgs || []).length) n = k; });
+  if (n < 0){
+    var ult = formSecs[formSecs.length - 1];
+    if (ult && !(ult.body || "").trim() && !(ult.title || "").trim()) n = formSecs.length - 1;
+    else { formSecs.push({ type: "text", title: "", body: "" }); n = formSecs.length - 1; renderSecs(); }
+  }
   addImages(files, n);
 }
 
@@ -3321,13 +3392,16 @@ function bozzaToBackup(bozza, files, opz){
           var k = q.immagine, f = typeof k === "number" && k >= 0 && k < files.length ? files[k] : null;
           if (!f || !/^image\//.test(f.type || "")) return;    /* indice fuori dai file o file non immagine */
           var iid = uid("i");
-          secs.push({ type: "img", title: st, imgs: [{ id: iid, s: "m" }] });
+          secs.push({ type: "text", title: st, body: "", imgs: [{ id: iid, s: "m" }] });
           lavori.push(compress(f).then(function(d){ immagini[iid] = d; }, function(){}));
           return;
         }
         var corpo = String(q.testo == null ? "" : q.testo);
         if (!corpo.trim()) return;                             /* niente sezioni testo o codice vuote */
-        secs.push({ type: q.tipo === "codice" ? "code" : "text", title: st, body: corpo });
+        var sez = { type: "text", title: st, body: corpo };
+        if (q.tipo === "elenco" || sembraLista(corpo)){ sez.stile = "lista"; sez.body = righeLista(corpo).join("\n"); }
+        else if (q.tipo === "codice") sez.stile = "riga";      /* bozze vecchie: non si butta via */
+        secs.push(sez);
       });
       if (!secs.length && !desc) return;
       if (info.tit[norm(tit)]){                                /* titoli doppi nel gruppo: " (2)", " (3)", ... */
@@ -3394,8 +3468,12 @@ function importJSON(o, replace, doneMsg){
     ids[id] = 1;
     var grp = (typeof x.grp === "string" && gmap[x.grp]) || here;
     var secs = secsOf(x);
-    secs.forEach(function(q){ if (q.type === "img") q.imgs = q.imgs.filter(function(i){ return typeof src[i.id] === "string" && IMGRX.test(src[i.id]); }); });
-    secs = secs.filter(function(q){ return q.type !== "img" || q.imgs.length; });
+    secs.forEach(function(q){
+      if (!(q.imgs || []).length) return;
+      q.imgs = q.imgs.filter(function(i){ return typeof src[i.id] === "string" && IMGRX.test(src[i.id]); });
+      if (!q.imgs.length) delete q.imgs;
+    });
+    secs = secs.filter(function(q){ return q.body || q.title || (q.imgs || []).length; });
     imgIds(secs).forEach(function(iid){ puts.push(IMG.put(iid, src[iid]).then(function(){ imgCache[iid] = src[iid]; })); });
     m.push({ id: id, grp: grp, cat: catFor(x, grp), k: x.k, t: typeof x.t === "string" ? x.t : "", secs: secs });
     added++;

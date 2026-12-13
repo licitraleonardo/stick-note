@@ -50,8 +50,9 @@
               "type": "object",
               "required": ["type", "title"],
               "properties": {
-                "type": { "enum": ["text", "code", "img"] },
+                "type": { "enum": ["text", "code", "img"], "description": "sempre 'text'; 'code' e 'img' sono i tipi dei salvataggi vecchi, che l'app converte in stili" },
                 "title": { "type": "string", "maxLength": 60 },
+                "stile": { "enum": ["lista", "riga"], "description": "come si vede il testo: a punti, oppure a carattere fisso senza andare a capo. Assente = testo normale" },
                 "body": { "type": "string" },
                 "imgs": {
                   "type": "array",

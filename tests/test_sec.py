@@ -10,6 +10,10 @@ def voceMenu(pg, m):
     pg.click("#menuBtn"); pg.wait_for_timeout(200); pg.click("#menu [data-m=" + m + "]")
 
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
+# com'e' fatta ogni sezione: "testo" liscia, "lista" a punti, "riga" a carattere
+# fisso, "+img" se ci sono anche immagini. Prima erano tre tipi separati.
+TIPI = """c => [...c.querySelectorAll('.sec')].map(s => [...s.classList]
+  .filter(x => x !== 'sec' && x !== 'nt').map(x => x.replace('sec-', '')).join('+') || 'testo')"""
 shutil.copy(R + "/app/stick-note.html", R + "/tests/srv/v4.html")
 def go(pg, name):
     pg.evaluate("""(n) => { const g = JSON.parse(localStorage.getItem('postit-gruppi')).find(x => x.name === n);
@@ -22,9 +26,10 @@ with sync_playwright() as p:
     pg = b.new_page(); pg.on("pageerror", lambda e: errors.append("sandbox: " + str(e)))
     pg.goto("http://127.0.0.1:8765/frame4.html"); pg.wait_for_timeout(700)
     fr = pg.frame_locator("#f")
-    fr.locator("#addBtn").click(); fr.locator("#fk").fill("X"); fr.locator('.adds [data-add="code"]').click()
+    fr.locator("#addBtn").click(); fr.locator("#fk").fill("X")
+    fr.locator('#fsecs [data-g="riga"]').first.click()
     fr.locator(".sbody.code").fill("SELECT 1;"); fr.locator("#fSave").click(); pg.wait_for_timeout(300)
-    check("anteprima: salva con sezione codice", fr.locator(".card.open pre").inner_text() == "SELECT 1;")
+    check("anteprima: salva una sezione a testo esatto", fr.locator(".card.open pre").inner_text() == "SELECT 1;")
     pg.close()
 
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
@@ -44,29 +49,36 @@ with sync_playwright() as p:
     check("ogni Copia sta dentro la sua cella", inside)
     go(pg, "Basi tech")
     card(pg, "git rebase").click()
-    kinds = pg.evaluate("[...document.querySelectorAll('.card.open .sec')].map(s => s.className.replace('sec sec-','').replace(' nt',''))")
+    kinds = card(pg, "git rebase").evaluate(TIPI)
     titles = pg.locator(".card.open .sect").all_inner_texts()
-    check(f"git rebase: {kinds} {titles}", kinds == ["text", "code", "text"] and titles == ["PASSI", "ATTENZIONE"])
+    check(f"git rebase: {kinds} {titles}", kinds == ["testo", "riga", "testo"] and titles == ["PASSI", "ATTENZIONE"])
     pg.screenshot(path=R + "/tests/shots/a0_git_rebase.png")
     go(pg, "Casa")
     card(pg, "Carbonara").click()
     pg.screenshot(path=R + "/tests/shots/a1_carbonara.png")
     check("Carbonara: Ingredienti e Procedimento", pg.locator(".card.open .sect").all_inner_texts() == ["INGREDIENTI PER 2", "PROCEDIMENTO"])
 
-    # nuovo post-it: testo + codice + titoletto + immagini con il "+"
+    # nuovo post-it: una sezione per volta, vestita con gli interruttori
     pg.keyboard.press("Escape")
     pg.click("#addBtn")
     check("nuovo: parte con una sezione di testo", pg.locator("#fsecs .sec").count() == 1 and pg.locator("#fsecs .sbody:not(.code)").count() == 1)
+    check("e il tasto per aggiungerne e' uno solo", pg.locator(".adds button").count() == 1)
+    gg = pg.locator("#fsecs .sec").first.locator(".tg").evaluate_all("b => b.map(x => x.getAttribute('aria-label'))")
+    check(f"ogni sezione ha i suoi tre interruttori: {gg}",
+          gg == ["Elenco puntato", "Testo esatto: carattere a macchina, non va a capo", "Metti un'immagine qui"])
     pg.fill("#fk", "Report vendite"); pg.fill("#ft", "Query del lunedì")
     pg.locator("#fsecs .sbody").first.fill("Si lancia dopo il caricamento notturno.")
-    pg.locator('.adds [data-add="code"]').click()
+    pg.locator('.adds [data-add="text"]').click()
+    pg.locator('#fsecs .sec').nth(1).locator('[data-g="riga"]').click()
+    pg.locator("#fsecs .sbody").nth(1).click()
     pg.keyboard.type("SELECT *"); pg.keyboard.press("Enter"); pg.keyboard.press("Tab"); pg.keyboard.type("FROM vendite;")
     pg.locator("#fsecs .stitle").nth(1).fill("Query")
+    pg.locator('.adds [data-add="text"]').click()
     with pg.expect_file_chooser() as fc:
-        pg.locator('.adds [data-add="img"]').click()
+        pg.locator('#fsecs .sec').nth(2).locator('[data-g="img"]').click()
     fc.value.set_files(R + "/demo/wip.png")
     pg.wait_for_function("document.querySelectorAll('#fsecs .th img[src]').length === 1", timeout=8000)
-    check("+ Immagine: apre la scelta e aggiunge la foto, con il + accanto", pg.locator("#fsecs .addimg").count() == 1)
+    check("l'interruttore immagine apre la scelta e aggiunge la foto, con il + accanto", pg.locator("#fsecs .addimg").count() == 1)
     with pg.expect_file_chooser() as fc:
         pg.locator("#fsecs .addimg").click()
     fc.value.set_files(R + "/tests/shots/a0_git_rebase.png")
@@ -79,21 +91,48 @@ with sync_playwright() as p:
     dis = pg.locator('#fsecs .sec-img .th').first.locator('[data-i="bigger"]').is_disabled()
     check("immagini: standard è la misura massima", dis)
     pg.locator('#fsecs .sec').nth(2).locator('[data-s="up"]').click()
-    order = pg.evaluate("[...document.querySelectorAll('#fsecs .sec')].map(s => s.className.replace('sec sec-','').replace(' nt',''))")
-    check(f"sposta su: {order}", order == ["text", "img", "code"])
+    order = pg.locator("#fsecs").evaluate(TIPI)
+    check(f"sposta su: {order}", order == ["testo", "img", "riga"])
     pg.screenshot(path=R + "/tests/shots/a2_modulo_sezioni.png")
     pg.click("#fSave")
     pg.wait_for_function("document.querySelectorAll('.card.open .im[src]').length === 2", timeout=8000)
-    kinds = card(pg, "Report vendite").evaluate("c => [...c.querySelectorAll('.sec')].map(s => s.className.replace('sec sec-','').replace(' nt',''))")
-    check(f"salvato con le sezioni in ordine {kinds}", kinds == ["text", "img", "code"])
-    check("codice con indentazione", card(pg, "Report vendite").locator("pre").inner_text() == "SELECT *\n  FROM vendite;")
+    kinds = card(pg, "Report vendite").evaluate(TIPI)
+    check(f"salvato con le sezioni in ordine {kinds}", kinds == ["testo", "img", "riga"])
+    check("testo esatto con l'indentazione", card(pg, "Report vendite").locator("pre").inner_text() == "SELECT *\n  FROM vendite;")
     pg.screenshot(path=R + "/tests/shots/a3_postit_sezioni.png")
+
+    # l'elenco puntato: lo stesso testo, vestito a punti. I trattini scritti a
+    # mano se ne vanno, se no si vedrebbero due volte (il punto e il trattino).
+    pg.keyboard.press("Escape")
+    pg.click("#addBtn"); pg.fill("#fk", "Spesa")
+    pg.locator("#fsecs .sbody").first.fill("- pane\n- latte\n\n- caffè")
+    pg.locator('#fsecs [data-g="lista"]').first.click(); pg.wait_for_timeout(200)
+    acceso = pg.locator('#fsecs [data-g="lista"]').first.get_attribute("aria-pressed")
+    ph = pg.get_attribute("#fsecs .sbody", "placeholder")
+    check(f"elenco: l'interruttore resta acceso e il campo dice «{ph}»", acceso == "true" and ph == "Una voce per riga")
+    pg.locator('#fsecs [data-g="riga"]').first.click(); pg.wait_for_timeout(200)
+    check("elenco e testo esatto si escludono",
+          pg.locator('#fsecs [data-g="lista"]').first.get_attribute("aria-pressed") == "false"
+          and pg.locator('#fsecs [data-g="riga"]').first.get_attribute("aria-pressed") == "true")
+    pg.locator('#fsecs [data-g="riga"]').first.click(); pg.wait_for_timeout(150)
+    pg.locator('#fsecs [data-g="lista"]').first.click(); pg.wait_for_timeout(150)
+    pg.click("#fSave"); pg.wait_for_timeout(400)
+    punti = card(pg, "Spesa").locator(".lis li").all_inner_texts()
+    check(f"sullo stick diventa un elenco: {punti}", punti == ["pane", "latte", "caffè"])
+    check("e non resta una cella di testo", card(pg, "Spesa").locator(".txt").count() == 0)
+    check("si copia anche l'elenco", card(pg, "Spesa").locator(".cp").count() == 1)
+    pg.screenshot(path=R + "/tests/shots/a3b_elenco.png")
+    card(pg, "Spesa").locator("[data-a=edit]").click(); pg.wait_for_timeout(300)
+    check("riaprendola l'interruttore e' ancora acceso",
+          pg.locator('#fsecs [data-g="lista"]').first.get_attribute("aria-pressed") == "true"
+          and pg.locator("#fsecs .sbody").input_value() == "pane\nlatte\ncaffè")
+    pg.click("#fCancel"); pg.wait_for_timeout(200)
 
     # la × di una sezione: va via subito se è vuota, chiede conferma se dentro c'è
     # qualcosa. Prima toglieva tutto al primo clic, senza modo di rimettere niente.
     pg.keyboard.press("Escape")
     pg.click("#addBtn")
-    pg.locator('.adds [data-add="code"]').click()
+    pg.locator('.adds [data-add="text"]').click()
     check("il modulo nuovo ha due sezioni", pg.locator("#fsecs .sec").count() == 2)
     nome = pg.locator("#fsecs .sec").first.locator('[data-s="rm"]').get_attribute("aria-label")
     check(f"e la × dice cosa toglie: «{nome}»", nome == "Togli questa sezione")
@@ -146,8 +185,8 @@ with sync_playwright() as p:
       localStorage.setItem('postit-miei', JSON.stringify(m)); }""")
     pg.wait_for_timeout(600); pg.reload()
     card(pg, "VECCHIO").click()
-    kinds = card(pg, "VECCHIO").evaluate("c => [...c.querySelectorAll('.sec')].map(s => s.className.replace('sec sec-','').replace(' nt',''))")
-    check(f"post-it vecchio diventa sezioni {kinds}", kinds == ["text", "code"])
+    kinds = card(pg, "VECCHIO").evaluate(TIPI)
+    check(f"post-it vecchio diventa sezioni {kinds}", kinds == ["testo", "riga"])
     card(pg, "VECCHIO").locator("[data-a=edit]").click()
     check("e si modifica a sezioni", pg.locator("#fsecs .sec").count() == 2)
     pg.click("#fCancel")
@@ -157,7 +196,9 @@ with sync_playwright() as p:
         voceMenu(pg, "export")
     path = dl.value.path(); data = json.load(open(path, encoding="utf-8"))
     rv = [m for m in data["miei"] if m["k"] == "Report vendite"][0]
-    check(f"backup v7 con sezioni e immagini ({len(data['immagini'])})", data["versione"] == 7 and [s["type"] for s in rv["secs"]] == ["text", "img", "code"] and len(data["immagini"]) == 2)
+    forme = [s["type"] + (":" + s["stile"] if s.get("stile") else "") + ("+img" if s.get("imgs") else "") for s in rv["secs"]]
+    check(f"backup v7 con sezioni e immagini ({len(data['immagini'])}): {forme}",
+          data["versione"] == 7 and forme == ["text", "text+img", "text:riga"] and len(data["immagini"]) == 2)
     shutil.copy(path, os.path.join(TMP, "backup.json"))
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
@@ -180,7 +221,7 @@ with sync_playwright() as p:
         pg.goto("file://" + R + "/app/stick-note.html")
         go(pg, "Basi tech"); card(pg, "row_number").click(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{R}/tests/shots/a4_mobile_{scheme}.png")
-        pg.click("#addBtn"); pg.locator('.adds [data-add="code"]').click(); pg.wait_for_timeout(300)
+        pg.click("#addBtn"); pg.locator('#fsecs [data-g="riga"]').first.click(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{R}/tests/shots/a5_mobile_modulo_{scheme}.png")
         sw = pg.evaluate("document.documentElement.scrollWidth")
         check(f"telefono {scheme}: niente scroll orizzontale ({sw})", sw <= 375)

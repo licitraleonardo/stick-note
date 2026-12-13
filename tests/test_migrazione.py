@@ -59,7 +59,7 @@ with sync_playwright() as p:
     # un post-it con un'immagine, fatto dall'app: id veri, così gcImages non lo tocca
     pg.click("#addBtn"); pg.fill("#fk", "Con foto")
     with pg.expect_file_chooser() as fc:
-        pg.locator('.adds [data-add="img"]').click()
+        pg.locator('#fsecs [data-g="img"]').first.click()
     fc.value.set_files(R + "/demo/wip.png")
     pg.wait_for_function("document.querySelectorAll('#fsecs .th img[src]').length === 1", timeout=8000)
     pg.click("#fSave"); pg.wait_for_timeout(500)

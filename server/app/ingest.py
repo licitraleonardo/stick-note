@@ -166,8 +166,8 @@ def _appunti_a_testo(appunti, con_dettagli):
         if con_dettagli:
             for punto in (a.get("punti") or [])[:4]:
                 riga += "\n   · " + str(punto)
-            if str(a.get("codice") or "").strip():
-                riga += "\n   codice: " + str(a["codice"])[:600]
+            if str(a.get("citazione") or "").strip():
+                riga += "\n   da riportare esatto: " + str(a["citazione"])[:600]
             if a.get("immagine_utile") and a.get("e_immagine"):
                 riga += "\n   (il file %s è un'immagine da allegare)" % a.get("fonte")
         righe.append(riga)

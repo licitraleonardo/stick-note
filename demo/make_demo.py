@@ -43,7 +43,7 @@ def build(base, spec):
     o["immagini"] = {}
     for k, title, key in spec["images"]:
         iid = "img-" + key
-        mid(k)["secs"].append({"type": "img", "title": title, "imgs": [{"id": iid, "s": "m"}]})
+        mid(k)["secs"].append({"type": "text", "title": title, "body": "", "imgs": [{"id": iid, "s": "m"}]})
         o["immagini"][iid] = IMGS[key]
     o["viste"] = []
     for v in spec["views"]:

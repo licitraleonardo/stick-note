@@ -11,7 +11,7 @@ Come deve essere la bacheca:
 - 2–5 gruppi in tutto, ogni gruppo in almeno una vista. Un gruppo può stare in due viste se serve in entrambe.
 - Per ogni gruppo 2–5 categorie con colori diversi della palette.
 - 8–12 stick in tutto. Titolo breve (una sigla, un termine, un nome), descrizione di una riga, 1–3 sezioni.
-- Usa le sezioni "codice" solo per codice vero o per modelli da copiare (liste della spesa, messaggi tipo, righe di registro).
+- Le sezioni sono di due tipi: **testo** (frasi) ed **elenco** (una voce per riga, senza trattini). Un elenco di cose — passaggi, spesa, cose da portare — è un elenco, non un blocco di testo.
 - Per vista indica al massimo 2 stick da aprire, quelli che mostrano meglio cosa si può fare, e fino a 6 da mettere per primi.
 
 Contenuti:

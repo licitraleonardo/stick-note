@@ -33,12 +33,12 @@ APPUNTI = {
         "description": "Gli appunti utili trovati nel file. Vuoto se non c'è niente da tenere.",
         "items": {
             "type": "object", "additionalProperties": False,
-            "required": ["titolo", "descrizione", "punti", "codice", "argomento", "immagine_utile"],
+            "required": ["titolo", "descrizione", "punti", "citazione", "argomento", "immagine_utile"],
             "properties": {
                 "titolo": {"type": "string", "description": "Una sigla, un termine, un nome. Massimo 40 caratteri."},
                 "descrizione": {"type": "string", "description": "Una riga, massimo 90 caratteri."},
                 "punti": {"type": "array", "items": {"type": "string"}, "description": "Da 1 a 4 righe di contenuto."},
-                "codice": {"type": "string", "description": "Codice vero o modello da copiare che sta nel file. Vuoto se non ce n'è."},
+                "citazione": {"type": "string", "description": "Una riga da riportare esatta come sta nel file: un comando, una formula, un modello da copiare. Vuota se non ce n'è."},
                 "argomento": {"type": "string", "description": "Da 1 a 3 parole."},
                 "immagine_utile": {"type": "boolean", "description": "Vero solo se il file è un'immagine che vale la pena allegare allo stick."},
             },

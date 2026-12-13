@@ -87,7 +87,7 @@ prepara ─▶ trascrivi ─▶ estrai (per ogni file, in parallelo) ─▶ ragg
 
 1. **prepara** — riconosce il tipo di ogni file (immagine, PDF, testo, trascrizione, audio), costruisce i blocchi di contenuto, numera i file (0, 1, …): sono gli indici di `fonti` e `immagine` nella bozza.
 1-bis. **trascrivi** — le registrazioni vanno a Whisper e tornano testo, **tenendo il loro numero**, così `fonti` continua a puntare alla registrazione. Una che non si trascrive sparisce e le altre proseguono. Senza chiave OpenAI i file audio sono rifiutati in partenza (503). I minuti entrano nel tetto di spesa come i token.
-2. **estrai** (`MODEL_FAST`, uno per file) — appunti candidati: `{titolo, descrizione, punti, codice?, argomento, fonte, immagine_utile: bool}`.
+2. **estrai** (`MODEL_FAST`, uno per file) — appunti candidati: `{titolo, descrizione, punti, citazione?, argomento, fonte, immagine_utile: bool}`. `citazione` è una riga copiata esatta dal file (comando, formula, modello).
 3. **raggruppa** (`MODEL_MAIN`) — mette insieme i doppioni, decide gruppi e categorie, riusa i gruppi del `Contesto` quando l'argomento combacia.
 4. **componi** (`MODEL_MAIN`, output strutturato con `bozza.schema.json`) — scrive la bozza finale. La vista proposta si chiama "Importati – GG/MM" se l'utente non sceglie altro.
 5. **valida** — `tools/valida.py` (schema + regole). Con errori torna a **componi** passando l'elenco degli errori; dopo 2 tentativi restituisce la bozza filtrata delle parti non valide.

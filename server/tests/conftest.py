@@ -59,7 +59,7 @@ def chiedi_finto(bozza_buona):
                 if guai and indice in guai: raise guai[indice]
                 return {"appunti": appunti if appunti is not None else [{
                     "titolo": "Prova", "descrizione": "una riga", "punti": ["primo", "secondo"],
-                    "codice": "", "argomento": "prove", "immagine_utile": False}]}, costo
+                    "citazione": "", "argomento": "prove", "immagine_utile": False}]}, costo
             if schema is schemi.RAGGRUPPA:
                 return piano if piano is not None else {"gruppi": [{
                     "nome": "Prove", "categorie": [{"nome": "Uno", "colore": "#CFF0D8"}],

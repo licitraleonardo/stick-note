@@ -47,9 +47,9 @@
                     "additionalProperties": false,
                     "required": ["tipo", "titolo", "testo", "immagine"],
                     "properties": {
-                      "tipo": { "type": "string", "enum": ["testo", "codice", "immagine"] },
+                      "tipo": { "type": "string", "enum": ["testo", "elenco", "immagine"] },
                       "titolo": { "type": "string", "description": "Facoltativo (stringa vuota), massimo 60 caratteri." },
-                      "testo": { "type": "string", "description": "Per 'testo' e 'codice'. Vuoto per 'immagine'. 'codice' solo per codice vero o modelli da copiare." },
+                      "testo": { "type": "string", "description": "Per 'testo' e 'elenco'. Vuoto per 'immagine'. In 'elenco': una voce per riga, senza trattini." },
                       "immagine": { "type": "integer", "description": "Solo per 'immagine': indice del file caricato (0, 1, ...). -1 negli altri casi." }
                     }
                   }

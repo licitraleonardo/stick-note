@@ -13,8 +13,9 @@ Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esem
     "id": "m…", "grp": "g…", "cat": "u…" /* o "mio" */, "k": "Registro ore", "t": "Modello da copiare",
     "secs": [
       { "type": "text", "title": "", "body": "…" },
-      { "type": "code", "title": "Riga", "body": "Data  Entrata …" },
-      { "type": "img",  "title": "Schema", "imgs": [{ "id": "img-…", "s": "m" }] }   // s: "s" piccola, "m" standard
+      { "type": "text", "title": "Passi", "body": "primo\nsecondo", "stile": "lista" },   // a punti
+      { "type": "text", "title": "Riga", "body": "Data  Entrata …", "stile": "riga" },   // carattere fisso
+      { "type": "text", "title": "Schema", "body": "", "imgs": [{ "id": "img-…", "s": "m" }] }   // s: "s" piccola, "m" standard
     ]
   }],
   "immagini": { "img-…": "data:image/webp;base64,…" },                              // niente SVG
@@ -51,9 +52,9 @@ Schema: `schema/bozza.schema.json`. Esempio: `tests/fixtures/bozza-esempio.json`
     "postit": [{
       "titolo": "Registro ore", "descrizione": "Modello da copiare", "categoria": "Pratica",   // "" = Nota
       "sezioni": [
-        { "tipo": "testo",    "titolo": "",     "testo": "…", "immagine": -1 },
-        { "tipo": "codice",   "titolo": "Riga", "testo": "…", "immagine": -1 },
-        { "tipo": "immagine", "titolo": "Foto", "testo": "",  "immagine": 2 }   // indice del file caricato
+        { "tipo": "testo",    "titolo": "",      "testo": "…", "immagine": -1 },
+        { "tipo": "elenco",   "titolo": "Passi", "testo": "primo\nsecondo", "immagine": -1 },   // una voce per riga
+        { "tipo": "immagine", "titolo": "Foto",  "testo": "",  "immagine": 2 }   // indice del file caricato
       ],
       "fonti": [0, 2]                                                    // file da cui viene; [] nell'onboarding
     }]
@@ -67,7 +68,7 @@ Palette: `#FFF1A8 #CFF0D8 #FFD6E0 #CFE4FF #FFDDB8 #B8EBE3 #F3D1FF #FFC4C4`.
 Regole che lo schema non può esprimere (le controlla `tools/valida.py`; il backend le usa dopo ogni risposta):
 - 1–6 gruppi, nomi unici, massimo 30 caratteri; 1–4 viste; ogni gruppo in almeno una vista.
 - Categorie: 2–6 per gruppo, colori diversi, mai "Nota", massimo 24 caratteri.
-- Post-it: titolo unico nel gruppo, massimo 40 caratteri; descrizione massimo 90; 1–5 sezioni; nessuna sezione testo/codice vuota.
+- Post-it: titolo unico nel gruppo, massimo 40 caratteri; descrizione massimo 90; 1–5 sezioni; nessuna sezione testo/elenco vuota.
 - Viste: massimo 2 post-it aperti, massimo 6 in `ordine`.
 
 Nota per l'API: inviare lo schema senza le chiavi `$schema`, `$id`, `title` in cima, e verificarlo con una chiamata reale prima di usarlo.
@@ -79,7 +80,7 @@ Input: la bozza e la lista dei file caricati (stesso ordine degli indici). Outpu
 1. Per ogni gruppo: `id = "g" + uid`; nomi tagliati a 30.
 2. Per ogni categoria: `id = "u" + uid`, `grp` = gruppo, colore dalla palette (se non valido: primo colore libero).
 3. Per ogni post-it: `id = "m" + uid`; `cat` = id della categoria con quel nome nel gruppo, altrimenti `"mio"`; `k` = titolo, `t` = descrizione.
-4. Sezioni: `testo` → `text`, `codice` → `code`, `immagine` → `img` con l'immagine del file `immagine` (compressa a WebP con la funzione che l'app già usa per gli upload), `s: "m"`. Indice fuori dai file o file non immagine: sezione scartata. Titoli tagliati a 60.
+4. Sezioni: sono tutte `text`. `testo` → niente stile, `elenco` → `stile: "lista"` (una voce per riga, i trattini davanti si tolgono), `immagine` → `imgs` con l'immagine del file `immagine` (compressa a WebP con la funzione che l'app già usa per gli upload), `s: "m"`. Indice fuori dai file o file non immagine: sezione scartata. Titoli tagliati a 60. Bozze vecchie: `codice` → `stile: "riga"`.
 5. Post-it senza sezioni valide e senza descrizione: scartati. Titoli doppi nel gruppo: si aggiunge " (2)".
 6. Viste: `sel` = id dei gruppi nell'ordine della bozza; `lay.open` e `lay.order` dai titoli (cercati nei gruppi della vista); `lay.manual = order non vuoto`; `size = {}`; `flt = {g:[], c:[], v:2}`; `name` tagliato a 30.
 7. `vista` = la prima vista. Con "Metti in: vista attuale" (carica e riassumi) niente viste nuove: i gruppi nuovi vanno nella vista attuale tramite l'import.

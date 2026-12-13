@@ -55,7 +55,7 @@ def _sezioni(p):
             i = s.get("immagine")
             if isinstance(i, int) and not isinstance(i, bool) and i >= 0:
                 out.append({"tipo": tipo, "titolo": titolo, "testo": "", "immagine": i})
-        elif tipo in ("testo", "codice"):
+        elif tipo in ("testo", "elenco"):
             testo = s.get("testo") if isinstance(s.get("testo"), str) else ""
             if testo.strip():
                 out.append({"tipo": tipo, "titolo": titolo, "testo": testo, "immagine": -1})
