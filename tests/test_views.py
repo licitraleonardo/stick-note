@@ -256,5 +256,81 @@ with sync_playwright() as p:
     check(f"rimessa una spunta, tornano i suoi ({pg.locator('#grid > .card').count()})",
           0 < pg.locator("#grid > .card").count() < quanti)
     ctx.close()
+
+    # ---- il terzo filtro: gli stick, nascosti uno per uno ----
+    # nascondere non cancella: e' un filtro di questa vista, e lo stick si
+    # ritrova nel pannello con la sua casella ancora li'
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("stick: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    def apriS():
+        if not pg.locator("#sPop.show").count():
+            pg.wait_for_timeout(330); pg.locator("#schips .chip").click(); pg.wait_for_selector("#sPop.show")
+    quanti = pg.locator("#grid > .card").count()
+    etichette = [t.split(":")[0] for t in pg.locator(".fcols .etich .nm").all_inner_texts()]
+    check(f"dopo Categorie c'e' Stick: {etichette}", etichette == ["Gruppi", "Categorie", "Stick"])
+    primo = pg.locator("#grid > .card").first
+    titolo = primo.locator(".k").inner_text()
+    primo.locator("[data-a=nascondi]").click(); pg.wait_for_timeout(400)
+    check(f"il tastino in basso a sinistra lo nasconde ({quanti} → {pg.locator('#grid > .card').count()})",
+          pg.locator("#grid > .card").count() == quanti - 1
+          and titolo not in pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(k => k.textContent)"))
+    check(f"e lo dice: '{pg.locator('#toast').inner_text()}'",
+          pg.locator("#toast").inner_text() == "«" + titolo + "» nascosto: lo ritrovi in Stick")
+    check(f"l'etichetta conta i nascosti: «{pg.locator('#schips .chip .nm').inner_text()}»",
+          pg.locator("#schips .chip .nm").inner_text() == "Stick: 1 nascosto")
+    check("lo stick non e' stato cancellato, sta solo fuori da questa vista",
+          titolo in pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)"))
+    apriS()
+    check("nel pannello c'e' lo stesso senza spunta",
+          pg.locator("#sPop .it[data-stick][aria-pressed=false]").count() == 1
+          and pg.locator("#sPop .it[data-stick]").count() == quanti)
+    pg.screenshot(path=R + "/tests/shots/n10_stick_nascosti.png")
+    # i nascosti sono di questa vista: in un'altra lo stick c'e'
+    nascosti_qui = pg.evaluate("JSON.parse(localStorage.getItem('postit-viste')).map(v => (v.flt && v.flt.s || []).length)")
+    check(f"i nascosti stanno nella vista, non nello stick: {nascosti_qui}", sorted(nascosti_qui)[-1] == 1 and nascosti_qui.count(0) == len(nascosti_qui) - 1)
+    apriS(); pg.locator("#sPop .it[data-stick][aria-pressed=false]").click(); pg.wait_for_timeout(400)
+    check(f"rimessa la spunta, lo stick torna ({pg.locator('#grid > .card').count()})",
+          pg.locator("#grid > .card").count() == quanti and pg.locator("#schips .chip .nm").inner_text() == "Stick")
+    # «Mostra tutti» compare solo se ce n'e' qualcuno nascosto
+    check("senza nascosti niente «Mostra tutti»", pg.locator("#sPop [data-stutti]").count() == 0)
+    for i in range(3):
+        pg.locator("#grid > .card").first.locator("[data-a=nascondi]").click(); pg.wait_for_timeout(250)
+    check(f"tre nascosti: «{pg.locator('#schips .chip .nm').inner_text()}»",
+          pg.locator("#schips .chip .nm").inner_text() == "Stick: 3 nascosti")
+    apriS(); pg.locator("#sPop [data-stutti]").click(); pg.wait_for_timeout(400)
+    check(f"«Mostra tutti» li rimette ({pg.locator('#grid > .card').count()})", pg.locator("#grid > .card").count() == quanti)
+    # la × del pannello elimina davvero, con la domanda
+    apriS()
+    via = pg.locator("#sPop .it[data-stick]").first
+    nome = via.locator(".nm").inner_text()
+    via.locator(".x").click(); pg.wait_for_timeout(300)
+    check(f"la × chiede conferma: «{pg.locator('#confQ').inner_text()}»",
+          pg.locator("#confQ").inner_text() == "Eliminare «" + nome + "»?")
+    pg.locator("#confSi").click(); pg.wait_for_timeout(500)
+    check(f"eliminato davvero ({pg.locator('#grid > .card').count()})",
+          pg.locator("#grid > .card").count() == quanti - 1
+          and nome not in pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)"))
+    # vista bloccata: non si nasconde e non si elimina
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.click("#lockBtn"); pg.wait_for_timeout(300)
+    check("vista bloccata: il tastino per nascondere sparisce",
+          pg.locator("#grid > .card [data-a=nascondi]").count() == 0)
+    apriS()
+    check("e nel pannello niente ×", pg.locator("#sPop .x").count() == 0)
+    pg.locator("#sPop .it[data-stick]").first.click(); pg.wait_for_timeout(300)
+    check(f"e le caselle non si toccano: '{pg.locator('#toast').inner_text()}'",
+          pg.locator("#toast").inner_text() == "Sblocca la vista per interagire con il piano"
+          and pg.locator("#grid > .card").count() == quanti - 1)
+    ctx.close()
+
+    # telefono: tre etichette nella riga, senza scroll orizzontale
+    ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2)
+    pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("tel: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    sw = pg.evaluate("document.documentElement.scrollWidth")
+    check(f"telefono: le tre etichette stanno dentro ({sw})", sw <= 375)
+    pg.screenshot(path=R + "/tests/shots/n11_tre_filtri_tel.png")
+    ctx.close()
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

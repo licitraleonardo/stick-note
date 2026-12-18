@@ -105,10 +105,11 @@
           "lock": { "type": "boolean", "description": "vista bloccata: nome, gruppi, elimina/duplica e la disposizione non si toccano" },
           "flt": {
             "type": "object",
-            "description": "i gruppi e le categorie SENZA spunta: non si vedono. Vuoti = tutto spuntato = si vede tutto",
+            "description": "i gruppi, le categorie e gli stick SENZA spunta: non si vedono. Vuoti = tutto spuntato = si vede tutto",
             "properties": {
               "g": { "type": "array", "items": { "type": "string" } },
               "c": { "type": "array", "items": { "type": "string" }, "description": "id categoria (vista a un gruppo) oppure 'n:<nome normalizzato>' (più gruppi) oppure 'mio'" },
+              "s": { "type": "array", "items": { "type": "string" }, "description": "id degli stick nascosti in questa vista" },
               "v": { "type": "integer", "description": "2 = le liste sono quelle senza spunta. Assente o 0 = salvataggio vecchio, dentro c'erano gli spuntati: l'app lo gira al primo disegno" }
             }
           }

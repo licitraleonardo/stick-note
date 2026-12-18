@@ -97,13 +97,13 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | import di righe di testo | toast | 3 stick in «Generale» · già presenti: 2 | `inGruppo` + `giaPresenti` | |
 | il file non era buono | toast | File non valido | `nonValido` | |
 | non c'era niente dentro | toast | Niente da importare | `niente` | |
-| ho salvato su file | toast | Salvato «Stick Note 2026-12-09 14-30.json» | `esportato` | |
 
 ## 6. Lavoro sulla bacheca
 
 | quando | forma | testo di oggi | chiave | come lo vuoi |
 |---|---|---|---|---|
-| premo il cestino su uno stick | pastiglia accanto, con Annulla e Sì | Eliminare «API»? | `eliminaStickQ` | |
+| premo il cestino su uno stick, o la × nel pannello «Stick» | pastiglia accanto, con Annulla e Sì | Eliminare «API»? | `eliminaStickQ` | |
+| nascondo uno stick dal tastino in basso a sinistra | toast | «API» nascosto: lo ritrovi in Stick | `nascostoTo` | |
 | premo la × su una categoria | pastiglia accanto, con Annulla e Sì | Eliminare «Strumenti»? | `eliminaCatQ` | |
 | premo «Togli questa sezione» nel modulo, e qualcosa c'era scritto | il pulsante stesso, per 3 s | Confermi? | `viaSezQ` | |
 | taglio uno stick | toast | Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `tagliatoOk` | 3,6 s: c'è da leggerlo |

@@ -418,6 +418,13 @@ body.is-dragging .card{transition:none;transform:none !important}
    bottone sempre acceso su ogni stick era un rumore di fondo. */
 .card .fix{display:flex;position:absolute;top:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
 .card:hover .fix,.card:focus-within .fix{opacity:1;transition:opacity .12s ease 0s}
+/* l'occhio sbarrato in basso a sinistra: toglie lo stick da questa vista.
+   Compare al passaggio del mouse come la puntina, da aperto e da chiuso */
+.card .nasc{display:flex;position:absolute;bottom:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
+.card:hover .nasc,.card:focus-within .nasc{opacity:1;transition:opacity .12s ease 0s}
+.card .nasc button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
+.card .nasc button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
+.card .nasc svg{width:18px;height:18px;display:block}
 /* l'occhio compare e sparisce come la puntina: due bottoni sullo stesso stick
    che si accendono con tempi diversi sembrano due cose scollegate */
 .card:hover .vis,.card:focus-within .vis{opacity:1;transition:opacity .12s ease 0s}
@@ -566,6 +573,7 @@ body.lb-open{overflow:hidden}
     <div class="fcols">
       <div class="grow"><div class="chips gchips" id="gchips" role="group"></div><div class="pop left" id="gPop" role="menu"></div></div>
       <div class="grow"><div class="chips" id="chips" role="group" data-ta="filtra"></div><div class="pop left" id="cPop" role="menu"></div></div>
+      <div class="grow"><div class="chips" id="schips" role="group"></div><div class="pop left" id="sPop" role="menu"></div></div>
     </div>
     <div class="sotto">
       <button class="icon" id="sumBtn" type="button" hidden data-ta="riassumi"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg></button>
@@ -993,6 +1001,13 @@ var TXT = {
   siVia: "Sì, elimina",
   siTogli: "Sì, togli",
   eliminaStickQ: "Eliminare «%s»?",
+  stickF: "Stick",
+  nascostoN: "nascosto",
+  nascostiN: "nascosti",
+  mostraTutti: "Mostra tutti",
+  nascondi: "Nascondi",
+  nascostoTo: "«%s» nascosto: lo ritrovi in Stick",
+  eliminaStick: "Elimina",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
@@ -1021,8 +1036,6 @@ var TXT = {
   ordNew: "Più recente",
   ordOld: "Dal meno recente",
   ordMio: "Il mio ordine",
-  nascondi: "Nascondi",
-  mostra: "Mostra",
   annullaMossa: "Annulla",
   annullaMossaT: "Annulla l'ultima cosa che hai fatto (Ctrl+Z)",
   avanti: "Avanti",
@@ -1157,7 +1170,7 @@ var grid = $("grid"), chips = $("chips"), cPop = $("cPop"), qInput = $("q"), men
     creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"), pSom = $("pSom"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
-    toastEl = $("toast"),
+    toastEl = $("toast"), schips = $("schips"), sPop = $("sPop"),
     lb = $("lb"), lbImg = $("lbImg"), fwrap = $("fwrap");
 var byId = {}, formSecs = [], secTarget = -1;
 
@@ -1579,11 +1592,15 @@ var state = { q: "", open: null };
    cosi' "niente filtro" resta la lista vuota, e un gruppo o una categoria che
    nasce adesso arriva gia' spuntata. "v" dice che e' la lista nuova: i
    salvataggi vecchi tenevano gli spuntati, e li giro al primo disegno. */
+/* I filtri della vista: gruppi, categorie e stick SENZA la spunta, cioe'
+   quelli che non si vedono. (v: 2 vuol dire "scritto con questa regola": nei
+   salvataggi vecchi dentro c'erano gli spuntati, ed e' il contrario.) */
 function flt(){
   var v = curView(), f = (v && v.flt) || {};
-  return { g: Array.isArray(f.g) ? f.g.slice() : [], c: Array.isArray(f.c) ? f.c.slice() : [], v: f.v === 2 ? 2 : 0 };
+  return { g: Array.isArray(f.g) ? f.g.slice() : [], c: Array.isArray(f.c) ? f.c.slice() : [],
+           s: Array.isArray(f.s) ? f.s.slice() : [], v: f.v === 2 ? 2 : 0 };
 }
-function setFlt(f){ updateCur(function(v){ v.flt = { g: f.g, c: f.c, v: 2 }; }); }
+function setFlt(f){ updateCur(function(v){ v.flt = { g: f.g, c: f.c, s: f.s || [], v: 2 }; }); }
 /* gli spuntati, dato tutto quello che c'e' */
 function spuntati(tutti, senza){ return tutti.filter(function(x){ return senza.indexOf(x) < 0; }); }
 function byKey(a, b){ return a.k.localeCompare(b.k, "it", { sensitivity: "base", numeric: true }); }
@@ -1663,6 +1680,7 @@ function arm(btn, label){
 
 /* ============ TEMA ============ */
 var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+var OCCHIOX = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.6 9 7 0 .9-.6 2.1-1.6 3.3M6.6 7.4C4.4 8.9 3 10.9 3 12c0 2.4 4 7 9 7 1.5 0 2.8-.4 4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 var ICONS = {
   auto:  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
   light: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
@@ -1981,7 +1999,7 @@ function eliminaStick(id){
 function closePops(){
   chiudiConf();
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
-  vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show");
+  vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show"); sPop.classList.remove("show");
   [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
   ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
   chiudiCtx();
@@ -2016,13 +2034,13 @@ var gchips = $("gchips"), gPop = $("gPop");
    pannello, dove ogni gruppo e ogni categoria ha la sua casella - come la pila
    delle viste. Prima i chip stavano tutti in riga: con sette gruppi e dodici
    categorie l'intestazione era una parete di pillole. */
-function etichettaFiltro(nodo, testo, quanti, nomi, molti, apri, pop){
+function etichettaFiltro(nodo, testo, quanti, nomi, molti, apri, pop, soloConto){
   nodo.innerHTML = "";
   var b = document.createElement("button");
   b.type = "button"; b.className = "chip etich" + (nomi.length ? " filtrata" : "");
   b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", String(pop.classList.contains("show")));
   /* se hai spuntato qualcosa l'etichetta lo dice: "Categorie: Nota" o "Categorie: 3 spuntate" */
-  var dice = testo + (!nomi.length ? "" : ": " + (nomi.length <= 2 ? nomi.join(", ") : nomi.length + " " + molti));
+  var dice = testo + (!nomi.length ? "" : ": " + (nomi.length <= 2 && !soloConto ? nomi.join(", ") : nomi.length + " " + molti));
   b.innerHTML = '<span class="nm">' + esc(dice) + '</span>' +
     '<span class="n">' + quanti + '</span><span class="cv">' + CHEV + '</span>';
   b.onclick = function(e){
@@ -2136,6 +2154,52 @@ function apriCPop(){
   cPop.innerHTML = h || '<div class="lbl">' + esc(TXT.categorie) + '</div>';
   apriPop(cPop, chips.firstChild);
 }
+/* Il pannello degli stick, dopo gruppi e categorie: uno per riga, la casella
+   per toglierlo dalla vista e la × per eliminarlo davvero. Nascondere non
+   cancella niente ed e' roba di questa vista, come gli altri due filtri: lo
+   stesso stick puo' essere nascosto qui e in mostra nella vista accanto. */
+var STICKS = [];
+function renderSChips(visti, nascosti){
+  STICKS = visti;
+  schips.style.display = visti.length ? "" : "none";
+  var nomi = visti.filter(function(i){ return nascosti.indexOf(i.id) > -1; }).map(function(i){ return i.k; });
+  etichettaFiltro(schips, TXT.stickF, visti.length - nascosti.length, nomi,
+                  nomi.length === 1 ? TXT.nascostoN : TXT.nascostiN, apriSPop, sPop, true);
+  /* se il pannello e' aperto mentre nascondi uno stick dalla bacheca, dentro
+     deve cambiare la sua casella: se no resta li' con l'elenco di prima */
+  if (sPop.classList.contains("show")) apriSPop();
+}
+function apriSPop(){
+  var off = flt().s, bloc = bloccata(), h = "";
+  if (off.length) h += '<button type="button" class="it" data-stutti="1"><span class="nm">' + esc(TXT.mostraTutti) + '</span></button>';
+  STICKS.forEach(function(i){
+    var att = off.indexOf(i.id) < 0;
+    h += '<button type="button" class="it riga" data-stick="' + esc(i.id) + '" aria-pressed="' + att + '"><span class="ck">' +
+      casella(att) + '</span><span class="nm">' + esc(i.k) + '</span>' +
+      (bloc ? '' : '<span class="x" data-delstick="' + esc(i.id) + '" title="' + esc(TXT.eliminaStick) + '">×</span>') + '</button>';
+  });
+  sPop.innerHTML = h || '<div class="lbl">' + esc(TXT.stickF) + '</div>';
+  apriPop(sPop, schips.firstChild);
+}
+function nascondi(id){
+  var f = flt(); if (f.s.indexOf(id) < 0) f.s.push(id);
+  setFlt(f); render();
+}
+sPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("button"); if (!b) return;
+  if (bloccata()){ toast(TXT.sbloccaPer); return; }
+  if (b.getAttribute("data-stutti")){ var t = flt(); t.s = []; setFlt(t); render(); apriSPop(); return; }
+  var id = b.getAttribute("data-stick"); if (id === null) return;
+  if (e.target.getAttribute && e.target.hasAttribute("data-delstick")){
+    var it = byId[id];
+    chiedi(e.target, fmt(TXT.eliminaStickQ, (it && it.k) || ""), function(){ eliminaStick(id); apriSPop(); });
+    return;
+  }
+  var f = flt(), k = f.s.indexOf(id);
+  if (k > -1) f.s.splice(k, 1); else f.s.push(id);
+  setFlt(f); render(); apriSPop();
+});
 cPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
@@ -2537,25 +2601,32 @@ function renderGrid(){
   if (vecchio && f.c.length && list.length)
     f.c = list.map(function(c){ return c.key; }).filter(function(k){ return f.c.indexOf(k) < 0; });
   var cOff = f.c.filter(function(k){ return list.some(function(c){ return c.key === k; }); });
-  if (vecchio || gOff.length !== f.g.length || cOff.length !== f.c.length) setFlt({ g: gOff, c: cOff });
   renderGChips(sg, gOff, items.length);
   byId = {}; every.forEach(function(i){ byId[i.id] = i; });
   chips.style.display = every.length ? "" : "none";
   var visti = items.filter(function(i){ return cOff.indexOf(chipKey(i, allv)) < 0; });
   renderChips(visti.length, list, cOff);
+  /* gli stick nascosti a mano: valgono solo per quelli che i due filtri di
+     sopra lasciano passare, cosi' uno nascosto non resta appeso per sempre
+     dentro un gruppo che hai tolto dalla vista */
+  var sOff = f.s.filter(function(id){ return visti.some(function(i){ return i.id === id; }); });
+  if (vecchio || gOff.length !== f.g.length || cOff.length !== f.c.length || sOff.length !== f.s.length)
+    setFlt({ g: gOff, c: cOff, s: sOff });
+  var mostrati = visti.filter(function(i){ return sOff.indexOf(i.id) < 0; });
+  renderSChips(visti, sOff);
   renderSotto();
   grid.innerHTML = "";
   var cols = lastCols = gridCols(); grid.style.setProperty("--cols", cols);
   /* senza spunte non si vede niente: e' un filtro, non un interruttore nascosto */
-  if (!items.length || !visti.length){
+  if (!items.length || !mostrati.length){
     if (!selGroups().length) return;                 /* vista senza gruppi: parla il pannello */
-    if (!gOff.length && !cOff.length) renderStart();
+    if (!gOff.length && !cOff.length && !sOff.length) renderStart();
     else grid.innerHTML = '<div class="empty">' + esc(TXT.nessuno) + '</div>';
     return;
   }
 
   var q = norm(state.q);
-  var shown = visti.filter(function(i){
+  var shown = mostrati.filter(function(i){
     return !q || norm(i.k + " " + i.t + " " + i.secs.map(function(x){ return x.title + " " + (x.body || ""); }).join(" ")).indexOf(q) > -1;
   });
   if (!shown.length){ grid.innerHTML = selGroups().length ? '<div class="empty">' + esc(TXT.nessuno) + '</div>' : ''; return; }
@@ -2579,6 +2650,9 @@ function renderGrid(){
          mouse: fissare uno stick chiuso e' la cosa piu' utile che ci sia. */
       (bloccata() ? '' : '<div class="fix">' + (fissato(i.id) ? '<button type="button" data-a="pin" class="on" title="' + esc(TXT.libera) + '" aria-label="' + esc(TXT.libera) + '" aria-pressed="true">' + PIN + '</button>' : btn("pin", TXT.fissa, PIN)) + '</div>') +
       '<div class="vis">' + btn("focus", TXT.focus, EYE) + (bloccata() ? '' : btn("close", TXT.chiudi, ICLOSE)) + '</div>' +
+      /* in basso a sinistra: lo toglie da questa vista senza cancellarlo.
+         Torna dal pannello "Stick", dove la sua casella e' rimasta li' */
+      (bloccata() ? '' : '<div class="nasc">' + btn("nascondi", TXT.nascondi, OCCHIOX) + '</div>') +
       '<div class="acts">' + btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
       (mano && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (mano && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
@@ -2590,6 +2664,7 @@ function renderGrid(){
       if (cpb){ copy(i.secs[+cpb.getAttribute("data-cp")].body, cpb); return; }
       if (a === "pin"){ e.stopPropagation(); fissa(i.id); return; }
       if (a === "focus"){ apriFocus(i.id); return; }
+      if (a === "nascondi"){ e.stopPropagation(); nascondi(i.id); toast(fmt(TXT.nascostoTo, i.k)); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
         e.stopPropagation();
@@ -3523,7 +3598,7 @@ function importJSON(o, replace, doneMsg){
       if (!v || typeof v.sel !== "string") return;
       var id = typeof v.id === "string" && /^v[\w-]{1,40}$/.test(v.id) && !have[v.id] ? v.id : null;
       if (typeof v.id === "string" && have[v.id]) return;
-      vs.push({ id: id || uid("v"), name: typeof v.name === "string" ? v.name.slice(0, 30) : "", sel: rk(v.sel), lay: cleanLay(v.lay), lock: !!v.lock, flt: v.flt && typeof v.flt === "object" ? { g: (Array.isArray(v.flt.g) ? v.flt.g : []).map(function(x){ return gmap[x] || x; }), c: Array.isArray(v.flt.c) ? v.flt.c.filter(function(x){ return typeof x === "string"; }) : [] } : undefined });
+      vs.push({ id: id || uid("v"), name: typeof v.name === "string" ? v.name.slice(0, 30) : "", sel: rk(v.sel), lay: cleanLay(v.lay), lock: !!v.lock, flt: v.flt && typeof v.flt === "object" ? { g: (Array.isArray(v.flt.g) ? v.flt.g : []).map(function(x){ return gmap[x] || x; }), c: Array.isArray(v.flt.c) ? v.flt.c.filter(function(x){ return typeof x === "string"; }) : [], s: Array.isArray(v.flt.s) ? v.flt.s.filter(function(x){ return typeof x === "string"; }) : [] } : undefined });
     });
     saveViews(vs); normViews();
   }
@@ -4058,7 +4133,7 @@ function notaSalva(note){
   if (v) switchView(v.id);
   else addView({ id: uid("v"), name: TXT.notaBozze, sel: gid, lay: cleanLay(null) });
   addToView([gid]);
-  setFlt({ g: [], c: [] });                              /* l'appunto nuovo non lo nasconde un filtro */
+  setFlt({ g: [], c: [], s: [] });                       /* l'appunto nuovo non lo nasconde un filtro */
   /* uno si apre; piu' d'uno restano chiusi, se no si copre la bacheca: si accendono
      tutti per un attimo, che e' il modo in cui l'app dice "questi sono nuovi".
      segnaNuovi prima del disegno, se no le carte nascono senza il segno */
