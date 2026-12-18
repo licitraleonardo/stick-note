@@ -94,7 +94,7 @@ with sync_playwright() as p:
     metti_chiave(pg)
     pg.set_viewport_size({"width": 375, "height": 720}); pg.wait_for_timeout(200)
     v = voci(pg)
-    check(f"a 375 px il menu è lo stesso: {v}", "Crea una bacheca" in v and "Salva su file" in v)
+    check(f"a 375 px il menu è lo stesso: {v}", "Crea una bacheca" in v and "Chiave tua" in v)
     ctx.close()
 
     # ---- la chiamata diretta ----

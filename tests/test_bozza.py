@@ -1,6 +1,6 @@
 """Fase 1: bozza dell'agente -> anteprima -> salvataggio v7.
 
-Carica una bozza da "Carica", sceglie i post-it nell'anteprima, importa, e
+Trascina una bozza sulla bacheca, sceglie i post-it nell'anteprima, importa, e
 controlla viste, gruppi, aperti e ordine. Poi una bozza rotta apposta.
 Il salvataggio che ne esce deve passare tools/valida.py (CONTRATTO-DATI §3.8).
 """
@@ -9,6 +9,10 @@ R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 sys.path.insert(0, os.path.join(R, "tools"))
 import valida as V
+sys.path.insert(0, os.path.join(R, "tests"))
+import aiuti as A
+import tempfile
+TMP = tempfile.gettempdir()
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def voceMenu(pg, m):
@@ -22,9 +26,8 @@ ESEMPIO = os.path.join(R, "tests", "fixtures", "bozza-esempio.json")
 ROTTA = os.path.join(R, "tests", "fixtures", "bozza-rotta.json")
 
 def carica(pg, path):
-    with pg.expect_file_chooser() as fc:
-        voceMenu(pg, "import")
-    fc.value.set_files(path); pg.wait_for_timeout(900)
+    """Il file si trascina sulla bacheca: «Carica da file» non c'è più."""
+    A.lascia_file(pg, path); pg.wait_for_timeout(900)
 def titoli(pg): return pg.evaluate("[...document.querySelectorAll('#pList .pk')].map(e => e.textContent)")
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
 def ids(pg): return pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(e => e.textContent)")
@@ -40,9 +43,10 @@ def premi(pg, testo):
     if conferma.count(): conferma.click()
     pg.wait_for_timeout(1200)
 def valida_salvataggio(pg):
-    with pg.expect_download() as dl:
-        voceMenu(pg, "export")
-    return V.valida(dl.value.path())
+    """Il salvataggio non si scarica più: lo rileggo da dove sta e lo valido."""
+    path = os.path.join(TMP, "salvataggio.json")
+    A.salva_su(pg, path)
+    return V.valida(path)
 
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)

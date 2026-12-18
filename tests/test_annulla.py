@@ -34,8 +34,8 @@ with sync_playwright() as p:
 
     # cancello Beta
     card(pg, "Beta").click(); pg.wait_for_timeout(200)
-    card(pg, "Beta").locator("[data-a=del]").click(); pg.wait_for_timeout(120)
-    card(pg, "Beta").locator("[data-a=del]").click(); pg.wait_for_timeout(350)
+    card(pg, "Beta").locator("[data-a=del]").click(); pg.wait_for_timeout(200)
+    pg.locator("#confSi").click(); pg.wait_for_timeout(350)
     senza = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.k)")
     check("Beta cancellato", "Beta" not in senza)
 
@@ -102,8 +102,8 @@ with sync_playwright() as p:
     if not pg.locator("#gPop.show").count():
         pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
     pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Gergo")).locator(".x").click(); pg.wait_for_timeout(300)
-    check("la × su un gruppo che vive solo qui chiede conferma", pg.locator("#gPop .it.armed").count() == 1)
-    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(600)
+    check("la × su un gruppo che vive solo qui chiede conferma", pg.locator("#conf:not([hidden])").count() == 1)
+    pg.locator("#confSi").click(); pg.wait_for_timeout(600)
     check(f"eliminato il gruppo se ne vanno anche i suoi stick ({pieno} → {quanti()})",
           gruppi() == gr0 - 1 and quanti() < pieno - 20)
     chip(pg, "Annulla").click(); pg.wait_for_timeout(600)

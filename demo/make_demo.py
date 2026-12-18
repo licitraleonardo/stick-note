@@ -7,6 +7,8 @@ PACKRX = r'<script type="text/plain" class="pack"[\s\S]*?</script>\n*'
 IMGS = json.load(open(H + "demo/imgs.json", encoding="utf-8"))
 sys.path.insert(0, H + "tools")
 import prompts as PR
+sys.path.insert(0, H + "tools")
+import salvataggio as SV
 
 def agente():
     """Prompt e schema per la modalita' "chiave tua".
@@ -23,13 +25,13 @@ def with_packs(packs):
     return SRC[:blocks[0].start()] + packs + "\n\n" + SRC[blocks[-1].end():]
 
 def export(html_path):
+    """Apre la pagina e si riprende i dati che i pacchetti hanno creato.
+    Li legge da localStorage: «Salva su file» non c'è più."""
     with sync_playwright() as p:
         b = p.chromium.launch(args=["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {}))
-        ctx = b.new_context(accept_downloads=True); pg = ctx.new_page()
-        pg.goto("file://" + html_path); pg.wait_for_timeout(400)
-        pg.click("#menuBtn"); pg.wait_for_timeout(200)
-        with pg.expect_download() as dl: pg.click("#menu [data-m=export]")
-        data = json.load(open(dl.value.path(), encoding="utf-8")); b.close(); return data
+        ctx = b.new_context(); pg = ctx.new_page()
+        pg.goto("file://" + html_path); pg.wait_for_timeout(600)
+        data = SV.leggi(pg); b.close(); return data
 
 def build(base, spec):
     o = copy.deepcopy(base)

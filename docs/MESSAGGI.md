@@ -103,8 +103,8 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 
 | quando | forma | testo di oggi | chiave | come lo vuoi |
 |---|---|---|---|---|
-| premo il cestino su uno stick | il pulsante stesso, per 3 s | Conferma | `conferma` | |
-| premo la × su un filtro di categoria | il chip stesso, per 3 s | Eliminare «Strumenti»? | `eliminaCatQ` | |
+| premo il cestino su uno stick | pastiglia accanto, con Annulla e Sì | Eliminare «API»? | `eliminaStickQ` | |
+| premo la × su una categoria | pastiglia accanto, con Annulla e Sì | Eliminare «Strumenti»? | `eliminaCatQ` | |
 | premo «Togli questa sezione» nel modulo, e qualcosa c'era scritto | il pulsante stesso, per 3 s | Confermi? | `viaSezQ` | |
 | taglio uno stick | toast | Tagliato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `tagliatoOk` | 3,6 s: c'è da leggerlo |
 | …o lo copio | toast | Copiato. Vai dove vuoi e incolla: Ctrl+V o tasto destro | `copiatoOk` | |
@@ -112,8 +112,8 @@ Testi della schermata, non messaggi, ma li metto perché li cambi insieme: **Per
 | …e il gruppo c'era già | toast | «Clienti» c'è già in questa vista | `gruppoGiaQui` | |
 | …o incollo una copia | toast | Copiato in «Clienti» | `inoltratoCopia` | |
 | tocco un comando con la vista bloccata | toast | Sblocca la vista per interagire con il piano | `sbloccaPer` | filtri, ordine, Annulla, incolla |
-| premo la × su un gruppo che sta anche altrove | conferma nella riga, 3 s | Eliminare «Casa» da questa vista? | `togliDaVistaQ` | il secondo clic lo toglie da qui, il gruppo resta |
-| premo la × su un gruppo che sta solo qui | conferma nella riga, 3 s | Eliminare definitivamente «progetti»? | `eliminaGruppoSoloQ` | il secondo clic elimina gruppo e stick (Annulla li rimette) |
+| premo la × su un gruppo che sta anche altrove | pastiglia accanto, con Annulla e «Sì, togli» | Eliminare «Casa» da questa vista? | `togliDaVistaQ` | lo toglie da qui, il gruppo resta |
+| premo la × su un gruppo che sta solo qui | pastiglia accanto, con Annulla e «Sì, elimina» | Eliminare definitivamente «progetti»? | `eliminaGruppoSoloQ` | elimina gruppo e stick (Annulla li rimette) |
 | …e dopo | toast | «progetti» eliminato | `gruppoEliminato` | |
 | elimino una vista | finestra | Eliminare la vista «Lavoro»? | `eliminaVistaQ` | |
 | …e quella vista è l'unica casa di un gruppo | finestra | Eliminare la vista «Lavoro»? Clienti c'è solo qui: si elimina anche, con 12 stick. | `eliminaVistaGruppiQ` | |

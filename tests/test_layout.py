@@ -1,7 +1,9 @@
-import os
+import os, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 import json, shutil
+sys.path.insert(0, os.path.join(R, "tests"))
+import aiuti as A
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def voceMenu(pg, m):
@@ -184,9 +186,7 @@ with sync_playwright() as p:
     pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
     pg.locator("#grid > .card.fissato .fix [data-a=pin]").click(); pg.wait_for_timeout(300)
     check("liberato, torna uno come gli altri", pg.locator("#grid > .card.fissato").count() == 0)
-    with pg.expect_download() as dl:
-        voceMenu(pg, "export")
-    data = json.load(open(dl.value.path(), encoding="utf-8"))
+    data = A.salvataggio(pg)
     check(f"backup v7 con le viste ({len(data['viste'])})", data["versione"] == 7 and len(data["viste"]) >= 2 and "disposizioni" not in data)
     ctx.close()
 

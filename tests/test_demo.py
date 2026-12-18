@@ -1,7 +1,9 @@
-import os
+import os, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 import json
+sys.path.insert(0, os.path.join(R, "tests"))
+import aiuti as A
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def voceMenu(pg, m):
@@ -115,14 +117,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(350)
     apri(pg, "#gPop")
     pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Casa")).locator(".x").click(); pg.wait_for_timeout(300)
-    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)     # la x chiede conferma
+    pg.locator("#confSi").click(); pg.wait_for_timeout(400)     # la x chiede conferma
     check(f"Casa tolta solo da qui: '{pg.locator('#toast').inner_text()}', il gruppo resta",
           pg.locator("#toast").inner_text() == "«Casa» tolto da questa vista"
           and pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Casa')"))
     # Tirocinio sta anche nella copia della vista, quindi anche lui se ne va solo da qui
     apri(pg, "#gPop")
     pg.locator("#gPop .it", has=pg.locator(".nm", has_text="Tirocinio")).locator(".x").click(); pg.wait_for_timeout(300)
-    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)
+    pg.locator("#confSi").click(); pg.wait_for_timeout(400)
     chiudi(pg)
     check(f"e cosi' Tirocinio: {righe(pg, '#gPop')}",
           pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).some(g => g.name === 'Tirocinio')"))
@@ -135,8 +137,7 @@ with sync_playwright() as p:
     pg.goto("file://" + R + "/tests/fixtures/stick-note-v21.html"); pg.wait_for_timeout(500)
     pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(500)
     check(f"dati di prima: ogni gruppo con post-it ha una vista {rows(pg)}", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"])
-    with pg.expect_file_chooser() as fc: voceMenu(pg, "import")
-    fc.value.set_files(R + "/dist/Stick Note esempio.json"); pg.wait_for_timeout(300)
+    A.lascia_file(pg, R + "/dist/Stick Note esempio.json"); pg.wait_for_timeout(400)
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(800)
     check(f"Stick Note esempio.json + Sostituisci tutto: {rows(pg)}", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"])
     ctx.close()

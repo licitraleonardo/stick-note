@@ -49,9 +49,11 @@ with sync_playwright() as p:
     check("freccia sinistra: torna indietro", pg.locator("#focCard .k").inner_text() == titolo)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
     check("Escape chiude il focus", pg.locator("#foc").is_hidden())
-    card(pg, "CR").locator("[data-a=del]").click()
-    check(f"cestino: chiede conferma '{card(pg, 'CR').locator('[data-a=del]').inner_text()}'", card(pg, "CR").locator("[data-a=del]").inner_text() == "Conferma")
-    card(pg, "CR").locator("[data-a=del]").click(); pg.wait_for_timeout(150)
-    check("secondo clic: eliminato", pg.locator("#grid > .card", has=pg.locator(".k", has_text="CR")).count() == 0 or "CR" not in pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(k => k.textContent)"))
+    card(pg, "CR").locator("[data-a=del]").click(); pg.wait_for_timeout(250)
+    check(f"cestino: chiede conferma '{pg.locator('#confQ').inner_text()}' {pg.locator('#conf button').all_inner_texts()}",
+          pg.locator("#confQ").inner_text() == "Eliminare «CR»?"
+          and pg.locator("#conf button").all_inner_texts() == ["Annulla", "Sì, elimina"])
+    pg.locator("#confSi").click(); pg.wait_for_timeout(250)
+    check("«Sì, elimina»: eliminato", "CR" not in pg.evaluate("[...document.querySelectorAll('#grid > .card .k')].map(k => k.textContent)"))
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

@@ -1,8 +1,10 @@
-import os
+import os, sys
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
 import json, shutil, tempfile
 TMP = tempfile.gettempdir()
+sys.path.insert(0, os.path.join(R, "tests"))
+import aiuti as A
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def voceMenu(pg, m):
@@ -191,22 +193,18 @@ with sync_playwright() as p:
     check("e si modifica a sezioni", pg.locator("#fsecs .sec").count() == 2)
     pg.click("#fCancel")
 
-    # backup e import diretto dal file
-    with pg.expect_download() as dl:
-        voceMenu(pg, "export")
-    path = dl.value.path(); data = json.load(open(path, encoding="utf-8"))
+    # il salvataggio, e il file trascinato sulla bacheca
+    path = os.path.join(TMP, "backup.json")
+    data = A.salva_su(pg, path)
     rv = [m for m in data["miei"] if m["k"] == "Report vendite"][0]
     forme = [s["type"] + (":" + s["stile"] if s.get("stile") else "") + ("+img" if s.get("imgs") else "") for s in rv["secs"]]
     check(f"backup v7 con sezioni e immagini ({len(data['immagini'])}): {forme}",
           data["versione"] == 7 and forme == ["text", "text+img", "text:riga"] and len(data["immagini"]) == 2)
-    shutil.copy(path, os.path.join(TMP, "backup.json"))
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
     pg.goto("file://" + R + "/app/stick-note.html")
-    with pg.expect_file_chooser() as fc:
-        voceMenu(pg, "import")
-    check("Importa apre subito la scelta del file", fc.value is not None)
-    fc.value.set_files(os.path.join(TMP, "backup.json")); pg.wait_for_timeout(300)
+    A.lascia_file(pg, os.path.join(TMP, "backup.json")); pg.wait_for_timeout(500)
+    check("il file trascinato chiede cosa farne", pg.locator("#mBtns button").count() == 3)
     pg.locator("#mBtns button", has_text="Aggiungi").click()
     pg.wait_for_timeout(800)
     go(pg, "Casa")

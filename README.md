@@ -2,7 +2,8 @@
 
 Bacheca di stick in **un solo file HTML**: niente librerie, niente build, niente
 server per l'app di base. Viste, gruppi, categorie colorate, stick a sezioni
-(testo, codice, immagini), disposizione libera, salvataggi in JSON.
+(testo, elenchi, immagini), disposizione libera. I dati stanno nel browser; un
+file JSON lasciato cadere sulla bacheca ci entra dentro.
 
 Con un backend acceso si aggiungono due cose fatte da un agente LLM:
 

@@ -495,6 +495,14 @@ body.lb-open{overflow:hidden}
 .fnav svg{width:20px;height:20px}
 #focClose{top:-50px;right:0;position:absolute}
 @media (max-width:600px){ .fbox{gap:4px} .fnav{width:36px;height:36px} }
+/* la domanda prima di buttare via qualcosa: sta accanto a quello che sparisce,
+   e ha due pulsanti. Prima la domanda prendeva il posto del bottone x e per
+   confermare bisognava ricliccare la x, che pero' adesso era la domanda. */
+.conf{position:fixed;z-index:60;width:max-content;max-width:min(280px,calc(100vw - 24px));padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);box-shadow:var(--pop-shadow);font-size:14px;color:var(--fg)}
+.conf .cq{margin:0 0 10px;line-height:1.4}
+.conf .cbtns{display:flex;gap:8px;justify-content:flex-end}
+.conf button{font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}
+.conf button.pericolo{border-color:var(--fissa);background:var(--fissa);color:var(--bg);font-weight:600}
 .lb{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.86);display:flex;overflow:auto;padding:24px}
 .lb[hidden]{display:none}
 .lb img{margin:auto;max-width:100%;max-height:100%;border-radius:6px;background:#fff;cursor:zoom-in}
@@ -567,8 +575,6 @@ body.lb-open{overflow:hidden}
       <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
-      <button class="icon dsk" id="loadBtn" type="button" data-ta="importa"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></button>
-      <button class="icon dsk" id="saveBtn" type="button" data-ta="backup"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></button>
       <button class="icon dsk" id="themeBtn" type="button"></button>
       <div class="pop" id="menu" role="menu"></div>
       </div>
@@ -649,7 +655,6 @@ body.lb-open{overflow:hidden}
   <div class="row"><button type="button" id="fCancel" data-t="annulla"></button><button type="button" class="primary" id="fSave" data-t="salva"></button></div>
 </div></div>
 
-<input type="file" id="impFile" hidden accept=".json,.txt,.md,.csv,application/json,text/plain">
 
 <div class="modal" id="fwrap" hidden role="dialog" aria-modal="true" data-ta="nuovo"></div>
 <main><div class="grid" id="grid"></div></main>
@@ -665,6 +670,10 @@ body.lb-open{overflow:hidden}
   <button class="add" id="addBtn" type="button" data-ta="nuovo"><span aria-hidden="true">+</span></button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="conf" id="conf" role="alertdialog" aria-modal="false" hidden>
+  <p class="cq" id="confQ"></p>
+  <div class="cbtns"><button type="button" id="confNo" data-t="annulla"></button><button type="button" id="confSi" class="pericolo" data-t="siVia"></button></div>
+</div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt=""><button class="lbx" id="lbClose" type="button" data-ta="chiudi">×</button></div>
 
 <div class="modal" id="foc" hidden role="dialog" aria-modal="true">
@@ -935,9 +944,7 @@ var TXT = {
   togliDaVistaQ: "Eliminare «%s» da questa vista?",
   sbloccaPer: "Sblocca la vista per interagire con il piano",
   toltoDaVista: "«%s» tolto da questa vista",
-  importa: "Carica da file",
   importaBtn: "Importa",
-  backup: "Salva su file",
   tema: { auto: "Tema automatico", light: "Tema chiaro", dark: "Tema scuro" },
   gruppo: "Gruppo",
   tipo: "Categoria",
@@ -983,6 +990,9 @@ var TXT = {
   inoltratoCopia: "Copiato in «%s»",
   elimina: "Elimina",
   conferma: "Conferma",
+  siVia: "Sì, elimina",
+  siTogli: "Sì, togli",
+  eliminaStickQ: "Eliminare «%s»?",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
@@ -1043,7 +1053,6 @@ var TXT = {
   giaPresenti: "già presenti: %s",
   niente: "Niente da importare",
   nonValido: "File non valido",
-  esportato: "Salvato «%s»",
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
   creaQuesta: "Crea la bacheca",
@@ -1148,7 +1157,7 @@ var grid = $("grid"), chips = $("chips"), cPop = $("cPop"), qInput = $("q"), men
     creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"), pSom = $("pSom"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
-    impFile = $("impFile"), toastEl = $("toast"),
+    toastEl = $("toast"),
     lb = $("lb"), lbImg = $("lbImg"), fwrap = $("fwrap");
 var byId = {}, formSecs = [], secTarget = -1;
 
@@ -1609,6 +1618,32 @@ function applyTexts(){
   [].forEach.call(document.querySelectorAll("[data-ta]"), function(el){ el.setAttribute("aria-label", TXT[el.getAttribute("data-ta")]); if (el.classList.contains("dsk")) el.title = TXT[el.getAttribute("data-ta")]; });
 }
 
+/* La domanda prima di buttare via qualcosa. Compare accanto al bottone che
+   l'ha chiamata, con due pulsanti: Annulla e quello che fa la cosa, che si
+   chiama come la cosa ("Sì, elimina"), perche' un "Sì" da solo, letto dopo
+   mezzo secondo, non dice piu' a cosa stavi rispondendo. Escape, il clic
+   fuori e Annulla chiudono senza fare niente.
+   Prima la domanda prendeva il posto del bottone ×: per confermare dovevi
+   ricliccare la × che pero' intanto era diventata la domanda, e sulle righe
+   strette diventava una striscia di testo senza nessun pulsante. */
+var conf = $("conf"), confQ = $("confQ"), confSi = $("confSi"), confNo = $("confNo"), confPoi = null;
+function chiedi(ancora, testo, poi, etichetta){
+  confPoi = poi;
+  confQ.textContent = testo;
+  confSi.textContent = etichetta || TXT.siVia;
+  conf.hidden = false;
+  conf.style.left = "0px"; conf.style.top = "0px";
+  var r = ancora.getBoundingClientRect(), w = conf.offsetWidth, h = conf.offsetHeight;
+  conf.style.left = Math.round(Math.max(8, Math.min(r.right - w, innerWidth - w - 8))) + "px";
+  conf.style.top = Math.round(r.bottom + 6 + h <= innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + "px";
+  confSi.focus();
+}
+function chiudiConf(){ conf.hidden = true; confPoi = null; }
+function confAperta(){ return !conf.hidden; }
+conf.addEventListener("click", function(e){ e.stopPropagation(); });
+confNo.addEventListener("click", chiudiConf);
+confSi.addEventListener("click", function(){ var f = confPoi; chiudiConf(); if (f) f(); });
+
 /* Cambia per un po' il nome di un pulsante, e poi lo rimette. Serve quando il
    pulsante chiede conferma: senza, chi non vede l'icona non sa che e' cambiato. */
 function etichetta(b, label, ms){
@@ -1931,16 +1966,20 @@ function renderMenu(){
   var t = themeMode();
   menu.innerHTML =
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
-    '<button type="button" class="it" data-m="import"><span class="nm">' + esc(TXT.importa) + '</span></button>' +
-    '<button type="button" class="it" data-m="export"><span class="nm">' + esc(TXT.backup) + '</span></button>' +
     '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
     (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '');
 }
 function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
-$("loadBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); impFile.value = ""; impFile.click(); });
-$("saveBtn").addEventListener("click", function(e){ e.stopPropagation(); closePops(); exportJSON(); });
+/* Buttare via uno stick: lo chiude, lo toglie e fa pulizia di immagini e
+   categorie rimaste senza nessuno. Lo chiamano il cestino sullo stick e la × */
+function eliminaStick(id){
+  var L = getLay(); L.open = L.open.filter(function(x){ return x !== id; }); setLay(L);
+  saveMine(mineAll().filter(function(m){ return m.id !== id; }));
+  render(); gcImages(); gcCats();
+}
 function closePops(){
+  chiudiConf();
   menu.classList.remove("show"); menuBtn.setAttribute("aria-expanded", "false");
   vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show");
   [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
@@ -1959,8 +1998,6 @@ menu.addEventListener("click", function(e){
   var b = e.target.closest("button"); if (!b) return;
   var m = b.getAttribute("data-m");
   closePops();
-  if (m === "import"){ impFile.value = ""; impFile.click(); }
-  if (m === "export") exportJSON();
   if (m === "riassumi") apriSum();
   if (m === "onboarding") apriOnboarding();
   if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
@@ -2055,20 +2092,17 @@ gPop.addEventListener("click", function(e){
     return;
   }
   var id = b.getAttribute("data-grp"); if (!id) return;
-  /* secondo clic su una riga gia' armata: fa quello che la domanda ha chiesto.
-     Toglierlo dalla vista e eliminarlo sono due cose diverse, e qui si decide
-     guardando di nuovo dove vive, non ricordandosi cosa era stato chiesto. */
-  if (b.classList.contains("armed")){
-    var via = groupName(id);
-    if (canRemoveHere(id)){ removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, via)); }
-    else { deleteGroup(id); render(); toast(fmt(TXT.gruppoEliminato, via)); }
-    apriGPop(); return;
-  }
   if (e.target.getAttribute && e.target.hasAttribute("data-viagrp")){
     /* la x chiede sempre conferma: un clic solo e una colonna sparisce, e chi
        guarda non sa se l'ha persa o spostata. Due domande, perche' sono due cose
        diverse: da una vista lo togli, dall'ultima lo elimini. */
-    arm(b, fmt(canRemoveHere(id) ? TXT.togliDaVistaQ : TXT.eliminaGruppoSoloQ, groupName(id)));
+    var solo = !canRemoveHere(id);
+    chiedi(e.target, fmt(solo ? TXT.eliminaGruppoSoloQ : TXT.togliDaVistaQ, groupName(id)), function(){
+      var via = groupName(id);
+      if (solo){ deleteGroup(id); render(); toast(fmt(TXT.gruppoEliminato, via)); }
+      else { removeFromView(id); render(); toast(fmt(TXT.toltoDaVista, via)); }
+      apriGPop();
+    }, solo ? TXT.siVia : TXT.siTogli);
     return;
   }
   /* doppio clic sul nome: lo rinomini qui dentro, come le viste */
@@ -2107,10 +2141,11 @@ cPop.addEventListener("click", function(e){
   var b = e.target.closest("button"); if (!b) return;
   if (bloccata()){ toast(TXT.sbloccaPer); return; }
   var k = b.getAttribute("data-cat"); if (k === null) return;
-  if (b.classList.contains("armed")){ deleteCat(k); render(); apriCPop(); return; }
-  var del = e.target.getAttribute && e.target.getAttribute("data-delcat");
-  if (del !== null && del !== undefined && e.target.hasAttribute("data-delcat")){
-    arm(b, fmt(TXT.eliminaCatQ, b.querySelector(".nm").textContent)); return;
+  if (e.target.getAttribute && e.target.hasAttribute("data-delcat")){
+    chiedi(e.target, fmt(TXT.eliminaCatQ, b.querySelector(".nm").textContent), function(){
+      deleteCat(k); render(); apriCPop();
+    });
+    return;
   }
   var f = flt(), on = f.c.slice(), i = on.indexOf(k);
   if (i > -1) on.splice(i, 1); else on.push(k);
@@ -2557,10 +2592,9 @@ function renderGrid(){
       if (a === "focus"){ apriFocus(i.id); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
-        if (!arm(ab, TXT.conferma)) return;
-        var L2 = getLay(); L2.open = L2.open.filter(function(x){ return x !== i.id; }); setLay(L2);
-        saveMine(mineAll().filter(function(m){ return m.id !== i.id; }));
-        render(); gcImages(); gcCats(); return;
+        e.stopPropagation();
+        chiedi(ab, fmt(TXT.eliminaStickQ, i.k), function(){ eliminaStick(i.id); });
+        return;
       }
       if (a === "copia" || a === "taglia"){ e.stopPropagation(); negliAppunti(i, a === "taglia"); return; }
       if (a === "close"){ closeCard(i.id); return; }
@@ -2939,6 +2973,7 @@ lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.
 
 qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
 document.addEventListener("keydown", function(e){
+  if (confAperta() && e.key === "Escape"){ e.preventDefault(); chiudiConf(); return; }
   if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
   if (!nota.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiNota(); } return; }
   if (!chiave.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiChiave(); } return; }
@@ -3272,7 +3307,7 @@ document.addEventListener("drop", function(e){
   var files = imageFiles(e.dataTransfer.files);
   if (!files.length){
     var f = e.dataTransfer.files[0];
-    if (f && /\.(json|txt|md|csv)$/i.test(f.name)){ var r = new FileReader(); r.onload = function(){ importText(String(r.result)); }; r.readAsText(f); }
+    if (f && /\.(json|txt|md|csv)$/i.test(f.name)) apriFile(f);
     return;
   }
   var card = e.target.closest ? e.target.closest(".card.open") : null;
@@ -3502,32 +3537,13 @@ function importJSON(o, replace, doneMsg){
   Promise.all(puts).then(function(){ afterImport(msg); }, function(){ afterImport(msg); toast(TXT.imgErrore); });
   return true;
 }
-function exportJSON(){
-  var mine = mineAll(), ids = [];
-  mine = mine.map(function(m){ return { id: m.id, grp: m.grp, cat: m.cat, k: m.k, t: String(m.t || ""), secs: secsOf(m) }; });
-  mine.forEach(function(m){ ids = ids.concat(imgIds(m.secs)); });
-  Promise.all(ids.map(function(id){
-    return (imgCache[id] ? Promise.resolve(imgCache[id]) : IMG.get(id)).then(function(d){ return [id, d]; }, function(){ return [id, null]; });
-  })).then(function(pairs){
-    var immagini = {};
-    pairs.forEach(function(p){ if (typeof p[1] === "string") immagini[p[0]] = p[1]; });
-    var data = { app: "stick-note", versione: 7, gruppi: groups(), categorie: userCats(), miei: mine, immagini: immagini, viste: views(), vista: (curView() || {}).id || "" };
-    var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    var a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    var d = new Date(), p = function(x){ return (x < 10 ? "0" : "") + x; },
-        name = "Stick Note " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + "-" + p(d.getMinutes()) + ".json";
-    a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
-    toast(fmt(TXT.esportato, name));
-  });
-}
-impFile.addEventListener("change", function(){
-  var f = impFile.files && impFile.files[0]; if (!f) return;
+/* Un file lasciato cadere sulla bacheca. Era il mestiere del tasto "Carica da
+   file", che non c'e' piu': il file si trascina e basta. Dentro puo' esserci un
+   salvataggio, una bozza dell'agente o del testo da spacchettare in stick. */
+function apriFile(f){
   var r = new FileReader();
   r.onload = function(){
-    var text = String(r.result).replace(/^﻿/, "").trim(), o = null; impFile.value = "";
+    var text = String(r.result).replace(/^﻿/, "").trim(), o = null;
     if (text.charAt(0) === "{"){ try { o = JSON.parse(text); } catch(e){ o = null; } }
     if (!o || !Array.isArray(o.miei)){
       /* una bozza dell'agente: si converte e si passa dall'anteprima */
@@ -3547,7 +3563,7 @@ impFile.addEventListener("change", function(){
     ]);
   };
   r.readAsText(f);
-});
+}
 
 /* ============ CHIAVE TUA: l'app chiama l'API da sola, senza quota ============ */
 var CHKEY = "postit-chiave", chiave = $("chiave"), chVal = $("chVal"),

@@ -38,6 +38,20 @@ with sync_playwright() as p:
     check(f"ogni gruppo con post-it ha la sua vista, niente Generale vuoto: {rows()} {names()}", rows() == ["*Gergo di progetto", "Basi tech", "Casa"] and "Generale" not in names())
     # i gruppi stanno nella loro riga, non in un menu sotto il titolo della vista
     check(f"la riga mostra i gruppi di questa vista: {gruppi()}", gruppi() == ["Gergo di progetto"])
+    # la × di una categoria: la domanda e i suoi due pulsanti (qui la vista ha un
+    # gruppo solo, che e' quando le categorie si possono eliminare)
+    pg.locator("#chips .chip").first.click(); pg.wait_for_selector("#cPop.show"); pg.wait_for_timeout(250)
+    xcat = pg.locator("#cPop [data-delcat]")
+    nomecat = xcat.first.evaluate("e => e.closest('button').querySelector('.nm').textContent")
+    xcat.first.click(); pg.wait_for_timeout(300)
+    check(f"categoria: «{pg.locator('#confQ').inner_text()}» {pg.locator('#conf button').all_inner_texts()}",
+          pg.locator("#confQ").inner_text() == "Eliminare «" + nomecat + "»?"
+          and pg.locator("#conf button").all_inner_texts() == ["Annulla", "Sì, elimina"])
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    check("Escape chiude la domanda e la categoria resta",
+          pg.locator("#conf").is_hidden() and pg.locator("#cPop [data-delcat]").count() == xcat.count())
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+
     piu()
     others = pg.locator("#gPop .it.vg .nm").all_inner_texts()
     check(f"«aggiungi gruppo» offre le altre viste, da aprire: {others}", sorted(others) == ["Basi tech", "Casa"])
@@ -55,9 +69,10 @@ with sync_playwright() as p:
     check(f"Esc annulla la rinomina: {names()}", "Gergo di progetto" in names())
     # la x: Casa mia vive anche nella sua vista, quindi la x la toglie solo da qui
     chip("Casa mia").locator(".x").click(); pg.wait_for_timeout(300)
-    check(f"anche togliere dalla vista chiede conferma: «{pg.locator('#gPop .it.armed').inner_text()}»",
-          pg.locator("#gPop .it.armed").inner_text() == "Eliminare «Casa mia» da questa vista?")
-    pg.locator("#gPop .it.armed").click(); pg.wait_for_timeout(400)
+    check(f"anche togliere dalla vista chiede conferma: «{pg.locator('#confQ').inner_text()}» {pg.locator('#conf button').all_inner_texts()}",
+          pg.locator("#confQ").inner_text() == "Eliminare «Casa mia» da questa vista?"
+          and pg.locator("#conf button").all_inner_texts() == ["Annulla", "Sì, togli"])
+    pg.locator("#confSi").click(); pg.wait_for_timeout(400)
     check(f"la x toglie dalla vista e lo dice: '{pg.locator('#toast').inner_text()}'",
           pg.locator("#toast").inner_text() == "«Casa mia» tolto da questa vista")
     check(f"il gruppo resta al mondo: '{hdr()}' {names()} {rows()}",
@@ -69,12 +84,29 @@ with sync_playwright() as p:
     # Gergo sta solo qui: toglierlo lo farebbe sparire, quindi la x chiede conferma
     pg.wait_for_timeout(330)
     chip("Gergo").locator(".x").click(); pg.wait_for_timeout(300)
-    t = pg.locator("#gPop .it.armed").inner_text() if pg.locator("#gPop .it.armed").count() else ""
-    check(f"gruppo solo qui: la x chiede conferma, '{t}'",
-          t == "Eliminare definitivamente «Gergo di progetto»?")
+    t = pg.locator("#confQ").inner_text() if pg.locator("#conf:not([hidden])").count() else ""
+    check(f"gruppo solo qui: la x chiede conferma, '{t}' {pg.locator('#conf button').all_inner_texts()}",
+          t == "Eliminare definitivamente «Gergo di progetto»?"
+          and pg.locator("#conf button").all_inner_texts() == ["Annulla", "Sì, elimina"])
     pg.screenshot(path=R + "/tests/shots/92_x_gruppo.png")
-    pg.wait_for_timeout(3200)
-    check("e se non confermi non succede niente", "Gergo di progetto" in names() and pg.locator("#gPop .it.armed").count() == 0)
+    pg.locator("#confNo").click(); pg.wait_for_timeout(300)
+    check("e se dici Annulla non succede niente", "Gergo di progetto" in names() and pg.locator("#conf").is_hidden())
+    # la stessa domanda, con gli stessi due pulsanti, anche per le categorie e
+    # per gli stick: buttare via una cosa ha una faccia sola in tutta l'app
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+    titolo = "DA BUTTARE"
+    pg.click("#addBtn"); pg.fill("#fk", titolo); pg.click("#fSave"); pg.wait_for_timeout(500)
+    uno = pg.locator("#grid > .card", has=pg.locator(".k", has_text=titolo)).first
+    uno.locator("[data-a=del]").click(); pg.wait_for_timeout(300)
+    check(f"stick: «{pg.locator('#confQ').inner_text()}»",
+          pg.locator("#confQ").inner_text() == "Eliminare «" + titolo + "»?")
+    pg.screenshot(path=R + "/tests/shots/93_conferma_stick.png")
+    pg.locator("#confNo").click(); pg.wait_for_timeout(300)
+    check("Annulla lo lascia dov'e'", pg.locator("#grid > .card .k", has_text=titolo).count() == 1)
+    uno.locator("[data-a=del]").click(); pg.wait_for_timeout(250)
+    pg.locator("#confSi").click(); pg.wait_for_timeout(400)
+    check("«Sì, elimina» lo toglie", pg.locator("#grid > .card .k", has_text=titolo).count() == 0)
+
     # nuovo gruppo: entra in questa vista
     piu(); pg.locator("#gPop [data-new]").click(); pg.keyboard.type("Palestra"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
     check(f"nuovo gruppo in questa vista: {gruppi()}", gruppi() == ["Gergo di progetto", "Palestra"])

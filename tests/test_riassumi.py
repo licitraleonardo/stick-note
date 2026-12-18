@@ -3,10 +3,12 @@
 Il server di prova serve anche la pagina, così è tutto sulla stessa origine e non
 c'è CORS di mezzo: quello che si prova qui è il pannello, non il browser.
 """
-import json, os, threading, time
+import json, os, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LAUNCH = {"args": ["--no-sandbox"], **({"executable_path": os.environ["CHROME"]} if os.environ.get("CHROME") else {})}
+sys.path.insert(0, os.path.join(R, "tests"))
+import aiuti as A
 from playwright.sync_api import sync_playwright
 results, errors = [], []
 def voceMenu(pg, m):
@@ -98,9 +100,7 @@ def pulsanti(pg): return pg.evaluate("[...document.querySelectorAll('#pBtns butt
 def carica_esempio(pg):
     """L'esempio incorporato non lo carica più l'onboarding: qui serve una bacheca
     con dei gruppi dentro, e il salvataggio d'esempio è la strada vera per averla."""
-    with pg.expect_file_chooser() as fc:
-        voceMenu(pg, "import")
-    fc.value.set_files(ESEMPIO); pg.wait_for_timeout(700)
+    A.lascia_file(pg, ESEMPIO); pg.wait_for_timeout(700)
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(900)
 
 def guarda_le_fasi(pg):
