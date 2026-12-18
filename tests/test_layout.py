@@ -167,16 +167,18 @@ with sync_playwright() as p:
               via == "0" and sopra == "1" and subito == "1" and dopo == "0")
         if stato == "chiusa": pg.locator("#grid > .card.fissato").click(); pg.wait_for_timeout(300)
     pg.locator("#grid > .card.fissato [data-a=close]").click(); pg.wait_for_timeout(250)
+    dove = lambda: [round(v) for v in (lambda q: [q["x"], q["y"]])(pg.locator("#grid > .card.fissato").bounding_box())]
+    era = dove()
     src = pg.locator("#grid > .card").first.bounding_box(); dst = pg.locator("#grid > .card").nth(5).bounding_box()
     pg.mouse.move(src["x"] + 40, src["y"] + 20); pg.mouse.down()
     pg.mouse.move(src["x"] + 60, src["y"] + 20, steps=3)
     pg.mouse.move(dst["x"] + 10, dst["y"] + 20, steps=18); pg.wait_for_timeout(250)
-    meta = ids(pg)
+    meta = dove()
     pg.mouse.up(); pg.wait_for_timeout(350)
-    check(f"spostando gli altri non si muove, nemmeno mentre trascini: {meta[:4]}",
-          meta[2] == nome and ids(pg)[2] == nome)
+    check(f"spostando gli altri non si muove, nemmeno mentre trascini: {era} → {meta} → {dove()}",
+          meta == era and dove() == era)
     trascina(pg.locator("#grid > .card.fissato"), pg.locator("#grid > .card").first)
-    check(f"e lui non si trascina ({ids(pg)[2]})", ids(pg)[2] == nome)
+    check(f"e lui non si trascina ({dove()})", dove() == era)
     # il rosso della puntina e' lo stesso da chiuso e da aperto
     stile = "b => { const s = getComputedStyle(b); return [s.color, s.backgroundColor].join(' | '); }"
     chiuso = pg.locator("#grid > .card.fissato .fix button").evaluate(stile)
@@ -318,12 +320,77 @@ with sync_playwright() as p:
     pg.evaluate("window.scrollTo(0, 0)"); pg.wait_for_timeout(200)
     c = pg.locator("#grid > .card").first; c.click(); pg.wait_for_timeout(400)
     prima = pg.locator("#grid > .card .k").all_inner_texts()
+    suo = prima[0]
     bb = c.bounding_box(); dst = pg.locator("#grid > .card").nth(4).bounding_box()
     pg.mouse.move(bb["x"] + bb["width"] / 2, bb["y"] + bb["height"] - 24); pg.mouse.down()
     pg.mouse.move(bb["x"] + bb["width"] / 2 + 40, bb["y"] + bb["height"] - 24, steps=4)
-    pg.mouse.move(dst["x"] + dst["width"] - 5, dst["y"] + 20, steps=12); pg.mouse.up(); pg.wait_for_timeout(400)
+    pg.mouse.move(dst["x"] + dst["width"] - 5, dst["y"] + 200, steps=12); pg.mouse.up(); pg.wait_for_timeout(400)
     dopo = pg.locator("#grid > .card .k").all_inner_texts()
-    check(f"lo stick aperto si trascina anche dal corpo: {prima[:3]} → {dopo[:3]}", dopo[:2] == prima[1:3])
+    ora = pg.locator("#grid > .card", has=pg.locator(".k", has_text=suo)).first.bounding_box()
+    check(f"lo stick aperto si trascina anche dal corpo: «{suo}» da ({round(bb['x'])},{round(bb['y'])}) a ({round(ora['x'])},{round(ora['y'])})",
+          abs(ora["x"] - bb["x"]) + abs(ora["y"] - bb["y"]) > 100 and dopo[0] != suo)
     check("e la selezione del testo non resta appesa", pg.evaluate("String(window.getSelection())") == "")
+
+    # ---- le caselle: uno stick sta dove lo metti, e dietro lascia il buco ----
+    ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
+    pg.on("pageerror", lambda e: errors.append("celle: " + str(e)))
+    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    def dove(t):
+        q = pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first.bounding_box()
+        return (round(q["x"]), round(q["y"]))
+    def chi(x, y):
+        return pg.evaluate("""([x, y]) => {
+          const e = document.elementFromPoint(x, y), c = e && e.closest ? e.closest('.card') : null;
+          return c ? c.querySelector('.k').textContent : '';
+        }""", [x, y])
+    primo = pg.locator("#grid > .card").first.locator(".k").inner_text()
+    casa = dove(primo)
+    q = pg.locator("#grid > .card").first.bounding_box()
+    pg.mouse.move(q["x"] + 40, q["y"] + 30); pg.mouse.down()
+    pg.mouse.move(q["x"] + 300, q["y"] + 200, steps=8); pg.wait_for_timeout(200)
+    celle = pg.locator("#celle i").count()
+    check(f"mentre trascini si vedono le caselle ({celle})", celle > 20 and pg.locator("#celle b").evaluate("e => e.style.display") == "block")
+    pg.mouse.move(q["x"] + 540, q["y"] + 420, steps=10); pg.wait_for_timeout(150)
+    pg.mouse.up(); pg.wait_for_timeout(400)
+    check("lasciato lo stick, le caselle se ne vanno", pg.locator("#celle").count() == 0)
+    check(f"«{primo}» e' andato dove l'hai messo: {casa} → {dove(primo)}",
+          dove(primo)[0] > casa[0] + 200 and dove(primo)[1] > casa[1] + 200)
+    check(f"e dietro ha lasciato il buco: nella sua casella adesso c'e' «{chi(casa[0] + 40, casa[1] + 30)}»",
+          chi(casa[0] + 40, casa[1] + 30) == "")
+    pg.reload(); pg.wait_for_timeout(700)
+    check(f"il buco resta anche dopo un ricaricamento ({dove(primo)})", chi(casa[0] + 40, casa[1] + 30) == "")
+    # un altro stick dentro il buco
+    altro = pg.locator("#grid > .card").nth(3).locator(".k").inner_text()
+    suo = dove(altro)
+    q = pg.locator("#grid > .card", has=pg.locator(".k", has_text=altro)).first.bounding_box()
+    pg.mouse.move(q["x"] + 40, q["y"] + 30); pg.mouse.down()
+    pg.mouse.move(q["x"] - 60, q["y"] - 60, steps=6)
+    pg.mouse.move(casa[0] + 40, casa[1] + 30, steps=10); pg.wait_for_timeout(150)
+    pg.mouse.up(); pg.wait_for_timeout(400)
+    ora = dove(altro)
+    check(f"un altro stick ci entra: nel buco adesso c'e' «{chi(casa[0] + 40, casa[1] + 30)}» {ora}",
+          chi(casa[0] + 40, casa[1] + 30) == altro and abs(ora[0] - casa[0]) < 4 and abs(ora[1] - casa[1]) < 4)
+    check(f"e al suo posto adesso non c'e' nessuno ({suo})", chi(suo[0] + 40, suo[1] + 30) == "")
+    # l'ordine alfabetico non ha buchi: e' lui a decidere dove vanno
+    def ordina2(nome):
+        pg.click("#ordBtn"); pg.wait_for_selector("#ordPop.show")
+        pg.locator("#ordPop .it", has_text=nome).first.click(); pg.wait_for_timeout(300)
+    ordina2("A–Z")
+    check(f"A–Z: niente buchi, si riempie tutto (in alto a sinistra «{chi(casa[0] + 40, casa[1] + 30)}»)",
+          chi(casa[0] + 40, casa[1] + 30) != "")
+    ordina2("Il mio ordine")
+    check(f"tornando al mio ordine le caselle sono quelle di prima ({dove(altro)})",
+          dove(altro) == casa and chi(suo[0] + 40, suo[1] + 30) == "")
+    # sul telefono i buchi non ci sono: lo schermo e' troppo stretto per
+    # tenerli, e la stessa bacheca si impacchetta da sola
+    pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(500)
+    q = pg.locator("#grid > .card").first.bounding_box()
+    sw = pg.evaluate("document.documentElement.scrollWidth")
+    check(f"telefono: tutto impacchettato, il primo stick e' in alto a sinistra ({round(q['x'])},{round(q['y'])}) e niente scroll laterale ({sw})",
+          q["x"] < 20 and sw <= 375)
+    pg.set_viewport_size({"width": 1280, "height": 900}); pg.wait_for_timeout(500)
+    check(f"e tornando grande le caselle sono ancora le tue ({dove(altro)})",
+          chi(suo[0] + 40, suo[1] + 30) == "")
+    ctx.close()
     b.close()
 print("\n".join(results)); print("ERRORI:", errors or "nessuno")

@@ -22,7 +22,9 @@ Schema: `schema/stick-note-v7.schema.json`. Esempio reale: `dist/Stick Note esem
   "viste": [{
     "id": "v…", "name": "Tirocinio",                    // name vuoto = si chiama come i suoi gruppi
     "sel": "gA,gB,gC",                                    // gruppi nell'ordine dei filtri
-    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"], "pin": [], "zoom": 1 },
+    "lay": { "manual": true, "ord": "mio", "order": ["m1","m2"], "size": { "m1": { "w": 0.6 } }, "open": ["m1"],
+             "pos": { "m1": { "c": 0, "r": 0 }, "m2": { "c": 2, "r": 20 } },  // la casella di ognuno: colonna, riga da 6px
+             "pin": [], "zoom": 1 },
     "flt": { "g": [], "c": [], "s": [], "v": 2 }          // gruppi, categorie e stick SENZA spunta; vuoti = si vede tutto
   }],
   "vista": "v…"

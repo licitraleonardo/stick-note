@@ -97,6 +97,15 @@
                 }
               },
               "open": { "type": "array", "items": { "type": "string" } },
+              "pos": {
+                "type": "object",
+                "description": "id post-it -> casella nella griglia: c = colonna (da 0), r = riga in unità da 6px. C'è solo dopo che hai spostato qualcosa a mano, e allora comanda lei: le caselle vuote restano vuote",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": ["c", "r"],
+                  "properties": { "c": { "type": "integer", "minimum": 0, "maximum": 40 }, "r": { "type": "integer", "minimum": 0, "maximum": 20000 } }
+                }
+              },
               "ord": { "enum": ["az", "za", "new", "old", "mio"], "description": "come sono ordinati gli stick; assente = alfabetico (o 'mio' se manual)" },
               "pin": { "type": "array", "items": { "type": "string" }, "description": "id dei post-it fissati: tengono il loro posto quando gli altri si spostano" },
               "zoom": { "type": "number", "minimum": 0.25, "maximum": 2, "description": "quanto e' rimpicciolita o ingrandita la bacheca in questa vista; assente = 1" }

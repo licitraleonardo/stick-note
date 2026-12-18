@@ -338,7 +338,14 @@ button{-webkit-tap-highlight-color:transparent}
 /* 22px ai lati, non 20: le frecce per spostare stanno 22px fuori dallo stick, e
    con meno di cosi' quelle dell'ultima colonna allargavano la pagina di due pixel */
 main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
-.grid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;align-items:start}
+.grid{display:grid;position:relative;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:14px;align-items:start}
+/* Le caselle: si vedono solo mentre trascini, in trasparenza sotto gli stick.
+   Servono a far capire che la bacheca ha dei posti e che puoi lasciarne vuoti. */
+#celle{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:4}
+/* le caselle passano SOPRA gli stick, smorte: cosi' la griglia si vede anche
+   dove la bacheca e' piena, che e' il momento in cui serve */
+#celle i{position:absolute;border:1px dashed var(--fg);border-radius:10px;opacity:.22}
+#celle b{position:absolute;display:none;border:2px solid var(--fissa);border-radius:10px;background:color-mix(in srgb, var(--fissa) 12%, transparent)}
 .grid.lay{grid-auto-rows:6px;row-gap:0}
 .grid > .empty{grid-column:1/-1}
 .card{position:relative;border-radius:4px 4px 14px 4px;padding:14px 16px 16px;box-shadow:var(--card-shadow);cursor:pointer;background:var(--c);color:var(--ink);min-height:100px;transition:transform .12s;-webkit-tap-highlight-color:transparent}
@@ -1992,7 +1999,9 @@ creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops();
 /* Buttare via uno stick: lo chiude, lo toglie e fa pulizia di immagini e
    categorie rimaste senza nessuno. Lo chiamano il cestino sullo stick e la × */
 function eliminaStick(id){
-  var L = getLay(); L.open = L.open.filter(function(x){ return x !== id; }); setLay(L);
+  var L = getLay(); L.open = L.open.filter(function(x){ return x !== id; });
+  if (L.pos && L.pos[id]) delete L.pos[id];
+  setLay(L);
   saveMine(mineAll().filter(function(m){ return m.id !== id; }));
   render(); gcImages(); gcCats();
 }
@@ -2418,10 +2427,21 @@ function cleanLay(L){
     if (z && typeof z.h === "number" && z.h >= 60 && z.h <= 6000) o.h = Math.round(z.h);
     if (o.w || o.h) size[id] = o;
   });
+  /* dove sta ogni stick nella griglia: c = colonna, r = riga in unita' da 6px.
+     Finche' non sposti niente a mano non c'e' nessuna posizione e la bacheca si
+     impacchetta da se', come ha sempre fatto. */
+  var pos = {}, quante = 0;
+  if (L.pos && typeof L.pos === "object") Object.keys(L.pos).forEach(function(id){
+    var q = L.pos[id];
+    if (!q || typeof q.c !== "number" || typeof q.r !== "number") return;
+    if (q.c < 0 || q.c > 40 || q.r < 0 || q.r > 20000) return;
+    pos[id] = { c: Math.round(q.c), r: Math.round(q.r) }; quante++;
+  });
   function ids(a){ return Array.isArray(a) ? a.filter(function(x){ return typeof x === "string"; }) : []; }
   /* "ord": come sono ordinati gli stick; "pin": quelli fissati. Tutto per vista. */
   var o = { manual: !!L.manual, order: ids(L.order), size: size,
             open: ids(L.open), pin: ids(L.pin) };
+  if (quante) o.pos = pos;
   if (typeof L.zoom === "number" && L.zoom >= .25 && L.zoom <= 2) o.zoom = Math.round(L.zoom * 100) / 100;
   if (/^(az|za|new|old|mio)$/.test(L.ord)) o.ord = L.ord;   /* assente = alfabetico, o "mio" se c'e' manual */
   return o;
@@ -2470,6 +2490,18 @@ function ordered(items){
   var L = getLay(), m = ordMode(L);
   if (m === "mio"){
     var pos = Object.create(null); L.order.forEach(function(id, n){ pos[id] = n; });
+    /* con le caselle l'ordine e' dove stanno: dall'alto, e da sinistra a destra.
+       Serve alle frecce della tastiera, al focus e a chi legge la bacheca. */
+    if (L.pos){
+      var P = L.pos;
+      return items.slice().sort(function(a, b){
+        var x = P[a.id], y = P[b.id];
+        if (x && y) return x.r - y.r || x.c - y.c;
+        if (x) return -1;
+        if (y) return 1;
+        return (a.id in pos ? pos[a.id] : 1e9) - (b.id in pos ? pos[b.id] : 1e9);
+      });
+    }
     return items.filter(function(i){ return i.id in pos; }).sort(function(a, b){ return pos[a.id] - pos[b.id]; })
       .concat(items.filter(function(i){ return !(i.id in pos); }));
   }
@@ -2482,6 +2514,11 @@ function ordered(items){
 /* griglia a colonne; ogni post-it occupa da 1 colonna a tutta la larghezza.
    Le righe sono alte 6px: ogni post-it ne prende quante gliene servono, così gli altri si incastrano sotto. */
 var RU = 6;
+/* La casella: larga una colonna, alta CELLA righe da RU, cioe' 120px - poco
+   meno di uno stick chiuso. Serve a due cose: le caselle che si vedono in
+   trasparenza mentre trascini, e lo scatto della posizione quando lasci. */
+var CELLA = 20;
+function cellaPx(){ return CELLA * RU; }
 /* Il lucchetto non tocca gli stick - li apri, li leggi, li modifichi - ma mette
    in pausa tutto quello che rifa' la vista: nome, gruppi, elimina e duplica, e
    il trascinare e ridimensionare, che sono i due modi piu' facili di disfarla
@@ -2533,23 +2570,151 @@ function spanOf(z, open, cols){
   if (open && canLayout() && z && z.w) k = Math.round(z.w * cols);
   return Math.max(1, Math.min(cols, k));
 }
-var ro = window.ResizeObserver ? new ResizeObserver(function(en){ en.forEach(function(x){ fit(x.target); }); }) : null;
+var ro = window.ResizeObserver ? new ResizeObserver(function(en){ en.forEach(function(x){ fit(x.target); }); sistema(); }) : null;
 if (ro) grid.classList.add("lay");
 function fit(el){
-  if (!ro || el.parentNode !== grid) return;
+  if (!ro || el.parentNode !== grid || !el.classList.contains("card")) return;
   /* getBoundingClientRect da' i pixel che si vedono, e con la bacheca
      rimpicciolita sono meno di quelli veri: dividendo per lo zoom si torna
      ai pixel della griglia, che e' dentro al "zoom" come la card. Senza
      questa divisione, al 50% ogni stick si prende meta' delle righe che gli
      servono e finisce sotto quello dopo. */
   var h = el.getBoundingClientRect().height / (zoomOra() || 1);
-  el.style.gridRowEnd = "span " + Math.max(1, Math.ceil((h + gapPx()) / RU));
+  el._h = Math.max(1, Math.ceil((h + gapPx()) / RU));
+  el.style.gridRowEnd = "span " + el._h;
 }
 function observeGrid(){
   if (!ro) return;
   ro.disconnect();
-  [].forEach.call(grid.children, function(el){ fit(el); ro.observe(el); });
+  [].forEach.call(grid.children, function(el){ if (el.classList.contains("card")){ fit(el); ro.observe(el); } });
+  sistema();
 }
+
+/* ============ LE CASELLE: ogni stick sta dove l'hai messo ============ */
+/* Finche' non sposti niente a mano la bacheca si impacchetta da se', come ha
+   sempre fatto. Al primo spostamento la vista si segna dove sta ognuno
+   (congela) e da li' comandano le posizioni: puoi lasciare caselle vuote, e
+   nessuno viene a riempirle. sistema() trasforma le posizioni in righe vere -
+   parte dalla riga che hai scelto e scende solo se trova occupato - cosi' uno
+   stick che cresce non finisce mai addosso a quello sotto. */
+var POSOVR = null,                      /* dov'e' il trascinato in questo istante */
+    POSTMP = null;                      /* le posizioni appena congelate, non ancora salvate:
+                                           cosi' un trascinamento e' UN passo solo da annullare */
+function usaPos(L){ L = L || getLay(); return POSTMP ? true : !!(L.pos && ordMode(L) === "mio"); }
+function posDi(L, id){
+  if (POSOVR && POSOVR.id === id) return POSOVR;
+  return (POSTMP && POSTMP[id]) || (L.pos && L.pos[id]) || null;
+}
+function fondoCol(a){ var m = 0; for (var n = 0; n < a.length; n++) if (a[n][1] > m) m = a[n][1]; return m; }
+/* Il conto vero: a ogni stick la riga e la colonna dove finisce davvero.
+   L'ordine in cui li sistemo decide chi ha ragione quando due vogliono lo
+   stesso posto: prima quello che hai in mano, poi i fissati (sono fissati
+   apposta), poi gli altri dall'alto, e in fondo quelli che un posto non ce
+   l'hanno ancora - gli stick appena nati, che vanno nella colonna piu' corta. */
+function risolvi(lista, cols, primo){
+  var busy = [], k;
+  for (k = 0; k < cols; k++) busy[k] = [];
+  function scontro(c, w, r, h){         /* null se ci sta, se no la riga sotto l'ostacolo */
+    var fin = null, j, n;
+    for (j = c; j < c + w && j < cols; j++)
+      for (n = 0; n < busy[j].length; n++)
+        if (r < busy[j][n][1] && busy[j][n][0] < r + h && (fin === null || busy[j][n][1] > fin)) fin = busy[j][n][1];
+    return fin;
+  }
+  function suR(a, b){ return a.p.r - b.p.r || a.p.c - b.p.c; }
+  var pin = getLay().pin;
+  var mano = lista.filter(function(x){ return x.id === primo; }),
+      resto = lista.filter(function(x){ return x.id !== primo; });
+  mano.concat(resto.filter(function(x){ return x.p && pin.indexOf(x.id) > -1; }).sort(suR),
+              resto.filter(function(x){ return x.p && pin.indexOf(x.id) < 0; }).sort(suR),
+              resto.filter(function(x){ return !x.p; }))
+    .forEach(function(x){
+      var w = Math.max(1, Math.min(x.w, cols)), c = 0, r = 0, g, j, b;
+      if (x.p){ c = Math.max(0, Math.min(cols - w, x.p.c)); r = x.p.r; }
+      else {
+        r = -1;
+        for (k = 0; k + w <= cols; k++){
+          b = 0;
+          for (j = k; j < k + w; j++) b = Math.max(b, fondoCol(busy[j]));
+          if (r < 0 || b < r){ r = b; c = k; }
+        }
+        if (r < 0) r = 0;
+      }
+      while ((g = scontro(c, w, r, x.h)) !== null) r = g;
+      x.rc = c; x.rr = r; x.rw = w;
+      for (k = c; k < c + w && k < cols; k++) busy[k].push([r, r + x.h]);
+    });
+  return lista;
+}
+function elenco(L){
+  return schede().map(function(el){
+    var id = el.getAttribute("data-id");
+    return { el: el, id: id, p: posDi(L, id), w: Math.max(1, el._w || 1), h: Math.max(1, el._h || 1) };
+  });
+}
+function sistema(){
+  var L = getLay();
+  if (!usaPos(L) || !canLayout()) return;
+  risolvi(elenco(L), lastCols || gridCols(), POSOVR && POSOVR.id).forEach(function(x){
+    mettiCol(x.el, x.rc, x.rw);
+    x.el.style.gridRowStart = x.rr + 1;
+    x.el._c = x.rc; x.el._r = x.rr;
+  });
+}
+/* Quello che salvo e' dove gli stick FINISCONO, non dove li hai lasciati: se
+   ne metti uno addosso a un altro, quello scende, e la sua posizione nuova e'
+   quella scesa. Se no l'ordine di lettura - che e' dall'alto e da sinistra -
+   direbbe una cosa e lo schermo un'altra. */
+function risolte(pos, primo){
+  var out = {}, L = getLay();
+  Object.keys(pos).forEach(function(k){ out[k] = pos[k]; });
+  risolvi(schede().map(function(el){
+    var id = el.getAttribute("data-id");
+    return { el: el, id: id, p: pos[id] || null, w: Math.max(1, el._w || 1), h: Math.max(1, el._h || 1) };
+  }), lastCols || gridCols(), primo).forEach(function(x){ out[x.id] = { c: x.rc, r: x.rr }; });
+  return out;
+}
+/* La prima volta che sposti qualcosa: la vista si segna dove sta ognuno in
+   questo momento, com'e' sullo schermo, e da li' in poi ci sono le caselle. */
+function congela(){
+  var L = getLay();
+  if (usaPos(L)) return;
+  var cols = lastCols || gridCols(), g = gapPx(), cw = colW(cols), z = zoomOra() || 1,
+      rg = grid.getBoundingClientRect(), pos = {};
+  schede().forEach(function(el){
+    var q = el.getBoundingClientRect();
+    pos[el.getAttribute("data-id")] = {
+      c: Math.max(0, Math.min(cols - 1, Math.round((q.left - rg.left) / z / (cw + g)))),
+      r: Math.max(0, Math.round((q.top - rg.top) / z / RU))
+    };
+  });
+  POSTMP = pos;
+}
+/* Le caselle sotto gli stick, mentre ne tieni uno in mano. Le disegno al volo
+   perche' dipendono da quante colonne ci sono adesso e dallo zoom. */
+var celle = null;
+function mostraCelle(){
+  if (!celle){ celle = document.createElement("div"); celle.id = "celle"; celle.setAttribute("aria-hidden", "true"); }
+  var cols = lastCols || gridCols(), g = gapPx(), cw = colW(cols), ch = cellaPx(),
+      righe = Math.max(4, Math.ceil((grid.clientHeight + ch * 2) / ch)), s = "", r, c;
+  for (r = 0; r < righe; r++) for (c = 0; c < cols; c++)
+    s += '<i style="left:' + (c * (cw + g)).toFixed(1) + 'px;top:' + (r * ch) + 'px;width:' +
+         cw.toFixed(1) + 'px;height:' + (ch - g) + 'px"></i>';
+  celle.innerHTML = s + "<b></b>";
+  if (celle.parentNode !== grid) grid.insertBefore(celle, grid.firstChild);
+}
+function segnaCella(c, r, w){
+  var q = celle && celle.lastChild; if (!q) return;
+  var cols = lastCols || gridCols(), g = gapPx(), cw = colW(cols);
+  q.style.left = (c * (cw + g)).toFixed(1) + "px";
+  q.style.top = (r * RU) + "px";
+  q.style.width = (cw * w + g * (w - 1)).toFixed(1) + "px";
+  q.style.height = (cellaPx() - g) + "px";
+  q.style.display = "block";
+}
+function viaCelle(){ if (celle && celle.parentNode) celle.parentNode.removeChild(celle); }
+/* la colonna la scrivo insieme alla larghezza: sono la stessa riga di CSS */
+function mettiCol(el, c, w){ el._w = w; el.style.gridColumn = (c === null ? "" : (c + 1) + " / ") + "span " + w; }
 var lastCols = 0, rT;
 window.addEventListener("resize", function(){
   clearTimeout(rT);
@@ -2641,7 +2806,7 @@ function renderGrid(){
       (APPUNTI && APPUNTI.taglia && APPUNTI.id === i.id ? " tagliato" : "");
     c.tabIndex = 0;
     c.setAttribute("data-id", i.id);
-    c.style.gridColumn = "span " + spanOf(z, open, cols);
+    mettiCol(c, null, spanOf(z, open, cols));
     if (hh) c.style.height = hh + "px";
     c.innerHTML = dentro(i, allv) +
       /* la puntina in alto a sinistra: e' dove sta lo stick, non come lo guardi.
@@ -2768,8 +2933,80 @@ grid.addEventListener("pointermove", function(e){
   });
 });
 grid.addEventListener("pointerleave", clearNear);
+/* Le frecce sullo stick: un passo per volta dentro le caselle. Se nella
+   direzione c'e' gia' qualcuno ci si scambia il posto - e' quello che ti
+   aspetti quando spingi uno stick contro un altro; se non c'e' nessuno, lo
+   stick fa un passo e basta, e dietro di se' lascia il buco. */
+function postoDi(L, el){
+  var p = posDi(L, el.getAttribute("data-id")) || { c: el._c || 0, r: el._r || 0 };
+  return { c: p.c, r: p.r, w: Math.max(1, el._w || 1), h: Math.max(1, el._h || 1) };
+}
+function salvaPos(cambi, primo){
+  var L = getLay(), pos = {}, base = POSTMP || L.pos || {};
+  Object.keys(base).forEach(function(k){ pos[k] = base[k]; });
+  Object.keys(cambi).forEach(function(k){ pos[k] = cambi[k]; });
+  POSTMP = null;
+  pos = risolte(pos, primo);
+  L.pos = pos; L.manual = true; L.ord = "mio";
+  L.order = ordinaPerPosto(all().map(function(i){ return i.id; }), pos);
+  setLay(L);
+}
+function spostaInCella(id, dir){
+  var el = grid.querySelector('.card[data-id="' + id + '"]'); if (!el) return false;
+  congela();
+  var L = getLay(), cols = lastCols || gridCols(), me = postoDi(L, el),
+      su = dir === "up" || dir === "down", banda = [];
+  schede().forEach(function(o){
+    if (o === el || o.classList.contains("fissato")) return;
+    var q = postoDi(L, o);
+    /* solo chi gli sta davvero davanti: incrocia di lato e sta dalla parte
+       giusta. Un vicino che lo sfiora in diagonale non c'entra niente. */
+    if (su ? !(q.c < me.c + me.w && me.c < q.c + q.w) : !(q.r < me.r + me.h && me.r < q.r + q.h)) return;
+    if (dir === "up" ? q.r + q.h <= me.r : dir === "down" ? q.r >= me.r + me.h
+      : dir === "left" ? q.c + q.w <= me.c : q.c >= me.c + me.w) banda.push(q);
+  });
+  /* di tutti quelli davanti, solo i primi: la fila piu' vicina */
+  var bordo = null;
+  banda.forEach(function(q){
+    var v = dir === "up" ? q.r + q.h : dir === "down" ? q.r : dir === "left" ? q.c + q.w : q.c;
+    if (bordo === null || (dir === "up" || dir === "left" ? v > bordo : v < bordo)) bordo = v;
+  });
+  var fila = banda.filter(function(q){
+    var v = dir === "up" ? q.r + q.h : dir === "down" ? q.r : dir === "left" ? q.c + q.w : q.c;
+    return Math.abs(v - bordo) <= (su ? 8 : 0);
+  });
+  var cambi = {}, c = me.c, r = me.r, n;
+  if (fila.length === 1){
+    /* uno solo davanti: ci si scambia il posto, che e' quello che ti aspetti
+       spingendo uno stick contro un altro */
+    var vp = fila[0], vid = null;
+    schede().forEach(function(o){ var q = postoDi(L, o); if (q.c === vp.c && q.r === vp.r && o !== el) vid = o.getAttribute("data-id"); });
+    cambi[id] = { c: Math.min(vp.c, Math.max(0, cols - me.w)), r: vp.r };
+    if (vid) cambi[vid] = { c: Math.min(me.c, Math.max(0, cols - vp.w)), r: me.r };
+  } else if (fila.length > 1 && su){
+    /* una fila intera: ci passa sopra (o sotto) tutta, non si incastra in mezzo */
+    n = fila[0].r;
+    fila.forEach(function(q){ n = dir === "down" ? Math.max(n, q.r + q.h) : Math.min(n, q.r); });
+    r = dir === "down" ? n : Math.max(0, n - me.h);
+    cambi[id] = { c: c, r: r };
+  } else {
+    if (dir === "left"){ if (!c) return false; c--; }
+    else if (dir === "right"){ if (c + me.w >= cols) return false; c++; }
+    else if (dir === "up"){ if (!r) return false; r = Math.max(0, r - CELLA); }
+    else r = r + CELLA;
+    cambi[id] = { c: c, r: r };
+  }
+  salvaPos(cambi, id);
+  return true;
+}
 function moveCard(id, dir){
   if (fissato(id) || bloccata()) return;         /* fissato o vista bloccata: non si sposta */
+  if (canLayout() && spostaInCella(id, dir)){
+    render();
+    var e0 = grid.querySelector('.card[data-id="' + id + '"]');
+    if (e0){ var b0 = e0.querySelector(".mv-" + dir); (b0 || e0).focus({ preventScroll: true }); e0.scrollIntoView({ block: "nearest" }); }
+    return;
+  }
   var cards = [].filter.call(grid.querySelectorAll(":scope > .card"), function(c){ return c.offsetParent !== null; }),
       ids = cards.map(function(c){ return c.getAttribute("data-id"); }), k = ids.indexOf(id), me = cards[k], target = null, after = false;
   if (k < 0) return;
@@ -2812,23 +3049,9 @@ function moveCard(id, dir){
 
 /* ============ TRASCINARE E RIDIMENSIONARE (col mouse, su schermi larghi) ============ */
 var drag = null, rsz = null, lastDrag = 0;
-/* Dove stanno i fissati quando cominci a trascinare, e come ce li rimetto dopo
-   ogni passo dell'anteprima: se no li vedi scivolare di un posto e tornare
-   indietro al rilascio, che e' peggio di non fissarli per niente. */
+/* Con le caselle non c'e' piu' niente da tenere fermo mentre trascini: gli
+   stick stanno dove stanno, e si muove solo quello che hai in mano. */
 function schede(){ return [].filter.call(grid.children, function(c){ return c.classList.contains("card"); }); }
-function muriOra(){
-  var pin = getLay().pin;
-  if (!pin.length) return [];
-  return schede().map(function(c, k){ return { el: c, k: k }; }).filter(function(f){ return pin.indexOf(f.el.getAttribute("data-id")) > -1; });
-}
-function rimuri(d){
-  (d.muri || []).forEach(function(f){
-    var c = schede();
-    if (c.indexOf(f.el) === f.k) return;
-    var altri = c.filter(function(x){ return x !== f.el; });
-    grid.insertBefore(f.el, altri[f.k] || null);
-  });
-}
 grid.addEventListener("pointerdown", function(e){
   if (e.button !== 0 || !manoLibera()) return;
   var h = e.target.closest(".rz");
@@ -2837,7 +3060,11 @@ grid.addEventListener("pointerdown", function(e){
   if (!card || card.parentNode !== grid) return;
   if (e.target.closest("button, input, textarea, select, .cell, .imgs")) return;
   if (fissato(card.getAttribute("data-id"))) return;   /* fissato: non si trascina */
-  drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false, t: 0, muri: muriOra() };
+  var z = zoomOra() || 1, q = card.getBoundingClientRect();
+  /* da dove l'hai preso: se no, al primo millimetro lo stick salta col suo
+     angolo sotto il dito */
+  drag = { card: card, id: card.getAttribute("data-id"), x: e.clientX, y: e.clientY, on: false,
+           dx: (e.clientX - q.left) / z, dy: (e.clientY - q.top) / z };
 });
 document.addEventListener("pointermove", function(e){
   if (rsz){ moveResize(e); return; }
@@ -2845,6 +3072,7 @@ document.addEventListener("pointermove", function(e){
   if (!drag.on){
     if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) return;
     drag.on = true; drag.card.classList.add("dragging"); document.body.classList.add("is-dragging");
+    congela(); mostraCelle();
     /* lo stick si prende da qualsiasi punto, corpo del testo compreso: appena
        parte il trascinamento butto via la selezione iniziata per sbaglio.
        Doppio e triplo clic selezionano ancora, perche' li' non si trascina. */
@@ -2852,30 +3080,37 @@ document.addEventListener("pointermove", function(e){
   }
   e.preventDefault();
   if (e.clientY < 80) window.scrollBy(0, -16); else if (e.clientY > innerHeight - 50) window.scrollBy(0, 16);
-  if (Date.now() - drag.t < 80) return;
-  var el = document.elementFromPoint(e.clientX, e.clientY), over = el && el.closest ? el.closest(".card") : null;
-  if (!over || over === drag.card || over.parentNode !== grid) return;
-  if (over.classList.contains("fissato")) return;            /* un fissato e' un muro: non gli giri intorno addosso */
-  var r = over.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
-  if (after){ if (over.nextSibling !== drag.card){ grid.insertBefore(drag.card, over.nextSibling); drag.t = Date.now(); } }
-  else if (drag.card.nextSibling !== over){ grid.insertBefore(drag.card, over); drag.t = Date.now(); }
-  rimuri(drag);                                              /* e non si sposta nemmeno per finta */
+  /* la casella sotto l'angolo in alto a sinistra dello stick, non sotto il dito */
+  var z = zoomOra() || 1, g = gapPx(), cols = lastCols || gridCols(), cw = colW(cols),
+      rg = grid.getBoundingClientRect(), w = Math.max(1, Math.min(drag.card._w || 1, cols)),
+      c = Math.max(0, Math.min(cols - w, Math.round(((e.clientX - rg.left) / z - drag.dx) / (cw + g)))),
+      r = Math.max(0, Math.round(((e.clientY - rg.top) / z - drag.dy) / cellaPx()) * CELLA);
+  if (POSOVR && POSOVR.c === c && POSOVR.r === r) return;
+  POSOVR = { id: drag.id, c: c, r: r };
+  sistema();
+  segnaCella(c, r, w);
 });
 function endDrag(save){
   var d = drag; drag = null;
   if (!d || !d.on) return;
   d.card.classList.remove("dragging"); document.body.classList.remove("is-dragging");
+  viaCelle();
   lastDrag = Date.now();
-  if (!save){ render(); return; }
-  /* il nuovo ordine: il post-it spostato va prima del suo nuovo vicino (anche se alcuni sono nascosti dai filtri) */
-  var ids = [].map.call(grid.querySelectorAll(":scope > .card"), function(c){ return c.getAttribute("data-id"); });
-  var k = ids.indexOf(d.id), next = ids[k + 1], prev = ids[k - 1];
-  var prima = ordered(all()).map(function(i){ return i.id; });
-  var full = prima.filter(function(x){ return x !== d.id; });
-  var p = next ? full.indexOf(next) : (prev ? full.indexOf(prev) + 1 : full.length);
-  full.splice(p < 0 ? full.length : p, 0, d.id);
-  var L = getLay(); L.manual = true; L.ord = "mio"; L.order = tieniFissi(full, prima); setLay(L);
+  var ovr = POSOVR; POSOVR = null;
+  if (!save || !ovr){ POSTMP = null; render(); return; }
+  /* la casella scelta diventa la sua, e con lei tutte quelle congelate quando
+     hai cominciato: un trascinamento e' un passo solo, anche da annullare */
+  var cambi = {}; cambi[d.id] = { c: ovr.c, r: ovr.r };
+  salvaPos(cambi, d.id);
   render();
+}
+/* dall'alto e da sinistra a destra: e' l'ordine in cui si legge la bacheca */
+function ordinaPerPosto(ids, pos){
+  return ids.slice().sort(function(a, b){
+    var x = pos[a], y = pos[b];
+    if (x && y) return x.r - y.r || x.c - y.c;
+    return x ? -1 : (y ? 1 : 0);
+  });
 }
 document.addEventListener("pointerup", function(){ if (rsz) endResize(); else endDrag(true); });
 document.addEventListener("pointercancel", function(){ if (rsz) endResize(); else endDrag(false); });
@@ -2894,7 +3129,7 @@ function moveResize(e){
   var g = gapPx(), cw = colW(rsz.cols);
   if (rsz.dir !== "y"){
     var k = Math.max(1, Math.min(rsz.cols, Math.round((rsz.w + (e.clientX - rsz.x) / rsz.z + g) / (cw + g))));
-    if (k !== rsz.k){ rsz.k = k; rsz.card.style.gridColumn = "span " + k; }
+    if (k !== rsz.k){ rsz.k = k; mettiCol(rsz.card, rsz.card._c === undefined || !usaPos() ? null : rsz.card._c, k); }
   }
   if (rsz.dir === "y" || (rsz.dir === "xy" && (rsz.hh !== null || Math.abs(e.clientY - rsz.y) > 8))){
     rsz.hh = Math.max(80, Math.round(rsz.h + (e.clientY - rsz.y) / rsz.z));
