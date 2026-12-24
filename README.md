@@ -107,3 +107,8 @@ disposizioni e diagrammi, e rigenera `dist/`.
 
 Avvia Claude Code in questa cartella: legge `CLAUDE.md` da solo. Il piano a
 fasi è in `docs/PIANO.md`.
+
+## Licenza
+
+MIT: vedi [LICENSE](LICENSE). Usalo, cambialo, pubblicalo; non c'è nessuna
+garanzia.
