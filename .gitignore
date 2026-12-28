@@ -7,3 +7,6 @@ __pycache__/
 postilla-claude-code.zip
 sito/
 prove/
+
+# appunti per un altro agente: restano in locale
+AGENTS.md
