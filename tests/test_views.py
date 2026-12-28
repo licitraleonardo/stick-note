@@ -49,7 +49,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(400)
     hdr = lambda: pg.locator("#grpName").inner_text()
     # nella barra c'e' una riga sola: la vista che guardi. Il resto sta nel pannello
     check(f"partenza: la barra mostra solo la vista attiva, '{pg.locator('#grpName').inner_text()}'",
@@ -134,14 +134,14 @@ with sync_playwright() as p:
     check(f"Sostituisci tutto: tornato alla versione salvata ({nviews(pg)} viste, '{hdr()}')", nviews(pg) == len(data["viste"]) and gone and hdr() == "Riunioni")
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300); n1 = nviews(pg)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(300); n1 = nviews(pg)
     A.lascia_file(pg, os.path.join(TMP, "b7.json")); pg.wait_for_timeout(400)
     pg.locator("#mBtns button", has_text="Aggiungi").click(); pg.wait_for_timeout(600)
     check(f"Aggiungi: viste {n1} + {len(data['viste'])} = {nviews(pg)}", nviews(pg) == n1 + len(data["viste"]))
     ctx.close()
     # da v12: la pagina che guardavi diventa la prima vista, i gruppi rimasti fuori prendono una vista loro
     ctx = b.new_context(); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("migr: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(300)
     pg.evaluate("""() => { const g = JSON.parse(localStorage.getItem('postit-gruppi')); const casa = g.find(x => x.name === 'Casa').id, basi = g.find(x => x.name === 'Basi tech').id;
       localStorage.removeItem('postit-vista'); localStorage.removeItem('postit-viste'); localStorage.setItem('postit-gruppo', casa);
       const lay = {}; lay[casa] = { manual: false, order: [], size: {}, open: [] };
@@ -154,7 +154,7 @@ with sync_playwright() as p:
     # ---- il lucchetto: la vista resta com'è ----
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("lucchetto: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
     nome0 = pg.locator("#grpName").inner_text()
     pg.locator("#gchips .chip").click(); pg.wait_for_selector("#gPop.show")
     xi, piu = pg.locator("#gPop .it .x").count(), pg.locator("#gPop [data-new]").count()
@@ -221,7 +221,7 @@ with sync_playwright() as p:
 
     # telefono
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(400)
     pg.tap("#viewBtn"); pg.wait_for_selector("#vPop.show"); pg.wait_for_timeout(300)
     pg.tap("#newViewBtn"); pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     pg.tap("#viewBtn"); pg.wait_for_selector("#vPop.show"); pg.wait_for_timeout(200)
@@ -235,7 +235,7 @@ with sync_playwright() as p:
     # spuntata non si vede niente. Prima "niente spunte" voleva dire "tutto".
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("flag: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(500)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(500)
     def apriC():
         if not pg.locator("#cPop.show").count():
             pg.wait_for_timeout(330); pg.locator("#chips .chip").click(); pg.wait_for_selector("#cPop.show")
@@ -262,7 +262,7 @@ with sync_playwright() as p:
     # ritrova nel pannello con la sua casella ancora li'
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("stick: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
     def apriS():
         if not pg.locator("#sPop.show").count():
             pg.wait_for_timeout(330); pg.locator("#schips .chip").click(); pg.wait_for_selector("#sPop.show")
@@ -327,7 +327,7 @@ with sync_playwright() as p:
     # telefono: tre etichette nella riga, senza scroll orizzontale
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2)
     pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("tel: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
     sw = pg.evaluate("document.documentElement.scrollWidth")
     check(f"telefono: le tre etichette stanno dentro ({sw})", sw <= 375)
     pg.screenshot(path=R + "/tests/shots/n11_tre_filtri_tel.png")

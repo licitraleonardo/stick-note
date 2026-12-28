@@ -262,6 +262,12 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .it:hover{background:var(--hover)}
 .pop .it.armed{background:var(--fg);color:var(--bg)}
 .pop .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* le due bandierine, in fondo al menu */
+.lingue{display:flex;gap:6px;padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}
+.bnd{padding:0;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;line-height:0;opacity:.45;transition:opacity .12s}
+.bnd svg{display:block;width:26px;height:13px;border-radius:3px}
+.bnd:hover{opacity:.85}
+.bnd.ora{opacity:1;border-color:var(--fg)}
 .pop .ck{width:14px;flex:none;text-align:center;font-weight:700}
 .pop .cb{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--bg);cursor:pointer}
 .pop .cb::before{content:"";grid-area:1/1;width:16px;height:16px;border:1.5px solid var(--fg);border-radius:4px;opacity:.5}
@@ -982,7 +988,29 @@ var MAXBYTE = 20 * 1024 * 1024;   /* e lo stesso di MAX_BYTE */
 var CHIAVE_VISIBILE = /[?&]chiave(=|&|$)/.test(location.search);
 
 /* ============ TESTI ============ */
-var TXT = {
+/* Le parole dell'interfaccia, in due lingue.
+
+   L'inglese e' quello di partenza: chi arriva senza aver mai scelto niente
+   legge in inglese. L'italiano si prende dalle bandierine nel menu, e da
+   quel momento resta: la scelta sta in localStorage come il tema.
+
+   "?lingua=it" nell'indirizzo decide e salva: serve ai test, che devono
+   dire a voce alta in che lingua stanno leggendo invece di sperare in un
+   valore di partenza - se i test leggessero una lingua e la pagina vera
+   un'altra, i test non proverebbero la pagina vera.
+
+   Le due liste hanno le stesse chiavi: c'e' un test che lo controlla, se
+   no una voce tradotta a meta' esce vuota sullo schermo. */
+function lingua(){
+  var ns = document.documentElement.getAttribute("data-spazio") || "";
+  var q = (location.search.match(/[?&]lingua=(it|en)\b/) || [])[1];
+  var v = q;
+  if (!v){ try { v = localStorage.getItem(ns + "postit-lingua"); } catch(e){} }
+  if (q){ try { localStorage.setItem(ns + "postit-lingua", q); } catch(e){} }
+  return v === "it" ? "it" : "en";
+}
+
+var ITA = {
   app: "Stick Note",
   cerca: "Cerca",
   nuovo: "Nuovo stick",
@@ -1231,6 +1259,264 @@ var TXT = {
   imgVia: "Rimuovi immagine",
   imgErrore: "Immagine non salvata"
 };
+
+var ENG = {
+  app: "Stick Note",
+  cerca: "Search",
+  nuovo: "New stick",
+  fabNota: "Write a note",
+  fabVoce: "Dictate a note",
+  fabFerma: "Stop and make the stick",
+  filtra: "Filter by category",
+  tutti: "All",
+  categorie: "Categories",
+  nessuno: "No sticks",
+  menu: "Menu",
+  gruppi: "Groups",
+  scegliVista: "Pick a view",
+  togliDaVista: "Remove from this view",
+  zoomMeno: "Zoom out (Ctrl \u2212)",
+  zoomPiu: "Zoom in (Ctrl +)",
+  zoomRip: "Back to 100% (Ctrl 0)",
+  togliDaVistaQ: "Remove \u00ab%s\u00bb from this view?",
+  sbloccaPer: "Unlock the view to move things around",
+  toltoDaVista: "\u00ab%s\u00bb removed from this view",
+  importaBtn: "Import",
+  tema: { auto: "Theme follows the system", light: "Light theme", dark: "Dark theme" },
+  gruppo: "Group",
+  tipo: "Category",
+  sigla: "Title",
+  significato: "Description",
+  testo: "Text",
+  codice: "Code",
+  titoletto: "Title",
+  unaPerRiga: "One per line",
+  addTesto: "+ Section",
+  sezElenco: "Bullet list",
+  sezEsatto: "Exact text: monospaced, no wrapping",
+  sezImg: "Put an image here",
+  altreImg: "Add images",
+  su: "Move up",
+  giu: "Move down",
+  viaSez: "Remove this section",
+  viaSezQ: "Sure?",
+  nuovoGruppo: "+ New group\u2026",
+  nuovoGruppoMenu: "New group",
+  tuttiGruppi: "All groups",
+  mostraAnche: "Show \u00ab%s\u00bb too",
+  nomeGruppo: "Group name",
+  nuovaCat: "+ New category\u2026",
+  nomeCat: "Category name",
+  colore: "Color",
+  nota: "Note",
+  notaOpt: "Note \u00b7 purple",
+  notaTag: "note",
+  generale: "General",
+  annulla: "Cancel",
+  salva: "Save",
+  chiudi: "Close",
+  nonPiu: "Don't show this again",
+  modifica: "Edit",
+  copiaStick: "Copy",
+  tagliaStick: "Cut",
+  incolla: "Paste",
+  copiatoOk: "Copied. Go anywhere and paste: Ctrl+V or right-click",
+  tagliatoOk: "Cut. Go anywhere and paste: Ctrl+V or right-click",
+  gruppoArrivato: "\u00ab%s\u00bb is now in this view",
+  gruppoGiaQui: "\u00ab%s\u00bb is already in this view",
+  inoltratoCopia: "Copied to \u00ab%s\u00bb",
+  elimina: "Delete",
+  conferma: "Confirm",
+  siVia: "Yes, delete",
+  siTogli: "Yes, remove",
+  eliminaStickQ: "Delete \u00ab%s\u00bb?",
+  stickF: "Sticks",
+  nascostoN: "hidden",
+  nascostiN: "hidden",
+  mostraTutti: "Show all",
+  nascondi: "Hide",
+  nascostoTo: "\u00ab%s\u00bb hidden: you'll find it under Sticks",
+  eliminaStick: "Delete",
+  promemoria: "Reminder",
+  quando: "When",
+  ogni: "Every",
+  ogniNo: "Once",
+  ogniG: "day",
+  ogniS: "week",
+  ogniM: "month",
+  ogniA: "year",
+  salvaRem: "Set the reminder",
+  togliRem: "Remove",
+  remMesi: "jan feb mar apr may jun jul aug sep oct nov dec",
+  remOk: "Reminder for {0}",
+  remTolto: "Reminder removed",
+  remPassato: "That moment has already gone by",
+  apriFonte: "Open %s",
+  altro: "More",
+  perSenso: "found by meaning",
+  fonte: "Where it comes from",
+  eliminaGruppo: "Delete group",
+  eliminaGruppoSolo: "Delete the group: it is only in this view",
+  eliminaGruppoTutteQ: "Delete %s from every view?",
+  eliminaCat: "Delete category",
+  eliminaCatQ: "Delete \u00ab%s\u00bb?",
+  copia: "Copy",
+  viste: "Views",
+  nuovaVista: "New view",
+  vistaVuota: "New view",
+  aggiungiGruppo: "Add a group from a view",
+  duplicaVista: "Duplicate this view",
+  spostaup: "Move up",
+  spostadown: "Move down",
+  spostaleft: "Move left",
+  spostaright: "Move right",
+  nomeVista: "View name",
+  eliminaVista: "Delete this view",
+  eliminaVistaQ: "Delete the view \u00ab%s\u00bb?",
+  eliminaVistaGruppiQ: "Delete the view \u00ab%s\u00bb? %l is only here: it goes too, with %g sticks.",
+  eliminaVistaGruppiQn: "Delete the view \u00ab%s\u00bb? %l are only here: they go too, with %g sticks.",
+  eliminaGruppoSoloQ: "Delete \u00ab%s\u00bb for good?",
+  gruppoEliminato: "\u00ab%s\u00bb deleted",
+  ordine: "Order",
+  ordAz: "A\u2013Z",
+  ordZa: "Z\u2013A",
+  ordNew: "Newest first",
+  ordOld: "Oldest first",
+  ordMio: "My order",
+  annullaMossa: "Undo",
+  annullaMossaT: "Undo the last thing you did (Ctrl+Z)",
+  avanti: "Redo",
+  avantiT: "Redo what you undid (Ctrl+Shift+Z)",
+  annullato: "Undone",
+  rifatto: "Redone",
+  ridimensiona: "Drag to resize, double-click to put it back",
+  nessunoSpuntato: "none",
+  nessunaSpuntata: "none",
+  spuntatiG: "picked",
+  spuntateC: "picked",
+  blocca: "Lock the view: no changing it by accident",
+  sblocca: "Unlock the view",
+  bloccata: "View locked",
+  sbloccata: "View unlocked",
+  fissa: "Pin it here: it stops moving",
+  libera: "Unpin it: it moves again",
+  focus: "Focus: just look at it",
+  focusPrima: "Previous stick",
+  focusDopo: "Next stick",
+  copiato: "Copied",
+  file: "From a file\u2026",
+  righe: "TITLE | description | detail | category",
+  primo: "+ Stick",
+  primoT: "The first one in this group",
+  importati: "Imported: %s",
+  inGruppo: "%s sticks in \u00ab%g\u00bb",
+  giaPresenti: "already there: %s",
+  niente: "Nothing to import",
+  nonValido: "Not a valid file",
+  caricaQ: "Load \u00ab%s\u00bb?",
+  sostituisci: "Replace everything",
+  creaQuesta: "Make the board",
+  obZero: "You can always make your board from the button up on the right",
+  sostituisciAvviso: "Wipes what you have now: %s sticks and %g views. No going back.",
+  aggiungiMiei: "Add to what I have",
+  caricato: "Loaded \u00ab%s\u00bb",
+  anteprimaQ: "Import %s sticks?",
+  notaTitolo: "A quick note",
+  notaPh: "Jot down that\u2026",
+  notaDoveVoce: "When you dictate, the recording goes to OpenAI to be transcribed, and the text to Claude.",
+  notaVai: "Make it",
+  notaDetta: "Dictate",
+  dettaPausa: "Pause",
+  dettaRiprendi: "Resume",
+  dettaFinisco: "Finish listening",
+  dettaRipiego: "Live dictation is not available: I will record and transcribe at the end",
+  dettaNiente: "Live dictation is not available",
+  notaLavora: "Thinking",
+  notaTrascrivo: "Listening and writing it down",
+  notaBozze: "Drafts",
+  notaFatto: "In Drafts",
+  notaFattoLungo: "Note created, it is in Drafts. The text went through Claude, which found it a title.",
+  notaFatti: "%s sticks in Drafts",
+  notaFattiLungo: "The note was about different things: it became %s sticks, in Drafts.",
+  notaMic: "No microphone available",
+  notaVuoto: "There was no speech in the recording",
+  obDomanda: "What will you use it for?",
+  obRacconta: "Tell me in a couple of lines",
+  obCrea: "Make my board",
+  obEsempio: "Start from scratch",
+  obTorna: "Back to the board",
+  obAttesa: "Getting your board ready\u2026",
+  obScrive: "Writing the sticks (%s)",
+  obGiu: "The server is not answering",
+  obRiprova: "It did not work, you can try again",
+  obFinite: "No free tries left",
+  obNiente: "Nothing came of it",
+  obCasa: "Home",
+  obLavoro: "Work",
+  obStudio: "Study",
+  obSport: "Sport",
+  obQuotidiana: "Everyday life",
+  obAltro: "Other",
+  riassumi: "Upload and summarize",
+  sumTrascina: "Drag your files here",
+  sumScegli: "Choose",
+  sumIncolla: "Write something if you like",
+  sumConsenso: "What you provide is read by AI models from Anthropic and OpenAI",
+  tipoDoc: "Documents and PDFs",
+  tipoImg: "Images",
+  tipoAudio: "Recordings",
+  tipoTesto: "Text and transcripts",
+  sumTroppi: "At most %s files at a time",
+  sumPesante: "Over %s MB in all: drop a file or two",
+  sumMettiIn: "Put them in",
+  sumNuovaVista: "A new view",
+  sumVistaAttuale: "This view",
+  sumVai: "Summarize",
+  sumRimaste: "Tries left: %s",
+  somLetti: "Read %s.",
+  somFileUno: "one file",
+  somFile: "%s files",
+  somTesto: "what you wrote",
+  somScrittoUno: "One stick came out, in %g.",
+  somScritti: "%s sticks came out, in %g.",
+  somGruppoUno: "one group",
+  somGruppi: "%s groups",
+  somDove: "They go in the \u00ab%s\u00bb view.",
+  somDoveQui: "They go in this view.",
+  somNiente: "No stick comes from %s.",
+  sumPrepara: "Getting the files ready",
+  sumTrascrivi: "Transcribing the audio (%s of %g)",
+  sumEstrai: "Reading the files (%s of %g)",
+  sumRaggruppa: "Putting things together",
+  sumComponi: "Writing the sticks",
+  sumValida: "Checking",
+  chiaveTitolo: "Your own key",
+  chiavePh: "sk-ant-\u2026",
+  chiaveDove: "Stays in your browser and only goes to api.anthropic.com",
+  chiaveSalva: "Save",
+  chiaveVia: "Remove",
+  chiaveOk: "Key saved",
+  chiaveTolta: "Key removed",
+  chiaveNo: "That key is not valid",
+  creaBacheca: "Make a board",
+  pieno: "The browser storage is full",
+  soloMemoria: "Nothing stays saved here: open the file from your computer",
+  immagine: "+ Image",
+  imgSx: "Move left",
+  imgDx: "Move right",
+  imgMeno: "Smaller",
+  imgPiu: "Bigger",
+  imgVia: "Remove image",
+  imgErrore: "Image not saved"
+};
+
+var LINGUA = lingua();
+var TXT = LINGUA === "it" ? ITA : ENG;
+/* La pagina deve dire in che lingua e', non in che lingua e' nata: la
+   leggono i lettori di schermo per scegliere la voce, e i browser per
+   offrire la traduzione - "lang=it" su una pagina inglese fa offrire a
+   un italiano di tradurgli in italiano una pagina che e' gia' inglese. */
+document.documentElement.setAttribute("lang", LINGUA);
 function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).replace("%g", function(){ return String(b); }); }
 
 /* ============ DOM ============ */
@@ -2052,12 +2338,46 @@ vPop.addEventListener("click", function(e){
    e di tutto il resto (ricerca, annulla, ordine) sullo stesso livello. Fuori
    resta solo la scintilla di "Carica e riassumi", accanto alla ricerca: e' il
    motivo per cui l'app esiste, non un comando di servizio. */
+/* Le bandierine. Disegnate e non emoji: su Windows 🇬🇧 esce come due
+   lettere in un riquadro, che non e' una bandiera. Due sole lingue, quindi
+   si vedono tutte e due e si clicca quella che si vuole, invece di una voce
+   che cicla: con due cose, scegliere e' piu' chiaro di alternare. */
+var BANDIERE = {
+  en: '<svg viewBox="0 0 60 30" aria-hidden="true">' +
+      '<path d="M0 0h60v30H0z" fill="#012169"/>' +
+      '<path d="M0 0l60 30m0-30L0 30" stroke="#fff" stroke-width="6"/>' +
+      '<path d="M0 0l60 30m0-30L0 30" stroke="#C8102E" stroke-width="4"/>' +
+      '<path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/>' +
+      '<path d="M30 0v30M0 15h60" stroke="#C8102E" stroke-width="6"/></svg>',
+  it: '<svg viewBox="0 0 60 30" aria-hidden="true">' +
+      '<path d="M0 0h20v30H0z" fill="#008C45"/>' +
+      '<path d="M20 0h20v30H20z" fill="#F4F5F0"/>' +
+      '<path d="M40 0h20v30H40z" fill="#CD212A"/></svg>'
+};
+var NOMI_LINGUA = { en: "English", it: "Italiano" };
+
+function bandiera(l){
+  return '<button type="button" class="bnd' + (LINGUA === l ? " ora" : "") +
+         '" data-lingua="' + l + '" aria-label="' + esc(NOMI_LINGUA[l]) + '"' +
+         (LINGUA === l ? ' aria-current="true"' : '') + '>' + BANDIERE[l] + '</button>';
+}
+
+/* Cambiare lingua rifa' ogni scritta, anche quelle gia' stampate dentro gli
+   stick aperti e nei menu chiusi: invece di inseguirle una per una, si
+   ricarica. La bacheca e' gia' su disco, quindi non si perde niente. */
+function cambiaLingua(l){
+  if (l === LINGUA) return;
+  setS("postit-lingua", l);        /* setS ci mette davanti lo spazio dati, non "postit-" */
+  location.reload();
+}
+
 function renderMenu(){
   var t = themeMode();
   menu.innerHTML =
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
     '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
-    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '');
+    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
+    '<div class="lingue">' + bandiera("en") + bandiera("it") + '</div>';
 }
 function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
@@ -2088,6 +2408,8 @@ menuBtn.addEventListener("click", function(e){
 menu.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
+  var l = b.getAttribute("data-lingua");
+  if (l){ cambiaLingua(l); return; }
   var m = b.getAttribute("data-m");
   closePops();
   if (m === "riassumi") apriSum();

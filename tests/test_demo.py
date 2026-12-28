@@ -54,7 +54,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
+    pg.goto("file://" + R + "/dist/stick-note.html?lingua=it"); pg.wait_for_timeout(800)
     check(f"primo avvio: nella barra solo la vista attiva, le altre nel pannello {rows(pg)}",
           pg.locator("#grpName").inner_text() == "Università – Privato"
           and rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"])
@@ -134,8 +134,8 @@ with sync_playwright() as p:
     ctx.close()
     # i tuoi dati di adesso + caricamento dell'esempio
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("migr: " + str(e)))
-    pg.goto("file://" + R + "/tests/fixtures/stick-note-v21.html"); pg.wait_for_timeout(500)
-    pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(500)
+    pg.goto("file://" + R + "/tests/fixtures/stick-note-v21.html?lingua=it"); pg.wait_for_timeout(500)
+    pg.goto("file://" + R + "/dist/stick-note.html?lingua=it"); pg.wait_for_timeout(500)
     check(f"dati di prima: ogni gruppo con post-it ha una vista {rows(pg)}", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"])
     A.lascia_file(pg, R + "/dist/Stick Note esempio.json"); pg.wait_for_timeout(400)
     pg.locator("#mBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(800)
@@ -143,13 +143,13 @@ with sync_playwright() as p:
     ctx.close()
     # copia per lei: stesso esempio, spazio suo
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("giur: " + str(e)))
-    pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(500)
-    pg.goto("file://" + R + "/dist/stick-note-giurisprudenza.html"); pg.wait_for_timeout(800)
+    pg.goto("file://" + R + "/dist/stick-note.html?lingua=it"); pg.wait_for_timeout(500)
+    pg.goto("file://" + R + "/dist/stick-note-giurisprudenza.html?lingua=it"); pg.wait_for_timeout(800)
     check(f"copia per lei: {rows(pg)}, dati separati", rows(pg) == ["*Università – Privato", "Università – Costituzionale", "Tirocinio", "Casa"] and pg.evaluate("localStorage.getItem('giurisprudenza:postit-viste') !== null"))
     ctx.close()
     # telefono
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
-    pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
+    pg.goto("file://" + R + "/dist/stick-note.html?lingua=it"); pg.wait_for_timeout(800)
     pg.screenshot(path=R + "/tests/shots/p3_tel.png")
     pg.tap("#gchips .chip"); pg.wait_for_selector("#gPop.show"); pg.wait_for_timeout(200)
     check(f"telefono: il pannello dei gruppi ci sta dentro, niente scroll orizzontale",

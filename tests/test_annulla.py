@@ -24,7 +24,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
 
     # appena arrivato non c'è niente da annullare: il primo avvio non è una tua mossa
     check("appena aperta, «Annulla» è spento", chip(pg, "Annulla").is_disabled() and chip(pg, "Avanti").is_disabled())

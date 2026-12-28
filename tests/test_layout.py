@@ -24,7 +24,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/stick-note.html")
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it")
     go(pg, "Basi tech")
     cols = pg.evaluate("getComputedStyle(document.getElementById('grid')).getPropertyValue('--cols')")
     check(f"colonne a 1280px: {cols}", cols.strip() == "5")
@@ -195,7 +195,7 @@ with sync_playwright() as p:
     # ---- lo stick nuovo si apre in sovrimpressione, la modifica no ----
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/stick-note.html"); go(pg, "Basi tech"); pg.wait_for_timeout(400)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); go(pg, "Basi tech"); pg.wait_for_timeout(400)
     pg.click("#addBtn"); pg.wait_for_timeout(400)
     check("il nuovo apre una finestra",
           not pg.locator("#fwrap").is_hidden() and pg.evaluate("document.getElementById('form').parentNode.id") == "fwrap")
@@ -234,7 +234,7 @@ with sync_playwright() as p:
     # telefono: niente maniglie, aperto a tutta larghezza
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); go(pg, "Basi tech"); card(pg, "MERGE").click(); pg.wait_for_timeout(300)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); go(pg, "Basi tech"); card(pg, "MERGE").click(); pg.wait_for_timeout(300)
     check("telefono: niente maniglie", pg.locator(".rz").count() == 0)
     check(f"telefono: aperto a tutta larghezza ({span(card(pg,'MERGE'))})", span(card(pg, "MERGE")) == "span 2")
     pg.screenshot(path=R + "/tests/shots/c1_telefono.png")
@@ -250,7 +250,7 @@ with sync_playwright() as p:
     # lo zoom della bacheca: rimpicciolendo entrano piu' stick per riga
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("zoom: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(500)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(500)
     cols = lambda: pg.evaluate("getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length")
     pc = lambda: pg.locator("#zoomPc").inner_text()
     c0 = cols()
@@ -334,7 +334,7 @@ with sync_playwright() as p:
     # ---- le caselle: uno stick sta dove lo metti, e dietro lascia il buco ----
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("celle: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
     def dove(t):
         q = pg.locator("#grid > .card", has=pg.locator(".k", has_text=t)).first.bounding_box()
         return (round(q["x"]), round(q["y"]))

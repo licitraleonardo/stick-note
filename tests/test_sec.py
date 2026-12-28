@@ -36,7 +36,7 @@ with sync_playwright() as p:
 
     ctx = b.new_context(viewport={"width":1280,"height":900}, accept_downloads=True); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e))); pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
-    pg.goto("file://" + R + "/app/stick-note.html")
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it")
     check("modulo: Titolo e Descrizione", pg.get_attribute("#fk", "placeholder") == "Titolo" and pg.get_attribute("#ft", "placeholder") == "Descrizione")
     # esempi a sezioni
     card(pg, "SAL").click()
@@ -202,7 +202,7 @@ with sync_playwright() as p:
           data["versione"] == 7 and forme == ["text", "text+img", "text:riga"] and len(data["immagini"]) == 2)
     ctx.close()
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("imp: " + str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html")
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it")
     A.lascia_file(pg, os.path.join(TMP, "backup.json")); pg.wait_for_timeout(500)
     check("il file trascinato chiede cosa farne", pg.locator("#mBtns button").count() == 3)
     pg.locator("#mBtns button", has_text="Aggiungi").click()
@@ -216,7 +216,7 @@ with sync_playwright() as p:
     for scheme in ["light", "dark"]:
         ctx = b.new_context(viewport={"width":375,"height":740}, color_scheme=scheme, is_mobile=True, has_touch=True, device_scale_factor=2)
         pg = ctx.new_page(); pg.on("pageerror", lambda e: errors.append("mob: " + str(e)))
-        pg.goto("file://" + R + "/app/stick-note.html")
+        pg.goto("file://" + R + "/app/stick-note.html?lingua=it")
         go(pg, "Basi tech"); card(pg, "row_number").click(); pg.wait_for_timeout(300)
         pg.screenshot(path=f"{R}/tests/shots/a4_mobile_{scheme}.png")
         pg.click("#addBtn"); pg.locator('#fsecs [data-g="riga"]').first.click(); pg.wait_for_timeout(300)

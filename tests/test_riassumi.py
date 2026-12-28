@@ -89,7 +89,7 @@ class Finto(BaseHTTPRequestHandler):
 srv = ThreadingHTTPServer(("127.0.0.1", 0), Finto)
 PORTA = srv.server_address[1]
 threading.Thread(target=srv.serve_forever, daemon=True).start()
-BASE = "http://127.0.0.1:%d/" % PORTA
+BASE = "http://127.0.0.1:%d/?lingua=it" % PORTA   # i test leggono in italiano, e lo dicono
 
 def rows(pg): return pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('#grpName, .vbtn').textContent)")
 def carte(pg): return pg.locator("#grid > .card").count()
@@ -339,7 +339,7 @@ with sync_playwright() as p:
     # ---- senza backend il pulsante non c'è ----
     ctx = b.new_context(viewport={"width":1280,"height":900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append("senza api: " + str(e)))
-    pg.goto("file://" + R + "/dist/stick-note.html"); pg.wait_for_timeout(800)
+    pg.goto("file://" + R + "/dist/stick-note.html?lingua=it"); pg.wait_for_timeout(800)
     check("senza data-api la scintilla resta nascosta", pg.locator("#sumBtn").is_hidden())
     ctx.close()
     b.close()

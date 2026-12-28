@@ -24,7 +24,7 @@ def aspetta_pezzi(pg, detto, ms=4000):
     return detto["pezzi"]
 
 BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
-DIST = "file://" + R + "/dist/stick-note.html"
+DIST = "file://" + R + "/dist/stick-note.html?lingua=it"
 
 # una copia della build con il backend configurato: è l'unica differenza
 _src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
@@ -82,7 +82,7 @@ with sync_playwright() as p:
                           headers={"Access-Control-Allow-Origin": "*"},
                           body=json.dumps(risposta if risposta is not None else {}))
         pg.route("**/api/onboarding", gestisci)
-        pg.goto("file://" + CON_API); pg.wait_for_timeout(800)
+        pg.goto("file://" + CON_API + "?lingua=it"); pg.wait_for_timeout(800)
         return ctx, pg, viste
 
     detto = {"pezzi": 0, "ws": None}

@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     pg = b.new_page(viewport={"width":1280,"height":900}); pg.on("pageerror", lambda e: errors.append(str(e)))
     dialogs = []; pg.on("dialog", lambda d: (dialogs.append(1), d.dismiss()))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(400)
     hdr = lambda: pg.locator("#grpName").inner_text()
     names = lambda: pg.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).map(g => g.name)")
     rows = lambda: pg.evaluate("[...document.querySelectorAll('#vlist .vrow[data-id]')].map(r => (r.classList.contains('on') ? '*' : '') + r.querySelector('.vbtn').textContent)")
@@ -120,7 +120,7 @@ with sync_playwright() as p:
     # ---- «Inoltra»: mandare uno stick in un altro gruppo, spostandolo o copiandolo ----
     ctx2 = b.new_context(viewport={"width": 1280, "height": 900})
     p2 = ctx2.new_page(); p2.on("pageerror", lambda e: errors.append("inoltra: " + str(e)))
-    p2.goto("file://" + R + "/app/stick-note.html"); p2.wait_for_timeout(500)
+    p2.goto("file://" + R + "/app/stick-note.html?lingua=it"); p2.wait_for_timeout(500)
     miei2 = lambda: p2.evaluate("JSON.parse(localStorage.getItem('postit-miei'))")
     grp2 = lambda nome: p2.evaluate("JSON.parse(localStorage.getItem('postit-gruppi')).filter(g => g.name === '%s')[0].id" % nome)
     # il modulo dello stick offre i gruppi di questa vista: per portarlo fuori
@@ -191,7 +191,7 @@ with sync_playwright() as p:
     b.close()
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width":375,"height":740}, is_mobile=True, has_touch=True, device_scale_factor=2)
-    pg = ctx.new_page(); pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(400)
+    pg = ctx.new_page(); pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(400)
     pg.click("#viewBtn"); pg.wait_for_selector("#vPop.show"); pg.wait_for_timeout(200)
     pg.screenshot(path=R + "/tests/shots/91_viste_tel.png")
     bb = pg.locator("#vPop").bounding_box()

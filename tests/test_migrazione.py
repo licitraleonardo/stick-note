@@ -10,8 +10,8 @@ from playwright.sync_api import sync_playwright
 results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
-APP = "file://" + R + "/app/stick-note.html"
-GIUR = "file://" + R + "/dist/stick-note-giurisprudenza.html"
+APP = "file://" + R + "/app/stick-note.html?lingua=it"
+GIUR = "file://" + R + "/dist/stick-note-giurisprudenza.html?lingua=it"
 
 LEGGI = """([nome, id]) => new Promise(res => {
   const r = indexedDB.open(nome, 1);

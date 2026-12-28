@@ -24,7 +24,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
 
     nuovo(pg, "Bolletta", "da pagare")
     check("sullo stick c'è la campanella", card(pg, "Bolletta").locator("[data-a=rem]").count() == 1)

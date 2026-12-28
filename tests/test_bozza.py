@@ -21,7 +21,7 @@ def voceMenu(pg, m):
 
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
-APP = "file://" + R + "/app/stick-note.html"
+APP = "file://" + R + "/app/stick-note.html?lingua=it"
 ESEMPIO = os.path.join(R, "tests", "fixtures", "bozza-esempio.json")
 ROTTA = os.path.join(R, "tests", "fixtures", "bozza-rotta.json")
 

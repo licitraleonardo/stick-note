@@ -42,7 +42,8 @@ Alcuni test scrivono in localStorage e subito dopo ricaricano la pagina, con una
 ## Regole del codice dell'app
 
 - Tutto dentro `app/stick-note.html`: HTML, CSS, JS. Nessuna dipendenza esterna, nessun CDN, nessun bundler. JS in stile ES5 dentro un'unica IIFE.
-- Testi dell'interfaccia solo nel dizionario `TXT`, applicati con `data-t` / `data-tp` / `data-ta` e `applyTexts()`.
+- Testi dell'interfaccia solo nei dizionari `ITA` e `ENG`, applicati con `data-t` / `data-tp` / `data-ta` e `applyTexts()`. **Le due liste devono avere le stesse voci**: una tradotta a metà non dà errore, dà una scritta vuota. `TXT` punta a quella attiva.
+- **L'inglese è la lingua di partenza**, l'italiano si sceglie dalle bandierine nel menu e resta in `postit-lingua`. I test aprono la pagina con `?lingua=it` nell'indirizzo, così dicono in che lingua leggono invece di dipendere dal valore di partenza.
 - `data-api` sull'`<html>` dice dov'è il backend: vuoto = nessun backend e l'app si comporta come prima, esempio incorporato compreso.
 - Il blocco `<script type="application/json" id="agente">` lo scrive `demo/make_demo.py` dai file di `prompts/` e `schema/`: serve alla modalità "chiave tua", perché il browser non può leggerli. Non scriverlo a mano in `app/`.
 - Dati in `localStorage` (chiavi `postit-*`) passando sempre da `getS/setS/delS/keysS`; immagini in IndexedDB (`IMG`). `data-spazio` sull'`<html>` prefissa le chiavi e cambia il database: non scavalcarlo.

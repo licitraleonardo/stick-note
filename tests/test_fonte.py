@@ -23,7 +23,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH)
     ctx = b.new_context(viewport={"width": 1280, "height": 900}); pg = ctx.new_page()
     pg.on("pageerror", lambda e: errors.append(str(e)))
-    pg.goto("file://" + R + "/app/stick-note.html"); pg.wait_for_timeout(600)
+    pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(600)
 
     nuovo(pg, "Verbale", "quello che si e' detto")
     check("senza provenienza non c'e' nessuna riga", card(pg, "Verbale").locator(".srcs").count() == 0)

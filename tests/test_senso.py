@@ -38,7 +38,7 @@ with sync_playwright() as p:
                       body=json.dumps({"trovati": trovati}))
     pg.route("**/api/cerca*", risposta)
 
-    pg.goto("file://" + pagina_con_ricerca().replace("\\", "/")); pg.wait_for_timeout(600)
+    pg.goto("file://" + pagina_con_ricerca().replace("\\", "/") + "?lingua=it"); pg.wait_for_timeout(600)
     nuovo(pg, "Bolletta", "scadenza di venerdi")
     nuovo(pg, "Torta", "ricetta della nonna")
     IDS = pg.evaluate("Object.fromEntries(JSON.parse(localStorage.getItem('postit-miei')).map(m => [m.k, m.id]))")
@@ -83,7 +83,7 @@ with sync_playwright() as p:
     pg2 = ctx.new_page()
     pg2.on("pageerror", lambda e: errors.append(str(e)))
     pg2.route("**/api/cerca*", lambda route, request: (chiamate2.append(request.url), route.abort()))
-    pg2.goto("file://" + R + "/app/stick-note.html"); pg2.wait_for_timeout(600)
+    pg2.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg2.wait_for_timeout(600)
     pg2.fill("#q", "pagamenti"); pg2.wait_for_timeout(1200)
     check("senza data-cerca non si chiede niente a nessuno", chiamate2 == [])
     ctx.close(); b.close()

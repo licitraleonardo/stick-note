@@ -137,3 +137,12 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - Si chiede al server **da tre lettere in su** e 350 ms dopo l'ultimo tasto: sotto quella soglia la domanda non vuol dire ancora niente, e scrivendo in fretta partirebbe una chiamata a carattere.
 - **Gli stick trovati per senso non sono segnati in nessun modo.** Ci abbiamo pensato (un bordo, un'etichetta "per senso") e l'abbiamo lasciato perdere: chi cerca vuole trovare, non sapere con che tecnica. L'unico segno utile sarebbe stato il punteggio, che però è un numero che non vuol dire niente a chi legge.
 - **Chi non c'entra resta fuori.** Sotto una certa somiglianza non si risponde: cercando "ricetta della carbonara" in una bacheca di lavoro non esce niente, e va bene così. Tre stick a caso in fondo ai risultati fanno sembrare la ricerca rotta.
+
+## Le lingue
+- **L'inglese è la lingua di partenza, l'italiano si sceglie.** Chi apre la bacheca per la prima volta non è detto che sia italiano, e la bacheca sta su un indirizzo pubblico. La scelta resta in `localStorage` (`postit-lingua`) accanto al tema, quindi si fa una volta sola.
+- **Due bandierine nel menu "⋯", in fondo, sotto il tema.** Con due sole lingue si vedono tutte e due e si clicca quella che si vuole: una voce che cicla come il tema — "English" → clic → "Italiano" — fa scegliere al buio. Quella attiva è piena, l'altra è smorzata.
+- **Le bandiere sono disegnate, non emoji.** Su Windows 🇬🇧 non è una bandiera: è un riquadro con dentro "GB". Sono due SVG di poche righe, e il tricolore italiano sono tre rettangoli.
+- **Cambiare lingua ricarica la pagina.** Le scritte stanno anche dentro stick aperti, menu chiusi e finestre a metà: inseguirle una per una è più codice e più modi di sbagliare, e la bacheca è già salvata, quindi non si perde niente.
+- **I due dizionari hanno per forza le stesse voci**: c'è un test che lo controlla. Una voce tradotta a metà non darebbe errore, darebbe una scritta vuota sullo schermo — il tipo di difetto che si vede solo in produzione.
+- **I dati restano come sono.** Si traduce l'interfaccia, non quello che hai scritto tu: i nomi dei gruppi, delle categorie e degli stick non si toccano.
+- **I test dicono a voce alta in che lingua leggono** (`?lingua=it` nell'indirizzo). Se leggessero la lingua di partenza e questa cambiasse, i test proverebbero una pagina diversa da quella pubblicata — lo stesso difetto per cui la bacheca online era rimasta senza i suoi pulsanti.

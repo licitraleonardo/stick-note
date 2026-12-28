@@ -10,9 +10,9 @@ results, errors = [], []
 def check(n, c): results.append(("OK " if c else "FAIL ") + n)
 
 BOZZA = json.load(open(os.path.join(R, "tests", "fixtures", "bozza-esempio.json"), encoding="utf-8"))
-DIST_PULITO = "file://" + R + "/dist/stick-note.html"
+DIST_PULITO = "file://" + R + "/dist/stick-note.html?lingua=it"
 # "Chiave tua" non sta più nel menu: la riporta ?chiave nell'indirizzo
-DIST = DIST_PULITO + "?chiave"
+DIST = DIST_PULITO + "&chiave"
 _src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
 CON_API = os.path.join(tempfile.gettempdir(), "stick-note-chiave-api.html")
 open(CON_API, "w", encoding="utf-8").write(
@@ -131,7 +131,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- con backend e chiave, vince la chiave ----
-    ctx, pg, viste = apri(dove="file://" + CON_API + "?chiave")
+    ctx, pg, viste = apri(dove="file://" + CON_API + "?chiave&lingua=it")
     pg.click("#obEsempio"); pg.wait_for_timeout(700)       # col backend l'onboarding si apre da solo: lo chiudo
     metti_chiave(pg)
     crea(pg)
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---- senza chiave, con backend, resta tutto com'era ----
-    ctx, pg, viste = apri(dove="file://" + CON_API)
+    ctx, pg, viste = apri(dove="file://" + CON_API + "?lingua=it")
     pg.click("#obEsempio"); pg.wait_for_timeout(700)
     crea(pg)
     pg.wait_for_selector("#prev:not([hidden])", timeout=15000)

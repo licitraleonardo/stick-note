@@ -29,12 +29,12 @@ def aspetta_pezzi_oltre(pg, detto, quanti, ms=4000):
         pg.wait_for_timeout(100)
     return detto["pezzi"]
 
-SENZA_API = "file://" + R + "/dist/stick-note.html"
+SENZA_API = "file://" + R + "/dist/stick-note.html?lingua=it"
 _src = open(os.path.join(R, "dist", "stick-note.html"), encoding="utf-8").read()
 CON_API = os.path.join(tempfile.gettempdir(), "stick-note-nota-api.html")
 open(CON_API, "w", encoding="utf-8").write(
     _src.replace('<html lang="it"', '<html data-api="https://backend.esempio.test" lang="it"', 1))
-API = "file://" + CON_API
+API = "file://" + CON_API + "?lingua=it"
 
 CORS = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*",
         "Access-Control-Allow-Methods": "POST, GET, OPTIONS"}
