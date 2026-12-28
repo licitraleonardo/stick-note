@@ -44,6 +44,21 @@
           "cat": { "type": "string", "description": "id di una categoria del gruppo, oppure 'mio'" },
           "k": { "type": "string", "minLength": 1, "description": "titolo" },
           "t": { "type": "string", "description": "descrizione" },
+          "src": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "da quale file viene: lo scrive l'agente quando legge una cartella",
+            "items": {
+              "type": "object",
+              "required": ["n"],
+              "additionalProperties": false,
+              "properties": {
+                "n": { "type": "string", "maxLength": 120, "description": "nome del file" },
+                "u": { "type": "string", "maxLength": 500,
+                       "description": "dove aprirlo: un indirizzo che comincia per / o http" }
+              }
+            }
+          },
           "rem": {
             "type": "object",
             "description": "promemoria: quando, e ogni quanto torna",

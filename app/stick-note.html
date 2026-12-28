@@ -358,6 +358,14 @@ main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .card .rem{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--chip);font-size:11px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .card .rem svg{width:13px;height:13px;flex:0 0 auto}
 .card .rem.ora{color:var(--fissa);border-color:currentColor}
+/* da dove viene lo stick: da chiuso non serve, da aperto e' il modo di
+   tornare al file vero senza andarlo a cercare */
+.card .srcs{display:none}
+.card.open .srcs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.card .srcs a,.card .srcs span{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:inherit;font-size:11px;font-weight:600;text-decoration:none;overflow:hidden}
+.card .srcs a:hover{background:var(--hover);border-color:currentColor}
+.card .srcs svg{width:13px;height:13px;flex:0 0 auto}
+.card .srcs b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .acts button.on{color:var(--fissa)}
 .rempop{position:fixed;top:auto;right:auto;width:238px;min-width:238px;padding:10px}
 .rempop.show{display:block}
@@ -1045,6 +1053,8 @@ var TXT = {
   remOk: "Promemoria per il {0}",
   remTolto: "Promemoria tolto",
   remPassato: "Quel momento è già passato",
+  apriFonte: "Apri %s",
+  fonte: "Da dove viene",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
@@ -1650,6 +1660,7 @@ function all(){
     var i = { id: m.id, grp: m.grp, gname: gn[m.grp] || "", cat: c ? c.id : "mio", cname: c ? c.name : TXT.nota, k: m.k,
               t: String(m.t || ""), secs: secsOf(m) };
     if (m.rem && m.rem.at) i.rem = m.rem;
+    if (m.src && m.src.length) i.src = m.src;
     return i;
   }).sort(byKey);
 }
@@ -2408,6 +2419,7 @@ var UNLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 var SPUNTA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></svg>';
 function casella(on){ return '<span class="fl">' + (on ? SPUNTA : '') + '</span>'; }
 /* la puntina: questo stick non si sposta */
+var FOGLIO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
 var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15V10a6 6 0 0 0-12 0v5l-1.6 2.4h15.2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v1.5H7v-1.5l3.3-3.3z"/><path d="M12 13.5V21"/></svg>';
 /* l'occhio: guarda e basta, non modifica */
@@ -2518,7 +2530,30 @@ function dentro(i, allv){
         return '<img class="im im-' + m.s + '" data-img="' + m.id + '" alt="">'; }).join("") + '</div>' : '';
       return '<section class="sec' + (x.stile ? " sec-" + x.stile : "") + (im ? " sec-img" : "") + '">' + head + body + im + '</section>';
     }).join("") + '</div>' : '') +
+    fontiHTML(i.src) +
     '</div>';
+}
+/* ============ DA DOVE VIENE: il file che ha fatto nascere lo stick ============ */
+/* Lo scrive l'agente quando legge una cartella. Un indirizzo che arriva da
+   fuori non finisce mai in un href cosi' com'e': passa di qua, e se non e'
+   un indirizzo vero resta solo il nome scritto, senza link. */
+function linkSicuro(u){
+  var t = String(u || "").trim();
+  if (!t) return "";
+  if (t.charAt(0) === "/" && t.charAt(1) !== "/") return t;      /* /api/fonte/123 */
+  return /^https?:\/\//i.test(t) ? t : "";
+}
+function fontiHTML(src){
+  if (!src || !src.length) return "";
+  return '<div class="srcs">' + src.slice(0, 6).map(function(f){
+    var nome = String(f && f.n || "").slice(0, 120);
+    if (!nome) return "";
+    var dove = linkSicuro(f && f.u);
+    return dove
+      ? '<a href="' + esc(dove) + '" target="_blank" rel="noopener noreferrer" title="' +
+        esc(fmt(TXT.apriFonte, nome)) + '">' + FOGLIO + '<b>' + esc(nome) + '</b></a>'
+      : '<span title="' + esc(TXT.fonte) + '">' + FOGLIO + '<b>' + esc(nome) + '</b></span>';
+  }).join("") + '</div>';
 }
 function renderStart(){
   var box = document.createElement("div"), b = document.createElement("button");
