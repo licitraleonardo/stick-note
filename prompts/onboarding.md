@@ -18,7 +18,7 @@ Contenuti:
 - Utili e generali, adatti a quello che l'utente ha descritto. Meglio modelli e strutture da riempire che fatti specifici.
 - Niente dati personali inventati, niente nomi di persone, aziende, clienti o progetti reali.
 - Su salute, soldi e diritto: solo indicazioni generali e corrette; se non sei sicuro, lascia un modello da completare.
-- Scrivi in italiano, tono semplice. Niente emoji.
+- Scrivi nella lingua in cui ti ha scritto l'utente, tono semplice. Niente emoji.
 
 ## User (modello)
 

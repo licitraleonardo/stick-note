@@ -14,7 +14,9 @@ Regole:
 - Solo quello che c'è nel file. Non aggiungere fatti tuoi.
 - Niente dati personali di terzi: sostituisci nomi di persone con iniziali o ruoli.
 - Se il file non contiene nulla di utile, restituisci un elenco vuoto.
-- Italiano, frasi brevi.
+- Scrivi nella lingua dei file che leggi, frasi brevi: un documento inglese
+  diventa stick inglesi, uno italiano stick italiani. Se i file sono in piu'
+  lingue, usa quella del file da cui viene lo stick.
 
 ## Nodo `raggruppa` (modello principale)
 
