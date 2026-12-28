@@ -354,6 +354,22 @@ main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .card .k{flex:1 1 0;min-width:auto;font:700 16px/1.3 var(--mono);overflow-wrap:break-word}
 .card .tag{flex:0 1 auto;margin-left:auto;max-width:55%;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .t{margin-top:6px;font-size:14px;line-height:1.4}
+/* il promemoria: si vede anche da stick chiuso, se no non serve a niente */
+.card .rem{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;background:var(--chip);font-size:11px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.card .rem svg{width:13px;height:13px;flex:0 0 auto}
+.card .rem.ora{color:var(--fissa);border-color:currentColor}
+.card .acts button.on{color:var(--fissa)}
+.rempop{position:fixed;top:auto;right:auto;width:238px;min-width:238px;padding:10px}
+.rempop.show{display:block}
+.rempop .lbl{margin:0 0 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.55}
+.rempop .quando{display:flex;gap:6px;margin-bottom:10px}
+.rempop input{flex:1 1 0;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font:inherit;font-size:13px}
+.rempop .ogni{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.rempop .ogni button{padding:4px 9px;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--fg);font:inherit;font-size:12px;cursor:pointer}
+.rempop .ogni button[aria-pressed="true"]{border-color:currentColor;font-weight:700}
+.rempop .az{display:flex;gap:6px}
+.rempop .az button{flex:1 1 auto;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--chip);color:var(--fg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.rempop .az button:hover{background:var(--hover)}
 .card .grp{margin-bottom:4px;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;opacity:.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .d{display:none}
 .card .secs{display:none}
@@ -1015,6 +1031,20 @@ var TXT = {
   nascondi: "Nascondi",
   nascostoTo: "«%s» nascosto: lo ritrovi in Stick",
   eliminaStick: "Elimina",
+  promemoria: "Promemoria",
+  quando: "Quando",
+  ogni: "Ogni",
+  ogniNo: "Una volta",
+  ogniG: "giorno",
+  ogniS: "settimana",
+  ogniM: "mese",
+  ogniA: "anno",
+  salvaRem: "Metti il promemoria",
+  togliRem: "Togli",
+  remMesi: "gen feb mar apr mag giu lug ago set ott nov dic",
+  remOk: "Promemoria per il {0}",
+  remTolto: "Promemoria tolto",
+  remPassato: "Quel momento e' gia' passato",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
@@ -1617,8 +1647,10 @@ function all(){
   groups().forEach(function(x){ gn[x.id] = x.name; });
   return mineAll().filter(function(m){ return sel.indexOf(m.grp) > -1; }).map(function(m){
     var c = m.cat !== "mio" && cm[m.cat] && cm[m.cat].grp === m.grp ? cm[m.cat] : null;
-    return { id: m.id, grp: m.grp, gname: gn[m.grp] || "", cat: c ? c.id : "mio", cname: c ? c.name : TXT.nota, k: m.k,
-             t: String(m.t || ""), secs: secsOf(m) };
+    var i = { id: m.id, grp: m.grp, gname: gn[m.grp] || "", cat: c ? c.id : "mio", cname: c ? c.name : TXT.nota, k: m.k,
+              t: String(m.t || ""), secs: secsOf(m) };
+    if (m.rem && m.rem.at) i.rem = m.rem;
+    return i;
   }).sort(byKey);
 }
 /* filtri: in un gruppo una categoria = un filtro; in "Tutti" le categorie con lo stesso nome si sommano */
@@ -2011,7 +2043,7 @@ function closePops(){
   vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show"); sPop.classList.remove("show");
   [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
   ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
-  chiudiCtx();
+  chiudiCtx(); chiudiRem();
   chiudiCtx();
   var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
 }
@@ -2376,11 +2408,91 @@ var UNLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 var SPUNTA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></svg>';
 function casella(on){ return '<span class="fl">' + (on ? SPUNTA : '') + '</span>'; }
 /* la puntina: questo stick non si sposta */
+var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15V10a6 6 0 0 0-12 0v5l-1.6 2.4h15.2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v1.5H7v-1.5l3.3-3.3z"/><path d="M12 13.5V21"/></svg>';
 /* l'occhio: guarda e basta, non modifica */
 var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 var ICLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
 function btn(a, label, icon){ return '<button type="button" data-a="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + icon + '</button>'; }
+/* ============ PROMEMORIA: una campanella sullo stick ============ */
+/* Il momento si tiene come lo scrivi, senza fuso: "2027-01-15T09:00". Sul
+   telefono e sul portatile vuol dire la stessa ora dell'orologio che guardi,
+   ed e' quello che uno si aspetta da un promemoria. Chi manda l'avviso - il
+   server, dove c'e' - lo legge nel fuso della bacheca. */
+function oraLocale(d){
+  d = d || new Date();
+  function due(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + due(d.getMonth() + 1) + "-" + due(d.getDate()) +
+         "T" + due(d.getHours()) + ":" + due(d.getMinutes());
+}
+function scaduto(at){ return !!at && String(at) <= oraLocale(); }
+function nomeOgni(o){
+  return o === "giorno" ? TXT.ogniG : o === "settimana" ? TXT.ogniS :
+         o === "mese" ? TXT.ogniM : o === "anno" ? TXT.ogniA : "";
+}
+function quandoScritto(rem){
+  var pezzi = String(rem && rem.at || "").split("T"), g = pezzi[0].split("-");
+  if (g.length !== 3) return "";
+  var scritto = (+g[2]) + " " + (TXT.remMesi.split(" ")[(+g[1]) - 1] || "") + (pezzi[1] ? ", " + pezzi[1] : "");
+  return rem.ogni ? scritto + " \u00b7 " + TXT.ogni.toLowerCase() + " " + nomeOgni(rem.ogni) : scritto;
+}
+var OGNI = ["", "giorno", "settimana", "mese", "anno"];
+var remPop = document.createElement("div");
+remPop.className = "pop rempop";
+document.body.appendChild(remPop);
+function chiudiRem(){ remPop.classList.remove("show"); }
+function apriRem(i, bottone){
+  closePops();
+  var rem = i.rem || {}, at = String(rem.at || ""), pezzi = at.split("T");
+  var fra = new Date(Date.now() + 3600000);        /* senza niente: fra un'ora */
+  var data = pezzi[0] || oraLocale(fra).split("T")[0];
+  var ora = pezzi[1] || oraLocale(fra).split("T")[1];
+  remPop.innerHTML =
+    '<div class="lbl">' + esc(TXT.quando) + '</div>' +
+    '<div class="quando"><input type="date" data-remd value="' + esc(data) + '">' +
+      '<input type="time" data-remo value="' + esc(ora) + '"></div>' +
+    '<div class="lbl">' + esc(TXT.ogni) + '</div>' +
+    '<div class="ogni">' + OGNI.map(function(o){
+      return '<button type="button" data-remogni="' + o + '" aria-pressed="' +
+             ((rem.ogni || "") === o) + '">' + esc(o ? nomeOgni(o) : TXT.ogniNo) + '</button>';
+    }).join("") + '</div>' +
+    '<div class="az"><button type="button" data-remsalva>' + esc(TXT.salvaRem) + '</button>' +
+      (at ? '<button type="button" data-remtogli>' + esc(TXT.togliRem) + '</button>' : '') + '</div>';
+  var dove = bottone.getBoundingClientRect();
+  remPop.classList.add("show");
+  remPop.style.left = Math.max(8, Math.min(dove.left - 100, innerWidth - remPop.offsetWidth - 8)) + "px";
+  remPop.style.top = Math.max(8, Math.min(dove.bottom + 6, innerHeight - remPop.offsetHeight - 8)) + "px";
+  remPop.setAttribute("data-per", i.id);
+}
+remPop.addEventListener("click", function(e){
+  e.stopPropagation();                    /* un clic qualsiasi chiude i pannelli: non questo */
+  var b = e.target.closest("button"); if (!b) return;
+  var id = remPop.getAttribute("data-per");
+  if (b.hasAttribute("data-remogni")){
+    [].forEach.call(remPop.querySelectorAll("[data-remogni]"), function(x){
+      x.setAttribute("aria-pressed", x === b);
+    });
+    return;
+  }
+  if (b.hasAttribute("data-remtogli")){ mettiRem(id, null); return; }
+  if (!b.hasAttribute("data-remsalva")) return;
+  var d = remPop.querySelector("[data-remd]").value, o = remPop.querySelector("[data-remo]").value || "09:00";
+  if (!d) return;
+  var scelto = [].filter.call(remPop.querySelectorAll("[data-remogni]"), function(x){
+    return x.getAttribute("aria-pressed") === "true"; })[0];
+  mettiRem(id, { at: d + "T" + o, ogni: scelto ? scelto.getAttribute("data-remogni") : "" });
+});
+function mettiRem(id, rem){
+  var tutti = mineAll(), m = tutti.filter(function(x){ return x.id === id; })[0];
+  if (!m) { chiudiRem(); return; }
+  if (rem && !rem.ogni) delete rem.ogni;
+  if (rem) m.rem = rem; else delete m.rem;
+  if (!saveMine(tutti)) return;
+  chiudiRem(); render();
+  if (!rem) { toast(TXT.remTolto); return; }
+  toast(fmt(TXT.remOk, quandoScritto(rem)));
+  if (scaduto(rem.at)) toast(TXT.remPassato, 3600);
+}
 /* il contenuto di uno stick: lo disegnano la bacheca e il focus, che e' lo stesso
    stick ingrandito sopra tutto il resto */
 function dentro(i, allv){
@@ -2389,6 +2501,8 @@ function dentro(i, allv){
     '<div class="head"><div class="k">' + esc(i.k) + '</div><span class="tag">' +
       esc(i.cat === "mio" ? TXT.notaTag : i.cname.toLowerCase()) + '</span></div>' +
     (i.t ? '<div class="t">' + esc(i.t) + '</div>' : '') +
+    (i.rem && i.rem.at ? '<div class="rem' + (scaduto(i.rem.at) ? ' ora' : '') + '">' + BELL +
+      esc(quandoScritto(i.rem)) + '</div>' : '') +
     (i.secs.length ? '<div class="secs">' + i.secs.map(function(x, n){
       var head = x.title ? '<div class="sect">' + esc(x.title) + '</div>' : '';
       var cpb = '<button type="button" class="cp" data-cp="' + n + '" title="' + esc(TXT.copia) + '" aria-label="' + esc(TXT.copia) + '">' + ICOPY + '</button>';
@@ -2818,7 +2932,11 @@ function renderGrid(){
       /* in basso a sinistra: lo toglie da questa vista senza cancellarlo.
          Torna dal pannello "Stick", dove la sua casella e' rimasta li' */
       (bloccata() ? '' : '<div class="nasc">' + btn("nascondi", TXT.nascondi, OCCHIOX) + '</div>') +
-      '<div class="acts">' + btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
+      '<div class="acts">' +
+        (i.rem && i.rem.at
+          ? '<button type="button" data-a="rem" class="on" title="' + esc(quandoScritto(i.rem)) + '" aria-label="' + esc(TXT.promemoria) + '">' + BELL + '</button>'
+          : btn("rem", TXT.promemoria, BELL)) +
+        btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
       (mano && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (mano && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
@@ -2830,6 +2948,7 @@ function renderGrid(){
       if (a === "pin"){ e.stopPropagation(); fissa(i.id); return; }
       if (a === "focus"){ apriFocus(i.id); return; }
       if (a === "nascondi"){ e.stopPropagation(); nascondi(i.id); toast(fmt(TXT.nascostoTo, i.k)); return; }
+      if (a === "rem"){ e.stopPropagation(); apriRem(i, ab); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
         e.stopPropagation();

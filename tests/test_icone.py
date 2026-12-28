@@ -12,7 +12,9 @@ with sync_playwright() as p:
     card(pg, "CR").click(); pg.wait_for_timeout(200)
     c = card(pg, "CR"); cb = c.bounding_box(); ab = c.locator(".acts").bounding_box()
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)
-    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 4)
+    # cinque: campanella, modifica, copia, taglia, elimina. La campanella e' arrivata
+    # col promemoria, ed e' un'icona come le altre: nella riga non entra mai una parola
+    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 5)
     # anche i comandi in basso se ne vanno quando il mouse non e' sullo stick
     opa = lambda: c.locator(".acts").evaluate("e => getComputedStyle(e).opacity")
     c.hover(); pg.wait_for_timeout(250); sopra = opa()
