@@ -1044,7 +1044,7 @@ var TXT = {
   remMesi: "gen feb mar apr mag giu lug ago set ott nov dic",
   remOk: "Promemoria per il {0}",
   remTolto: "Promemoria tolto",
-  remPassato: "Quel momento e' gia' passato",
+  remPassato: "Quel momento è già passato",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
   eliminaGruppoTutteQ: "Eliminare %s da tutte le viste?",
@@ -2460,7 +2460,8 @@ function apriRem(i, bottone){
       (at ? '<button type="button" data-remtogli>' + esc(TXT.togliRem) + '</button>' : '') + '</div>';
   var dove = bottone.getBoundingClientRect();
   remPop.classList.add("show");
-  remPop.style.left = Math.max(8, Math.min(dove.left - 100, innerWidth - remPop.offsetWidth - 8)) + "px";
+  var centro = dove.left + dove.width / 2 - remPop.offsetWidth / 2;    /* sotto la campanella */
+  remPop.style.left = Math.max(8, Math.min(centro, innerWidth - remPop.offsetWidth - 8)) + "px";
   remPop.style.top = Math.max(8, Math.min(dove.bottom + 6, innerHeight - remPop.offsetHeight - 8)) + "px";
   remPop.setAttribute("data-per", i.id);
 }
