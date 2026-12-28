@@ -971,6 +971,10 @@ Venerdì · vetro
 /* Indirizzo del backend (docs/SPEC-agenti.md §4). Vuoto = nessun backend:
    l'app resta esattamente com'era, esempio incorporato compreso. */
 var API = document.documentElement.getAttribute("data-api") || "";
+/* Dove chiedere la ricerca per senso: un indirizzo che risponde
+   {trovati:[{id,k,punteggio}]}. Vuoto - cioe' quasi sempre - e la ricerca
+   resta quella di sempre, che guarda se le lettere stanno nel testo. */
+var CERCA = document.documentElement.getAttribute("data-cerca") || "";
 var MAXFILE = 10;   /* lo stesso di MAX_FILE sul server */
 var MAXBYTE = 20 * 1024 * 1024;   /* e lo stesso di MAX_BYTE */
 /* "Chiave tua" non sta nel menu: nessuno incolla la propria chiave API per provare
@@ -1071,6 +1075,7 @@ var TXT = {
   remPassato: "Quel momento è già passato",
   apriFonte: "Apri %s",
   altro: "Altro",
+  perSenso: "trovati per senso",
   fonte: "Da dove viene",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
@@ -2997,7 +3002,9 @@ function renderGrid(){
 
   var q = norm(state.q);
   var shown = mostrati.filter(function(i){
-    return !q || norm(i.k + " " + i.t + " " + i.secs.map(function(x){ return x.title + " " + (x.body || ""); }).join(" ")).indexOf(q) > -1;
+    if (!q) return true;
+    if (norm(i.k + " " + i.t + " " + i.secs.map(function(x){ return x.title + " " + (x.body || ""); }).join(" ")).indexOf(q) > -1) return true;
+    return !!SENSO[i.id];
   });
   if (!shown.length){ grid.innerHTML = selGroups().length ? '<div class="empty">' + esc(TXT.nessuno) + '</div>' : ''; return; }
 
@@ -3499,7 +3506,36 @@ function openLb(src){ if (!src) return; lbImg.src = src; lb.classList.remove("fu
 function closeLb(){ lb.hidden = true; lbImg.removeAttribute("src"); document.body.classList.remove("lb-open"); }
 lb.addEventListener("click", function(e){ if (e.target === lbImg){ lb.classList.toggle("full"); return; } closeLb(); });
 
-qInput.addEventListener("input", function(){ state.q = qInput.value; render(); });
+/* ============ CERCARE PER SENSO ============ */
+/* Quello che scrivi nella barra filtra per lettere, come ha sempre fatto.
+   Se c'e' un server che sa cercare per significato glielo si chiede anche
+   a lui, e gli stick che trova si aggiungono a quelli che gia' si vedono:
+   "pagamenti" tira fuori la bolletta dove c'e' scritto solo "scadenza".
+   Non si aspetta la risposta per disegnare: la bacheca filtra subito e
+   gli altri arrivano dopo, se arrivano. */
+var SENSO = {}, sensoDi = "", sensoAttesa = null, sensoGiro = 0;
+function chiediSenso(q){
+  if (sensoAttesa) clearTimeout(sensoAttesa);
+  var pulita = String(q || "").trim();
+  if (!CERCA || pulita.length < 3){
+    if (Object.keys(SENSO).length){ SENSO = {}; sensoDi = ""; render(); }
+    return;
+  }
+  if (pulita === sensoDi) return;
+  sensoAttesa = setTimeout(function(){
+    var mio = ++sensoGiro;
+    fetch(CERCA + (CERCA.indexOf("?") > -1 ? "&" : "?") + "q=" + encodeURIComponent(pulita))
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if (mio !== sensoGiro) return;        /* risposta vecchia: lasciala cadere */
+        var trovati = {};
+        (d && d.trovati || []).forEach(function(t){ if (t && t.id) trovati[t.id] = true; });
+        SENSO = trovati; sensoDi = pulita; render();
+      })
+      .catch(function(){});                   /* senza rete la ricerca resta quella di prima */
+  }, 350);
+}
+qInput.addEventListener("input", function(){ state.q = qInput.value; chiediSenso(qInput.value); render(); });
 document.addEventListener("keydown", function(e){
   if (confAperta() && e.key === "Escape"){ e.preventDefault(); chiudiConf(); return; }
   if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
