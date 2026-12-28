@@ -451,6 +451,22 @@ body.is-dragging .card{transition:none;transform:none !important}
 .card:hover .fix,.card:focus-within .fix{opacity:1;transition:opacity .12s ease 0s}
 /* l'occhio sbarrato in basso a sinistra: toglie lo stick da questa vista.
    Compare al passaggio del mouse come la puntina, da aperto e da chiuso */
+/* il "..." in basso a destra: c'e' solo da chiuso, perche' da aperto i
+   comandi stanno gia' nella loro riga. Compare al passaggio del mouse come
+   la puntina e l'occhio sbarrato. */
+.card .piu{display:flex;position:absolute;bottom:8px;right:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
+.card:hover .piu,.card:focus-within .piu{opacity:1;transition:opacity .12s ease 0s}
+.card.open .piu{display:none}
+.card .piu button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
+.card .piu button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
+.card:not(.open) .piu button,.card:not(.open) .nasc button{opacity:1;background:var(--chip);box-shadow:0 0 0 1px var(--line)}
+.card:not(.open) .piu button:hover,.card:not(.open) .nasc button:hover{background:var(--hover)}
+.card .piu svg{width:18px;height:18px;display:block}
+.piupop{position:fixed;top:auto;right:auto;min-width:168px;width:168px}
+.piupop.show{display:block}
+.piupop .it{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.piupop .it:hover{background:var(--hover)}
+.piupop .it svg{width:16px;height:16px;flex:0 0 auto;opacity:.65}
 .card .nasc{display:flex;position:absolute;bottom:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
 .card:hover .nasc,.card:focus-within .nasc{opacity:1;transition:opacity .12s ease 0s}
 .card .nasc button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
@@ -1054,6 +1070,7 @@ var TXT = {
   remTolto: "Promemoria tolto",
   remPassato: "Quel momento è già passato",
   apriFonte: "Apri %s",
+  altro: "Altro",
   fonte: "Da dove viene",
   eliminaGruppo: "Elimina gruppo",
   eliminaGruppoSolo: "Elimina il gruppo: sta solo in questa vista",
@@ -2054,7 +2071,7 @@ function closePops(){
   vPop.classList.remove("show"); gPop.classList.remove("show"); cPop.classList.remove("show"); sPop.classList.remove("show");
   [].forEach.call(document.querySelectorAll(".etich[aria-expanded]"), function(b){ b.setAttribute("aria-expanded", "false"); });
   ordPop.classList.remove("show"); ordBtn.setAttribute("aria-expanded", "false");
-  chiudiCtx(); chiudiRem();
+  chiudiCtx(); chiudiRem(); chiudiPiu();
   chiudiCtx();
   var vb = document.getElementById("viewBtn"); if (vb) vb.setAttribute("aria-expanded", "false");
 }
@@ -2419,6 +2436,7 @@ var UNLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="cu
 var SPUNTA = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l5 5L19 7"/></svg>';
 function casella(on){ return '<span class="fl">' + (on ? SPUNTA : '') + '</span>'; }
 /* la puntina: questo stick non si sposta */
+var PUNTINI = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 var FOGLIO = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
 var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15V10a6 6 0 0 0-12 0v5l-1.6 2.4h15.2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>';
 var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3.5h5l-.8 5.2 3.3 3.3v1.5H7v-1.5l3.3-3.3z"/><path d="M12 13.5V21"/></svg>';
@@ -2426,6 +2444,43 @@ var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="curre
 var EYE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>';
 var ICLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>';
 function btn(a, label, icon){ return '<button type="button" data-a="' + a + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' + icon + '</button>'; }
+/* ============ IL "..." DELLO STICK CHIUSO ============ */
+/* Da chiuso in basso a destra c'e' un punto solo: lo apre e dentro ci sono
+   i comandi che da aperto stanno nella loro riga. Le voci sono le stesse e
+   fanno le stesse cose, conferma dell'eliminazione compresa. */
+var piuPop = document.createElement("div");
+piuPop.className = "pop piupop";
+document.body.appendChild(piuPop);
+function chiudiPiu(){ piuPop.classList.remove("show"); }
+var VOCI = [["edit", "modifica", PEN], ["copia", "copiaStick", ICOPY],
+            ["taglia", "tagliaStick", SCISSORS], ["del", "elimina", TRASH]];
+function apriPiu(i, bottone){
+  closePops();
+  piuPop.innerHTML = VOCI.map(function(v){
+    return '<button type="button" class="it" data-piu="' + v[0] + '">' + v[2] +
+           '<span>' + esc(TXT[v[1]]) + '</span></button>';
+  }).join("");
+  var dove = bottone.getBoundingClientRect();
+  piuPop.classList.add("show");
+  piuPop.style.left = Math.max(8, Math.min(dove.right - piuPop.offsetWidth, innerWidth - piuPop.offsetWidth - 8)) + "px";
+  piuPop.style.top = Math.max(8, Math.min(dove.bottom + 6, innerHeight - piuPop.offsetHeight - 8)) + "px";
+  piuPop.setAttribute("data-per", i.id);
+}
+piuPop.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("[data-piu]"); if (!b) return;
+  var quale = b.getAttribute("data-piu"), id = piuPop.getAttribute("data-per");
+  var m = mineAll().filter(function(x){ return x.id === id; })[0];
+  if (!m){ chiudiPiu(); return; }
+  if (quale === "del"){
+    chiedi(b, fmt(TXT.eliminaStickQ, m.k), function(){ chiudiPiu(); eliminaStick(id); });
+    return;                      /* il pannellino resta su finche' non rispondi */
+  }
+  chiudiPiu();
+  if (quale === "edit"){ openForm(m); return; }
+  negliAppunti(m, quale === "taglia");
+});
+
 /* ============ PROMEMORIA: una campanella sullo stick ============ */
 /* Il momento si tiene come lo scrivi, senza fuso: "2027-01-15T09:00". Sul
    telefono e sul portatile vuol dire la stessa ora dell'orologio che guardi,
@@ -2964,15 +3019,22 @@ function renderGrid(){
          lo cambia. Da chiuso puntina e occhio si fanno vedere al passaggio del
          mouse: fissare uno stick chiuso e' la cosa piu' utile che ci sia. */
       (bloccata() ? '' : '<div class="fix">' + (fissato(i.id) ? '<button type="button" data-a="pin" class="on" title="' + esc(TXT.libera) + '" aria-label="' + esc(TXT.libera) + '" aria-pressed="true">' + PIN + '</button>' : btn("pin", TXT.fissa, PIN)) + '</div>') +
-      '<div class="vis">' + btn("focus", TXT.focus, EYE) + (bloccata() ? '' : btn("close", TXT.chiudi, ICLOSE)) + '</div>' +
+      /* la campanella sta con l'occhio: sono le due cose che guardi senza
+         aprire lo stick. Accesa quando il promemoria c'e' gia'. */
+      '<div class="vis">' +
+        (bloccata() ? ''
+          : i.rem && i.rem.at
+            ? '<button type="button" data-a="rem" class="on" title="' + esc(quandoScritto(i.rem)) + '" aria-label="' + esc(TXT.promemoria) + '">' + BELL + '</button>'
+            : btn("rem", TXT.promemoria, BELL)) +
+        btn("focus", TXT.focus, EYE) +
+        (open && !bloccata() ? btn("close", TXT.chiudi, ICLOSE) : '') + '</div>' +
       /* in basso a sinistra: lo toglie da questa vista senza cancellarlo.
          Torna dal pannello "Stick", dove la sua casella e' rimasta li' */
       (bloccata() ? '' : '<div class="nasc">' + btn("nascondi", TXT.nascondi, OCCHIOX) + '</div>') +
-      '<div class="acts">' +
-        (i.rem && i.rem.at
-          ? '<button type="button" data-a="rem" class="on" title="' + esc(quandoScritto(i.rem)) + '" aria-label="' + esc(TXT.promemoria) + '">' + BELL + '</button>'
-          : btn("rem", TXT.promemoria, BELL)) +
-        btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
+      '<div class="acts">' + btn("edit", TXT.modifica, PEN) + btn("copia", TXT.copiaStick, ICOPY) + btn("taglia", TXT.tagliaStick, SCISSORS) + btn("del", TXT.elimina, TRASH) + '</div>' +
+      /* da chiuso i quattro comandi non ci stanno: ci sta un punto solo che
+         li apre. Prima, per cambiare uno stick, bisognava aprirlo. */
+      (bloccata() ? '' : '<div class="piu">' + btn("piu", TXT.altro, PUNTINI) + '</div>') +
       (mano && open ? RZ.replace(/<span class="rz/g, '<span title="' + esc(TXT.ridimensiona) + '" class="rz') : '') + (mano && !fissato(i.id) ? MVS : '');
     c.addEventListener("click", function(e){
       if (Date.now() - lastDrag < 350 || e.target.closest(".rz")) return;
@@ -2985,6 +3047,7 @@ function renderGrid(){
       if (a === "focus"){ apriFocus(i.id); return; }
       if (a === "nascondi"){ e.stopPropagation(); nascondi(i.id); toast(fmt(TXT.nascostoTo, i.k)); return; }
       if (a === "rem"){ e.stopPropagation(); apriRem(i, ab); return; }
+      if (a === "piu"){ e.stopPropagation(); apriPiu(i, ab); return; }
       if (a === "edit"){ openForm(i); return; }
       if (a === "del"){
         e.stopPropagation();

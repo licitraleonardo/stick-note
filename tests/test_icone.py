@@ -12,9 +12,11 @@ with sync_playwright() as p:
     card(pg, "CR").click(); pg.wait_for_timeout(200)
     c = card(pg, "CR"); cb = c.bounding_box(); ab = c.locator(".acts").bounding_box()
     check(f"icone in basso a destra ({ab['x'] + ab['width']:.0f}/{cb['x'] + cb['width']:.0f}, {ab['y'] + ab['height']:.0f}/{cb['y'] + cb['height']:.0f})", cb["x"] + cb["width"] - (ab["x"] + ab["width"]) < 20 and cb["y"] + cb["height"] - (ab["y"] + ab["height"]) < 20)
-    # cinque: campanella, modifica, copia, taglia, elimina. La campanella e' arrivata
-    # col promemoria, ed e' un'icona come le altre: nella riga non entra mai una parola
-    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 5)
+    # quattro in basso: modifica, copia, taglia, elimina. La campanella e' salita
+    # in alto con l'occhio, perche' il promemoria lo guardi senza aprire lo stick
+    check("niente testo nei pulsanti", c.locator(".acts").inner_text().strip() == "" and c.locator(".acts button svg").count() == 4)
+    check("la campanella sta in alto con l'occhio",
+          c.locator(".vis [data-a=rem]").count() == 1 and c.locator(".acts [data-a=rem]").count() == 0)
     # anche i comandi in basso se ne vanno quando il mouse non e' sullo stick
     opa = lambda: c.locator(".acts").evaluate("e => getComputedStyle(e).opacity")
     c.hover(); pg.wait_for_timeout(250); sopra = opa()
@@ -23,11 +25,16 @@ with sync_playwright() as p:
     check(f"i comandi in basso vanno via senza mouse ({sopra} → {opa()}) tenendosi il posto ({alto:.0f} px)",
           sopra == "1" and opa() == "0" and abs(c.locator(".acts").bounding_box()["height"] - alto) < 1)
     vb = c.locator(".vis").bounding_box()
-    check(f"occhio e rimpicciolisci in alto a destra, la puntina a sinistra ({vb['x'] + vb['width']:.0f}/{cb['x'] + cb['width']:.0f})",
-          c.locator(".vis button svg").count() == 2 and c.locator(".fix button svg").count() == 1
+    # tre da aperto: campanella, occhio, rimpicciolisci. Da chiuso due, perche'
+    # "chiudi" su uno stick gia' chiuso non farebbe niente
+    check(f"campanella, occhio e rimpicciolisci in alto a destra, la puntina a sinistra ({vb['x'] + vb['width']:.0f}/{cb['x'] + cb['width']:.0f})",
+          c.locator(".vis button svg").count() == 3 and c.locator(".fix button svg").count() == 1
           and c.locator(".fix").bounding_box()["x"] < cb["x"] + cb["width"] / 2 and cb["x"] + cb["width"] - (vb["x"] + vb["width"]) < 20 and vb["y"] - cb["y"] < 20)
     c.locator(".vis [data-a=close]").click(); pg.wait_for_timeout(150)
     check("chiudi: torna piccolo", "open" not in card(pg, "CR").get_attribute("class"))
+    check("e da chiuso restano campanella e occhio",
+          card(pg, "CR").locator(".vis button svg").count() == 2
+          and card(pg, "CR").locator(".vis [data-a=close]").count() == 0)
     card(pg, "CR").click(); card(pg, "CR").locator("[data-a=edit]").click(); pg.wait_for_timeout(150)
     check("matita: apre la modifica", pg.locator("#form").is_visible() and pg.locator("#fk").input_value() == "CR")
     pg.click("#fCancel"); pg.wait_for_timeout(150)
