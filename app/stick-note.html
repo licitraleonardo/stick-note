@@ -5170,6 +5170,14 @@ function annullaVoce(){ regButta = true; fermaVoce(); }
    casella per volta: lo stato sta qui, non nella casella. */
 var detta = null, dettaCtx = null, dettaNodo = null, dettaFlusso = null, dettaTick = null;
 var dettaPausa = false, dettaDa = 0, dettaSec = 0, dettaPoi = null, dettaAspetta = null;
+/* Dietro c'e' un servizio che manda la trascrizione a turno finito, non parola
+   per parola: senza far niente, il testo comparirebbe solo quando smetti di
+   parlare. Quindi si chiude il turno da soli ogni tanto, e quello detto fin li'
+   arriva. Sei secondi: abbastanza perche' una frase finisca, poco perche' non
+   sembri morto. Il turno si taglia solo se e' passato dell'audio: a buffer
+   vuoto il servizio risponde con un errore, e qui un errore chiude tutto. */
+var DETTA_OGNI = 6000;
+var dettaDaTagliare = false, dettaRitmo = null;
 var dettaBase = "", dettaFisso = "", dettaOrdine = [], dettaPz = {}, dettaScarta = {};
 var DETTA_RATE = 24000;                                  /* la sessione di trascrizione accetta solo questo */
 var CASELLE = [], dettaQui = null;
@@ -5219,6 +5227,7 @@ function dettaViva(){ return !!detta; }
    audio nuovo il server non lo gira: a buffer vuoto OpenAI risponderebbe con un
    errore, e qui un errore vuol dire "dettatura finita". */
 function dettaTaglia(){
+  dettaDaTagliare = false;          /* tagliato adesso: il prossimo giro aspetta altro audio */
   if (detta && detta.readyState === 1)
     try { detta.send(JSON.stringify({ t: "taglia" })); } catch(e){}
 }
@@ -5308,6 +5317,8 @@ function dettaRiceve(m){
    l'ultima trascrizione (o dopo un po', se non arriva). */
 function dettaChiudi(poi){
   if (dettaTick){ clearInterval(dettaTick); dettaTick = null; }
+  if (dettaRitmo){ clearInterval(dettaRitmo); dettaRitmo = null; }
+  dettaDaTagliare = false;
   if (dettaNodo){ try { dettaNodo.disconnect(); } catch(e){} dettaNodo = null; }
   if (dettaCtx){ try { dettaCtx.close(); } catch(e){} dettaCtx = null; }
   if (dettaFlusso){ dettaFlusso.getTracks().forEach(function(t){ t.stop(); }); dettaFlusso = null; }
@@ -5416,12 +5427,21 @@ function dettaMicrofono(w){
     dettaNodo = dettaCtx.createScriptProcessor(4096, 1, 1);
     dettaNodo.onaudioprocess = function(e){
       if (!detta || dettaPausa) return;
-      try { detta.send(JSON.stringify({ t: "a", b: dettaB64(e.inputBuffer.getChannelData(0)) })); } catch(x){}
+      try {
+        detta.send(JSON.stringify({ t: "a", b: dettaB64(e.inputBuffer.getChannelData(0)) }));
+        dettaDaTagliare = true;
+      } catch(x){}
     };
     fonte.connect(dettaNodo); dettaNodo.connect(dettaCtx.destination);
     dettaDa = Date.now(); dettaSec = 0; dettaPausa = false;
     dettaSegno(); dettaOrologio(); dettaPronto();
     dettaTick = setInterval(dettaOrologio, 500);
+    dettaDaTagliare = false;
+    dettaRitmo = setInterval(function(){
+      if (!detta || dettaPausa || !dettaDaTagliare) return;
+      dettaDaTagliare = false;
+      dettaTaglia();
+    }, DETTA_OGNI);
   }, function(){
     detta = null; try { w.close(); } catch(e){}
     dettaSegno();

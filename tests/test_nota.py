@@ -322,6 +322,29 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
     ctx.close()
 
+    # ---- il turno si chiude da solo ogni tanto, se no il testo arriva alla fine ----
+    # Dietro c'e' un servizio che trascrive a turno finito. Senza tagliare,
+    # chi parla due minuti non vede niente finche' non smette.
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1200)
+    prima = detto["tagli"]
+    pg.wait_for_timeout(7000)                 # DETTA_OGNI e' 6 s: uno deve passarci
+    dopo = detto["tagli"]
+    check(f"parlando, il turno si chiude da solo ({prima} -> {dopo} tagli)", dopo > prima)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    ctx.close()
+
+    # ---- ma a microfono fermo non si taglia a vuoto: sarebbe un errore ----
+    ctx, pg, visti, detto = apri()
+    detta(pg); pg.wait_for_timeout(1000)
+    pg.click("#nota .tb.pau"); pg.wait_for_timeout(300)     # in pausa: non arriva audio
+    fermo = detto["tagli"]
+    pg.wait_for_timeout(7000)
+    check(f"in pausa il turno non si tocca ({fermo} -> {detto['tagli']} tagli)",
+          detto["tagli"] == fermo)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(600)
+    ctx.close()
+
     # ---- pausa, cancello un pezzo, riparto: la dettatura non muore ----
     # era il bug: con turn_detection a null l'item e' uno solo per tutta la sessione,
     # e la prima correzione a mano scartava per sempre tutto quello che veniva dopo
