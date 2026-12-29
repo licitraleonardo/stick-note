@@ -134,6 +134,13 @@ with sync_playwright() as p:
     check("senza spesa lo dice invece di disegnare il vuoto",
           pg.locator("#coGiorni .covuoto").count() == 1)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+
+    # ---- un giorno solo non deve diventare un lastrone ----
+    MODO["giorni"] = [{"giorno": "2026-12-29", "spesa": 0.08, "tua": 0.08}]
+    apri_menu(); pg.locator('#menu [data-m="consumi"]').click(); pg.wait_for_timeout(400)
+    larga = pg.evaluate("""() => document.querySelector('#coGiorni .cog').getBoundingClientRect().width""")
+    check("con un giorno solo la colonna resta una colonna", 0 < larga <= 30)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     MODO["giorni"] = GIORNI
 
     # ---- il server non risponde ----

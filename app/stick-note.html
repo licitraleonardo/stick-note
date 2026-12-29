@@ -190,7 +190,10 @@ button{-webkit-tap-highlight-color:transparent}
 .cogiorni{margin-top:16px}
 .cotit{font-size:12.5px;color:var(--muted);margin-bottom:6px}
 .cograf{display:flex;align-items:flex-end;gap:4px;height:64px;padding-top:2px}
-.cog{position:relative;flex:1;min-width:6px;border-radius:3px 3px 0 0;background:var(--muted);opacity:.35;display:block}
+/* Il massimo serve per i primi giorni: con una colonna sola, flex:1 la
+   allargava per tutto il pannello e sembrava un rettangolo grigio, non un
+   grafico. Il minimo serve con due settimane dentro. */
+.cog{position:relative;flex:1 1 0;min-width:6px;max-width:26px;border-radius:3px 3px 0 0;background:var(--muted);opacity:.35;display:block}
 .cog b{position:absolute;left:0;bottom:0;width:100%;border-radius:3px 3px 0 0;background:var(--fg);opacity:.9}
 .covuoto{margin:0;font-size:13px;color:var(--muted)}
 /* il gruppo in basso a destra: il "+" c'e' sempre, appunto e dettatura solo col backend.
