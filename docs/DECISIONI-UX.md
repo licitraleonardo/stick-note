@@ -147,6 +147,11 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - **I dati restano come sono.** Si traduce l'interfaccia, non quello che hai scritto tu: i nomi dei gruppi, delle categorie e degli stick non si toccano.
 - **I test dicono a voce alta in che lingua leggono** (`?lingua=it` nell'indirizzo). Se leggessero la lingua di partenza e questa cambiasse, i test proverebbero una pagina diversa da quella pubblicata — lo stesso difetto per cui la bacheca online era rimasta senza i suoi pulsanti.
 
+## Ogni bacheca ha il suo posto nel browser
+- **Le chiavi in `localStorage` portano il nome di chi le ha scritte.** Senza, due persone sullo stesso computer si passavano la bacheca: la pagina riempie il browser solo quando il server ha qualcosa da dare, quindi chi entrava con un account nuovo trovava quella di prima e al primo salvataggio gliela spediva su come propria.
+- **Il nome è un'impronta corta, non l'identificativo.** Finisce nell'HTML, e nell'HTML non deve esserci scritto chi sei.
+- **La bacheca di casa resta senza prefisso.** Chi ce l'ha nel browser da prima di tutto questo non deve vedersela sparire per una riga di codice.
+
 ## Il Box di chi entra, non quello di chi ospita
 - **«Collega il tuo Box» nel menu.** Un connettore Sprites è dell'organizzazione Fly, non di chi si iscrive: con quello solo, tutti leggerebbero la cartella del padrone di casa. Chi vuole la sua la collega con un OAuth normale, e da quel momento «Da Box» mostra la sua.
 - **Chi non collega niente vede la cartella della demo.** Non è un ripiego: è come un giudice, o chiunque passi, può provare «Da Box» senza avere un account Box. Ed è il connettore Sprites su cui l'entry è costruita. Le due strade convivono.
