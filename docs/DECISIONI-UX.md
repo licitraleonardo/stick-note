@@ -147,6 +147,10 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - **I dati restano come sono.** Si traduce l'interfaccia, non quello che hai scritto tu: i nomi dei gruppi, delle categorie e degli stick non si toccano.
 - **I test dicono a voce alta in che lingua leggono** (`?lingua=it` nell'indirizzo). Se leggessero la lingua di partenza e questa cambiasse, i test proverebbero una pagina diversa da quella pubblicata — lo stesso difetto per cui la bacheca online era rimasta senza i suoi pulsanti.
 
+## Uscire vuol dire uscire
+- **«Esci» porta via la sessione e anche il token.** Prima andava via solo la sessione: il token restava, riprendeva il sopravvento, e si atterrava dentro la bacheca condivisa piena di roba. Corretto a rigore — sei uscito dal profilo, resta l'accesso che avevi prima — ma «esci» che ti deposita in un'altra stanza non è quello che uno si aspetta. Si aspetta una porta chiusa.
+- **Alla bacheca condivisa si torna col link.** È il modo in cui ci si entra la prima volta: non serve che ci sia anche una scorciatoia nascosta dentro l'uscita.
+
 ## Ogni bacheca ha il suo posto nel browser
 - **Le chiavi in `localStorage` portano il nome di chi le ha scritte.** Senza, due persone sullo stesso computer si passavano la bacheca: la pagina riempie il browser solo quando il server ha qualcosa da dare, quindi chi entrava con un account nuovo trovava quella di prima e al primo salvataggio gliela spediva su come propria.
 - **Il nome è un'impronta corta, non l'identificativo.** Finisce nell'HTML, e nell'HTML non deve esserci scritto chi sei.
