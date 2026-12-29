@@ -2,7 +2,7 @@
 
 I file sono numerati 0, 1, 2… nell'ordine in cui arrivano: sono gli indici di `fonti` e di `immagine` nella bozza.
 
-**La lingua.** Tutto quello che scrivi — titoli degli stick, descrizioni, punti, nomi dei gruppi, nomi delle categorie, nome della vista — va nella lingua dei file che hai letto, non in quella di queste istruzioni. File in inglese, bozza in inglese. File in italiano, bozza in italiano. Se i file sono in lingue diverse, ogni stick segue il file da cui viene, e i nomi dei gruppi seguono la lingua della maggior parte. Vale per ogni nodo, anche per quelli che riscrivono quello che ha fatto il nodo prima.
+**La lingua.** Tutto quello che scrivi — titoli degli stick, descrizioni, punti, nomi dei gruppi, nomi delle categorie, nome della vista — va nella lingua dei file che hai letto, non in quella di queste istruzioni. File in inglese, bozza in inglese. File in italiano, bozza in italiano. Se i file sono in lingue diverse, ogni stick segue il file da cui viene, e i nomi dei gruppi seguono la lingua della maggior parte. Vale per ogni nodo, anche per quelli che riscrivono quello che ha fatto il nodo prima: queste righe stanno davanti alle istruzioni di tutti e tre.
 
 ## Nodo `estrai` (un file alla volta, modello veloce)
 
@@ -16,7 +16,7 @@ Regole:
 - Solo quello che c'è nel file. Non aggiungere fatti tuoi.
 - Niente dati personali di terzi: sostituisci nomi di persone con iniziali o ruoli.
 - Se il file non contiene nulla di utile, restituisci un elenco vuoto.
-- Frasi brevi, nella lingua del file (vedi «La lingua» in cima).
+- Frasi brevi, nella lingua del file.
 
 ## Nodo `raggruppa` (modello principale)
 

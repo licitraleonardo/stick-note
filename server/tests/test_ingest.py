@@ -340,3 +340,31 @@ def test_i_minuti_entrano_nel_tetto_di_spesa(con_chiave, con_openai, chiedi_fint
     TestClient(app).post("/api/ingest", files=[AUDIO], headers=CLIENTE)
     atteso = 30 * costi.PREZZO_AUDIO_MIN * config.USD_EUR  # mezz'ora
     assert round(app.state.quota.spesa_oggi(), 4) == round(atteso, 4)
+
+
+# --- le regole che valgono per tutti i nodi devono arrivare a tutti i nodi ---
+
+def test_il_preambolo_del_prompt_arriva_a_ogni_nodo():
+    """Quello prima del primo "## " finiva nel cestino senza dire niente.
+
+    La regola sulla lingua era scritta li', e il nodo che legge i file si
+    ritrovava in mano solo un rimando a un testo che non aveva: da un
+    contratto inglese usciva un gruppo intitolato "Progetto pilot".
+    """
+    from app import prompt
+    sez = prompt.sezioni("ingest")
+    assert "_comune" in sez, "il preambolo si perde di nuovo"
+    assert not sez["_comune"].startswith("#"), "il titolo del documento non e' un'istruzione"
+    valori = {"indice": "0", "tipo": "testo", "contesto": "",
+              "nome_vista": "V", "errori_precedenti": ""}
+    for nodo in ("estrai", "raggruppa", "componi"):
+        testo = I._system(sez, nodo, valori)
+        assert "lingua dei file" in testo, nodo + " non sa in che lingua scrivere"
+        assert prompt.riempi(sez[nodo], valori) in testo, nodo + " ha perso le sue istruzioni"
+
+
+def test_senza_preambolo_il_prompt_resta_quello_di_prima():
+    """nota.md e onboarding.md hanno in cima solo il titolo: niente da aggiungere."""
+    from app import prompt
+    for nome in ("nota", "onboarding"):
+        assert "_comune" not in prompt.sezioni(nome)

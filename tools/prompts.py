@@ -15,6 +15,17 @@ def sezioni(percorso):
     with open(percorso, encoding="utf-8") as f:
         testo = f.read()
     fuori = {}
+    # Quello che sta prima del primo "## " finiva nel cestino, e chi scriveva
+    # una regola in cima al file la vedeva sparire senza un errore: e'
+    # successo con la regola sulla lingua, e il nodo che legge i file si e'
+    # ritrovato in mano solo un rimando a un testo che non aveva. Adesso
+    # diventa "_comune", tolto il titolo del documento, e i nodi che vogliono
+    # una regola valida per tutti se la mettono davanti.
+    prima = re.split(r"^## +", testo, flags=re.M)[0]
+    comune = "\n".join(r for r in prima.splitlines()
+                       if not r.startswith("# ")).strip()
+    if comune:
+        fuori["_comune"] = comune
     for pezzo in re.split(r"^## +", testo, flags=re.M)[1:]:
         titolo, _, corpo = pezzo.partition("\n")
         dentro = re.search(r"`([^`]+)`", titolo)

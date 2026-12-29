@@ -64,6 +64,15 @@ def _blocchi(p):
         return [{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": b64}}]
     return [{"type": "text", "text": p["testo"]}]
 
+def _system(sez, nome, valori):
+    """Le istruzioni di un nodo, con davanti quelle che valgono per tutti."""
+    testo = sez[nome]
+    comune = sez.get("_comune")
+    if comune:
+        testo = comune + "\n\n" + testo
+    return prompt.riempi(testo, valori)
+
+
 def nodo_prepara(stato: StatoIngest) -> StatoIngest:
     pezzi = []
     for i, f in enumerate(stato.get("arrivati") or []):
@@ -129,7 +138,7 @@ def nodo_estrai(stato: StatoIngest, chiedi: Callable, avvisa: Callable) -> Stato
     totale, costo, appunti, guaio = len(pezzi), 0.0, [], None
 
     def uno(p):
-        system = prompt.riempi(sez["estrai"], {"indice": str(p["indice"]), "tipo": p["tipo"]})
+        system = _system(sez, "estrai", {"indice": str(p["indice"]), "tipo": p["tipo"]})
         modello = config.MODEL_VISION if p["tipo"] in ("immagine", "pdf") else config.MODEL_FAST
         return chiedi(modello, system, [{"role": "user", "content": p["blocchi"]}], schemi.APPUNTI)
 
@@ -175,7 +184,7 @@ def _appunti_a_testo(appunti, con_dettagli):
 
 def nodo_raggruppa(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
     sez = prompt.sezioni("ingest")
-    system = prompt.riempi(sez["raggruppa"], {"contesto": prompt.contesto_a_testo(stato.get("contesto"))})
+    system = _system(sez, "raggruppa", {"contesto": prompt.contesto_a_testo(stato.get("contesto"))})
     utente = "Appunti:\n" + _appunti_a_testo(stato.get("appunti") or [], False)
     try:
         piano, costo = chiedi(config.MODEL_MAIN, system, [{"role": "user", "content": utente}], schemi.RAGGRUPPA)
@@ -186,7 +195,7 @@ def nodo_raggruppa(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
 def nodo_componi(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
     sez = prompt.sezioni("ingest")
     prima = stato.get("errori") or []
-    system = prompt.riempi(sez["componi"], {
+    system = _system(sez, "componi", {
         "nome_vista": stato.get("vista") or vista_di_oggi(),
         "errori_precedenti": ("\nLa bozza di prima aveva questi problemi, correggili:\n- "
                               + "\n- ".join(prima)) if prima else "",
