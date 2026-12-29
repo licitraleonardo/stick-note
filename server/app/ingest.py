@@ -10,7 +10,7 @@ from typing import Any, Callable, Dict, List, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from . import audio as AU, bozza, claude, config, costi, prompt, schemi
+from . import audio as AU, bozza, claude, config, costi, lingua as LG, prompt, schemi
 from .claude import ErroreModello
 
 TIPI_IMG = ("image/jpeg", "image/png", "image/gif", "image/webp")
@@ -64,6 +64,13 @@ def _blocchi(p):
         return [{"type": "document", "source": {"type": "base64", "media_type": "application/pdf", "data": b64}}]
     return [{"type": "text", "text": p["testo"]}]
 
+IN_CHE_LINGUA = {
+    "italiano": "I file sono in italiano: scrivi in italiano.",
+    "inglese": "I file sono in inglese: scrivi in inglese, non in italiano.",
+    "": "Guarda tu in che lingua sono i file e scrivi in quella.",
+}
+
+
 def _system(sez, nome, valori):
     """Le istruzioni di un nodo, con davanti quelle che valgono per tutti."""
     testo = sez[nome]
@@ -71,6 +78,16 @@ def _system(sez, nome, valori):
     if comune:
         testo = comune + "\n\n" + testo
     return prompt.riempi(testo, valori)
+
+
+def _lingua_dei_pezzi(stato):
+    """La lingua dei file di questo giro, per i nodi che riscrivono.
+
+    I PDF e le immagini qui non hanno testo - vanno al modello come
+    allegati - quindi contano solo quelli che ce l'hanno. Se non ne resta
+    nessuno si torna "" e decide il modello, che il file ce l'ha davanti.
+    """
+    return LG.di_piu([p.get("testo") or "" for p in (stato.get("pezzi") or [])])
 
 
 def nodo_prepara(stato: StatoIngest) -> StatoIngest:
@@ -138,7 +155,9 @@ def nodo_estrai(stato: StatoIngest, chiedi: Callable, avvisa: Callable) -> Stato
     totale, costo, appunti, guaio = len(pezzi), 0.0, [], None
 
     def uno(p):
-        system = _system(sez, "estrai", {"indice": str(p["indice"]), "tipo": p["tipo"]})
+        system = _system(sez, "estrai", {
+            "indice": str(p["indice"]), "tipo": p["tipo"],
+            "lingua": IN_CHE_LINGUA[LG.qual_e(p.get("testo") or "")]})
         modello = config.MODEL_VISION if p["tipo"] in ("immagine", "pdf") else config.MODEL_FAST
         return chiedi(modello, system, [{"role": "user", "content": p["blocchi"]}], schemi.APPUNTI)
 
@@ -184,7 +203,9 @@ def _appunti_a_testo(appunti, con_dettagli):
 
 def nodo_raggruppa(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
     sez = prompt.sezioni("ingest")
-    system = _system(sez, "raggruppa", {"contesto": prompt.contesto_a_testo(stato.get("contesto"))})
+    system = _system(sez, "raggruppa", {
+        "contesto": prompt.contesto_a_testo(stato.get("contesto")),
+        "lingua": IN_CHE_LINGUA[_lingua_dei_pezzi(stato)]})
     utente = "Appunti:\n" + _appunti_a_testo(stato.get("appunti") or [], False)
     try:
         piano, costo = chiedi(config.MODEL_MAIN, system, [{"role": "user", "content": utente}], schemi.RAGGRUPPA)
@@ -196,6 +217,7 @@ def nodo_componi(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
     sez = prompt.sezioni("ingest")
     prima = stato.get("errori") or []
     system = _system(sez, "componi", {
+        "lingua": IN_CHE_LINGUA[_lingua_dei_pezzi(stato)],
         "nome_vista": stato.get("vista") or vista_di_oggi(),
         "errori_precedenti": ("\nLa bozza di prima aveva questi problemi, correggili:\n- "
                               + "\n- ".join(prima)) if prima else "",
