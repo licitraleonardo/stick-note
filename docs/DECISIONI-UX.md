@@ -146,3 +146,21 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - **I due dizionari hanno per forza le stesse voci**: c'è un test che lo controlla. Una voce tradotta a metà non darebbe errore, darebbe una scritta vuota sullo schermo — il tipo di difetto che si vede solo in produzione.
 - **I dati restano come sono.** Si traduce l'interfaccia, non quello che hai scritto tu: i nomi dei gruppi, delle categorie e degli stick non si toccano.
 - **I test dicono a voce alta in che lingua leggono** (`?lingua=it` nell'indirizzo). Se leggessero la lingua di partenza e questa cambiasse, i test proverebbero una pagina diversa da quella pubblicata — lo stesso difetto per cui la bacheca online era rimasta senza i suoi pulsanti.
+
+## I file che arrivano da un deposito
+- **"Da Box" sta dentro "Carica e riassumi", accanto a "Scegli".** Sono la stessa cosa — dammi dei file — e chi ne ha quattro sul disco e due in cartella li mescola in una lista sola. Un pulsante a parte in cima alla bacheca avrebbe suggerito un'altra funzione, che non è.
+- **Si spunta quello che si vuole, e basta.** Un agente che prende tutto quello che trova in una cartella decide al posto tuo: in una cartella di lavoro ci sono file che in bacheca non ci vuoi, e una volta che sono dentro toglierli è lavoro tuo. Niente "prendi tutto", neanche come scorciatoia: se te ne servono dieci, dieci clic sono il prezzo giusto per non doverne disfare dieci.
+- **Quelli già letti restano in elenco, segnati e non spuntati.** Nasconderli sembrerebbe che la cartella si sia svuotata; spuntarli li rifarebbe a ogni giro. Si vedono, si capisce perché sono lì, e se uno lo vuoi rifare apposta lo spunti tu.
+- **Al server vanno gli identificativi, non i byte.** Un PDF da venti mega non deve fare il giro dal computer di chi sceglie solo per tornare al server che ce l'ha già a portata di mano.
+- **Il chip compare solo se il server ha una cartella.** Senza, il pannello è quello di sempre: un pulsante che non può funzionare è peggio di nessun pulsante.
+
+## L'agente che gira da solo
+- **"Sincronizza la cartella" è una spunta nel menu, spenta di default.** Un agente che riempie la bacheca mentre non ci sei è la cosa che fa dire "ah però"; è anche la cosa che ti fa trovare trenta stick che non hai chiesto. Si accende apposta.
+- **Accesa, l'agente guarda e lo dice. Non scrive.** Una volta al giorno: se in cartella è arrivato qualcosa parte un'email con i nomi, e aprendo la bacheca una riga in basso chiede se vuoi sceglierli, con un pulsante che porta dritto all'elenco. La domanda si fa una volta al giorno: una cartella di lavoro riceve file tutto il giorno, e una domanda per file sarebbe peggio di nessuna domanda.
+- **Il pulsante della domanda apre i due pannelli al posto tuo** — "Carica e riassumi", poi la cartella — invece di spiegarti dove sono.
+
+## Più bacheche, uscire, cancellarsi
+- **Entrare, uscire, sincronizzare, le proprie bacheche e chiudere il profilo stanno nel menu "⋯"**, non in pulsanti sparsi: riguardano tutte il server, che l'app da sola non ha. Chi serve la pagina le passa all'app (`window.snVoci`), che le disegna dove stanno le altre voci. L'ordine è fisso anche se le risposte arrivano in ordine sparso, se no il menu cambierebbe da una ricarica all'altra.
+- **Un account può avere più bacheche**, separate per davvero. Si cambia ricaricando: l'app legge tutto all'avvio, e fingere di cambiarle sotto vorrebbe dire lasciarle mescolate. Quale si guarda sta nell'indirizzo, così due finestre possono stare aperte su due bacheche diverse.
+- **La prima bacheca non si butta: si chiude il profilo.** Sono due cose diverse e devono costare due gesti diversi. Chiudere il profilo porta via tutto — bacheche, immagini, sessione — e lo dice prima, perché non si torna indietro.
+- **La porta dice chi tiene la password.** Una riga sotto al pulsante: non spiega la schermata, dice a chi stai per dare la password, che è l'unica cosa che uno vuole sapere prima di premere.
