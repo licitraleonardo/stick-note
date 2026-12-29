@@ -2377,7 +2377,18 @@ function renderMenu(){
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
     '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
     (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
+    voceAccesso() +
     '<div class="lingue">' + bandiera("en") + bandiera("it") + '</div>';
+}
+/* Entrare e uscire riguardano il server, che l'app da sola non ha: se c'e'
+   qualcuno fuori che se ne occupa, si prende la sua voce e la si mette qui,
+   nel menu, invece di lasciargli piantare un pulsante sopra gli stick.
+   Il menu si ricostruisce a ogni apertura, quindi la voce e' sempre fresca. */
+function voceAccesso(){
+  var a = window.snAccesso;
+  if (!a || !a.voce) return "";
+  return '<button type="button" class="it" data-m="accesso"><span class="nm">' +
+    esc(a.voce) + '</span></button>';
 }
 function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
@@ -2416,6 +2427,7 @@ menu.addEventListener("click", function(e){
   if (m === "onboarding") apriOnboarding();
   if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
   if (m === "chiave") apriChiave();
+  if (m === "accesso" && window.snAccesso) window.snAccesso.fai();
 });
 document.addEventListener("click", function(){ closePops(); });
 
