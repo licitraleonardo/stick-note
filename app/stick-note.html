@@ -175,6 +175,24 @@ button{-webkit-tap-highlight-color:transparent}
 .chbox .mtxt{margin:0}
 .chi{min-height:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
 .chnota{margin:0;font-size:13px;line-height:1.4}
+/* I consumi. I colori sono quelli del tema (--fg, --muted, --line, --hover):
+   la barra e' il colore del testo smorzato, la tua parte e' il testo pieno,
+   cosi' le due si distinguono in chiaro e in scuro senza un colore nuovo. */
+.cooggi{margin:14px 0 4px}
+.corig{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:12.5px}
+.conm{font-weight:600;font-size:14px}
+.cosp,.coaz{color:var(--muted)}
+.cotua{color:var(--fg)}
+.cobar{position:relative;height:10px;margin:7px 0 5px;border-radius:5px;background:var(--hover);overflow:hidden}
+.cobar i{position:absolute;left:0;top:0;height:100%;border-radius:5px}
+.cotot{background:var(--muted);opacity:.45}
+.comia{background:var(--fg);opacity:.85}
+.cogiorni{margin-top:16px}
+.cotit{font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.cograf{display:flex;align-items:flex-end;gap:4px;height:64px;padding-top:2px}
+.cog{position:relative;flex:1;min-width:6px;border-radius:3px 3px 0 0;background:var(--muted);opacity:.35;display:block}
+.cog b{position:absolute;left:0;bottom:0;width:100%;border-radius:3px 3px 0 0;background:var(--fg);opacity:.9}
+.covuoto{margin:0;font-size:13px;color:var(--muted)}
 /* il gruppo in basso a destra: il "+" c'e' sempre, appunto e dettatura solo col backend.
    z-index 20: sopra i menu a tendina (10) e sotto la cornice del trascinamento (30). */
 .fab{position:fixed;right:16px;bottom:16px;z-index:20;display:flex;flex-direction:column;align-items:center;gap:10px}
@@ -703,6 +721,16 @@ body.lb-open{overflow:hidden}
     <button type="button" id="chVia" data-t="chiaveVia"></button>
     <button type="button" id="chChiudi" data-t="annulla"></button>
     <button type="button" class="strong" id="chSalva" data-t="chiaveSalva"></button>
+  </div>
+</div></div>
+
+<div class="modal" id="cons" hidden role="dialog" aria-modal="true" aria-labelledby="coTit"><div class="mbox chbox">
+  <p class="mtxt" id="coTit" data-t="consTitolo"></p>
+  <div id="coOggi" class="cooggi"></div>
+  <div id="coGiorni" class="cogiorni"></div>
+  <p class="obs" id="coStato" hidden></p>
+  <div class="mbtns">
+    <button type="button" class="strong" id="coChiudi" data-t="chiudi"></button>
   </div>
 </div></div>
 
@@ -1254,6 +1282,14 @@ var ITA = {
   sumVistaAttuale: "Vista attuale",
   sumVai: "Riassumi",
   sumRimaste: "Prove rimaste: %s",
+  consTitolo: "Consumi",
+  consOggi: "Oggi",
+  consTua: "la tua parte",
+  consTetto: "su %s al giorno",
+  consAzzera: "Si azzera a mezzanotte UTC",
+  consVuoto: "Ancora niente",
+  consGuaio: "Non riesco a leggere i consumi",
+  consGiorni: "Ultimi giorni",
   somLetti: "Letti %s.",
   somFileUno: "un file",
   somFile: "%s file",
@@ -1511,6 +1547,14 @@ var ENG = {
   sumVistaAttuale: "This view",
   sumVai: "Summarize",
   sumRimaste: "Tries left: %s",
+  consTitolo: "Usage",
+  consOggi: "Today",
+  consTua: "your share",
+  consTetto: "of %s a day",
+  consAzzera: "Resets at midnight UTC",
+  consVuoto: "Nothing yet",
+  consGuaio: "Cannot read the usage",
+  consGiorni: "Recent days",
   somLetti: "Read %s.",
   somFileUno: "one file",
   somFile: "%s files",
@@ -2417,6 +2461,7 @@ function renderMenu(){
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
     '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
     (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
+    (API ? '<button type="button" class="it" data-m="consumi"><span class="nm">' + esc(TXT.consTitolo) + '</span></button>' : '') +
     vociDiFuori() +
     '<div class="lingue">' + bandiera("en") + bandiera("it") + '</div>';
 }
@@ -2473,6 +2518,7 @@ menu.addEventListener("click", function(e){
   if (m === "onboarding") apriOnboarding();
   if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
   if (m === "chiave") apriChiave();
+  if (m === "consumi") apriConsumi();
   if (m.indexOf("fuori") === 0 && window.snVoci){
     var q = window.snVoci[parseInt(m.slice(5), 10)];
     if (q && q.fai) q.fai();
@@ -3924,6 +3970,7 @@ document.addEventListener("keydown", function(e){
   if (!sum.hidden){ if (e.key === "Escape"){ e.preventDefault(); if (sumLavora) sumFerma(); else chiudiSum(); } return; }
   if (!nota.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiNota(); } return; }
   if (!chiave.hidden){ if (e.key === "Escape"){ e.preventDefault(); chiudiChiave(); } return; }
+  if (!cons.hidden){ if (e.key === "Escape"){ e.preventDefault(); cons.hidden = true; } return; }
   if (!ob.hidden){ if (e.key === "Escape" && obCorsa){ e.preventDefault(); obFerma(); } return; }
   if (!prev.hidden){ if (e.key === "Escape"){ e.preventDefault(); closePrev(); } return; }
   if (!modal.hidden){ if (e.key === "Escape"){ e.preventDefault(); closeAsk(); } return; }
@@ -4522,6 +4569,57 @@ var AG = (function(){
   if (!el) return null;
   try { return JSON.parse(el.textContent); } catch(e){ return null; }
 })();
+/* ============ I CONSUMI ============ */
+/* Quanto costa tenere in piedi gli agenti, detto a chi li usa. Serve perche'
+   il freno non e' piu' un numero di prove - quelle sono finite - ma un tetto
+   di spesa: senza vederlo arrivare, un giorno smette di funzionare e non si
+   capisce perche'. Si vede la propria parte dentro il totale, in euro, senza
+   dettaglio per richiesta: basta sapere se sta per finire la benzina. */
+var consM = document.getElementById("cons"), coOggi = document.getElementById("coOggi"),
+    coGiorni = document.getElementById("coGiorni"), coStato = document.getElementById("coStato");
+function euro(n){
+  return (LINGUA === "it" ? "€ " : "€") + (Math.round(n * 100) / 100).toFixed(2).replace(".", LINGUA === "it" ? "," : ".");
+}
+function apriConsumi(){
+  if (!API) return;
+  coOggi.innerHTML = ""; coGiorni.innerHTML = "";
+  coStato.hidden = true;
+  consM.hidden = false;
+  fetch(API.replace(/\/+$/, "") + "/api/consumi?giorni=14",
+        { headers: { "X-Stick-Note-Cliente": cliente() } })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ d ? disegnaConsumi(d) : consGuaio(); }, consGuaio);
+}
+function consGuaio(){
+  coStato.textContent = TXT.consGuaio; coStato.hidden = false;
+}
+function disegnaConsumi(d){
+  var giorni = d.giorni || [], oggi = giorni.length ? giorni[giorni.length - 1] : {spesa: 0, tua: 0};
+  var tetto = d.tetto || 0, quota = tetto ? Math.min(100, oggi.spesa / tetto * 100) : 0;
+  var mia = tetto ? Math.min(100, oggi.tua / tetto * 100) : 0;
+  /* Due barre dentro la stessa riga: la tua parte sopra il totale, cosi' si
+     legge in un colpo "quanto ho consumato io" e "quanto il servizio". */
+  coOggi.innerHTML =
+    '<div class="corig"><span class="conm">' + esc(TXT.consOggi) + '</span>' +
+    '<span class="cosp">' + esc(euro(oggi.spesa)) + ' ' + esc(fmt(TXT.consTetto, euro(tetto))) + '</span></div>' +
+    '<div class="cobar"><i class="cotot" style="width:' + quota.toFixed(1) + '%"></i>' +
+    '<i class="comia" style="width:' + mia.toFixed(1) + '%"></i></div>' +
+    '<div class="corig"><span class="cotua">' + esc(euro(oggi.tua)) + ' ' + esc(TXT.consTua) + '</span>' +
+    '<span class="coaz">' + esc(TXT.consAzzera) + '</span></div>';
+
+  var massimo = 0;
+  giorni.forEach(function(g){ if (g.spesa > massimo) massimo = g.spesa; });
+  if (!massimo){ coGiorni.innerHTML = '<p class="covuoto">' + esc(TXT.consVuoto) + '</p>'; return; }
+  var colonne = giorni.map(function(g){
+    var h = Math.max(2, g.spesa / massimo * 100), hm = g.spesa ? (g.tua / g.spesa * h) : 0;
+    return '<i class="cog" style="height:' + h.toFixed(1) + '%" title="' +
+      esc(g.giorno + "  " + euro(g.spesa)) + '"><b style="height:' + hm.toFixed(1) + '%"></b></i>';
+  }).join("");
+  coGiorni.innerHTML = '<div class="cotit">' + esc(TXT.consGiorni) + '</div>' +
+    '<div class="cograf">' + colonne + '</div>';
+}
+document.getElementById("coChiudi").addEventListener("click", function(){ consM.hidden = true; });
+
 function chiaveTua(){ return (getS(CHKEY) || "").trim(); }
 function suaChiave(){ return !!(chiaveTua() && AG); }
 function apriChiave(){
@@ -4836,8 +4934,11 @@ function apriSum(){
     .then(function(r){ return r.json(); })
     .then(function(d){
       if (sum.hidden) return;
-      sRim.textContent = fmt(TXT.sumRimaste, d.rimaste);   /* la quota si vede solo come numero */
-      sumFinite = !d.rimaste;
+      /* -1 = nessun limite per persona: il freno e' il tetto di spesa, che si
+         vede nei consumi. Allora la riga delle prove non ha niente da dire. */
+      var senzaLimite = d.rimaste < 0;
+      sRim.textContent = senzaLimite ? "" : fmt(TXT.sumRimaste, d.rimaste);
+      sumFinite = !senzaLimite && !d.rimaste;
       sumPronto();
     }, function(){});
 }
@@ -4932,7 +5033,8 @@ function sumInvia(){
     if (sum.hidden) return;
     if (guaio){ sumMostra(false, guaio); return; }
     if (!arrivata || !arrivata.bozza){ sumMostra(false, TXT.obGiu); return; }
-    if (typeof arrivata.rimaste === "number") sRim.textContent = fmt(TXT.sumRimaste, arrivata.rimaste);
+    if (typeof arrivata.rimaste === "number")
+      sRim.textContent = arrivata.rimaste < 0 ? "" : fmt(TXT.sumRimaste, arrivata.rimaste);
     /* "vista attuale" = nessuna vista nuova: i gruppi entrano in quella aperta (CONTRATTO-DATI §3.7) */
     var opz = { soloAggiungi: true, senzaViste: !sumVistaNuova };
     return bozzaToBackup(arrivata.bozza, sumFile.slice(), opz).then(function(bk){

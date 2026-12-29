@@ -6,6 +6,23 @@ sys.path.insert(0, str(SERVER))
 
 import pytest
 
+from app import config as _config
+
+
+@pytest.fixture(autouse=True)
+def con_le_prove():
+    """Le prove per persona sono spente in produzione, accese qui.
+
+    Il meccanismo esiste ancora e va provato: QUOTA_LIBERA e' solo
+    l'interruttore. I test che vogliono il comportamento vero - nessun
+    limite - lo riaccendono da se'.
+    """
+    prima = _config.QUOTA_LIBERA
+    _config.QUOTA_LIBERA = 0
+    yield
+    _config.QUOTA_LIBERA = prima
+
+
 def _fixture(nome):
     return json.loads((RADICE / "tests" / "fixtures" / nome).read_text(encoding="utf-8"))
 

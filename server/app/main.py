@@ -43,12 +43,14 @@ def chi(request, cliente: str) -> str:
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
 def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
-             da_deposito=None) -> FastAPI:
+             da_deposito=None, archivio_quota=None) -> FastAPI:
     _log_acceso()
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
                        allow_methods=["GET", "POST"], allow_headers=["*"])
-    app.state.quota = Quota()
+    # Con un archivio il consumo finisce su disco e diventa uno storico da
+    # mostrare; senza, resta in memoria e si azzera al riavvio.
+    app.state.quota = Quota(archivio_quota)
     app.state.chiama = chiama                  # il grafo si monta a ogni richiesta: porta le fasi con sé
     app.state.chiedi = chiedi or claude.chiedi
     app.state.trascrivi = trascrivi or AU.trascrivi
@@ -71,6 +73,19 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
             raise HTTPException(400, "tipo sconosciuto")
         rimaste = 0 if q.spesa_finita() else q.rimaste(chi(request, cliente), tipo)
         return {"tipo": tipo, "rimaste": rimaste, "totale": q.totale(tipo)}
+
+    @app.get("/api/consumi")
+    def consumi(request: Request, giorni: int = Query(30),
+                cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
+        """Quanto e' costato, giorno per giorno: il tuo consumo dentro il totale.
+
+        Niente nomi e niente dettaglio per richiesta: a chi guarda serve sapere
+        se sta per finire la benzina, non cosa ha chiesto il mese scorso.
+        """
+        q = app.state.quota
+        return {"giorni": q.andamento(chi(request, cliente), max(1, min(90, giorni))),
+                "tetto": config.DAILY_BUDGET_EUR, "oggi": q.spesa_oggi(),
+                "finita": q.spesa_finita(), "libera": bool(config.QUOTA_LIBERA)}
 
     @app.post("/api/onboarding")
     async def onboarding(request: Request, corpo: RichiestaOnboarding,
@@ -120,7 +135,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
                 log.exception("onboarding: il grafo si è fermato")
                 coda.put(("errore", {"codice": getattr(e, "codice", "modello")}))
             finally:
-                q.segna_spesa(costo)                       # i token spesi si pagano comunque
+                q.segna_spesa(costo, id_cliente)           # i token spesi si pagano comunque
                 coda.put(None)
 
         async def manda():
@@ -234,7 +249,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
                             time.monotonic() - partito, speso["euro"], getattr(e, "codice", None) or e)
                 coda.put(("errore", {"codice": getattr(e, "codice", "modello")}))
             finally:
-                q.segna_spesa(speso["euro"])               # i token spesi si pagano comunque
+                q.segna_spesa(speso["euro"], id_cliente)   # i token spesi si pagano comunque
                 coda.put(None)
 
         async def manda():
@@ -297,15 +312,15 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
         except AU.ErroreAudio as e:
             q.rendi(id_cliente, "nota")
             log.warning("nota: trascrizione non riuscita in %.1fs: %s", time.monotonic() - partito, e.codice)
-            q.segna_spesa(speso)
+            q.segna_spesa(speso, id_cliente)
             return JSONResponse(status_code=502, content={"codice": e.codice})
         except Exception as e:
             q.rendi(id_cliente, "nota")              # colpa nostra: la prova non si consuma
             log.warning("nota non riuscita in %.1fs, %.4f euro: %s",
                         time.monotonic() - partito, speso, getattr(e, "codice", None) or e)
-            q.segna_spesa(speso)
+            q.segna_spesa(speso, id_cliente)
             return JSONResponse(status_code=502, content={"codice": getattr(e, "codice", "modello")})
-        q.segna_spesa(speso)
+        q.segna_spesa(speso, id_cliente)
         note = []
         for n in (d.get("note") or [])[:schemi.MAX_NOTE]:
             titolo = str((n or {}).get("titolo") or "").strip()[:60]
@@ -414,7 +429,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
                 if not t.done(): t.cancel()
         finally:
             speso = D.spesa(conto["byte"])
-            q.segna_spesa(speso)
+            q.segna_spesa(speso, id_cliente)
             log.info("dettatura: %.1fs di collegamento, %.1fs di audio, %.4f euro",
                      time.monotonic() - partito, D.secondi(conto["byte"]), speso)
             try: await oa.close()

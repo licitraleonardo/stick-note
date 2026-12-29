@@ -43,6 +43,9 @@ QUOTA_NOTA = _int("QUOTA_NOTA", 10)
 QUOTA_ONBOARDING = _int("QUOTA_ONBOARDING", 2)
 QUOTA_DETTATURA = _int("QUOTA_DETTATURA", 10)     # quante sessioni di dettatura al giorno
 DAILY_BUDGET_EUR = _float("DAILY_BUDGET_EUR", 10.0)
+# Le prove per persona sono spente: il freno e' il tetto di spesa, che e' uno
+# solo e si vede. Vedi il perche' in cima a quota.py. QUOTA_LIBERA=0 le riaccende.
+QUOTA_LIBERA = _int("QUOTA_LIBERA", 1)
 USD_EUR = _float("USD_EUR", 0.92)        # i prezzi dell'API sono in dollari, il tetto in euro
 
 GIRI_VALIDA = _int("GIRI_VALIDA", 2)     # quante volte si rimanda indietro una bozza con errori
