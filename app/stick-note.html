@@ -152,6 +152,21 @@ button{-webkit-tap-highlight-color:transparent}
 .sf .pe{flex:none;opacity:.7}
 .sf .x{flex:none;border:0;background:transparent;color:var(--fg);cursor:pointer;font-weight:700;opacity:.75;padding:0 4px;font-size:15px}
 .sf .x:hover{opacity:1}
+/* la scelta dei file nella cartella: una riga per file, la spunta davanti.
+   Quelli gia' letti restano in lista ma piu' chiari, cosi' si vede che ci
+   sono senza che diano l'impressione di essere da rifare. */
+/* sta sopra al pannello del riassunto, da cui si apre: senza, quello che
+   viene dopo nel documento lo coprirebbe e i clic finirebbero nel vuoto */
+#boxm{z-index:90}
+.bbox{max-width:460px}
+.blist{display:flex;flex-direction:column;gap:2px;max-height:260px;overflow:auto;margin:4px 0 2px}
+.bf{display:flex;align-items:center;gap:9px;font-size:13px;padding:6px 7px;border-radius:7px;cursor:pointer}
+.bf:hover{background:var(--chip)}
+.bf input{flex:none;margin:0;accent-color:var(--fg)}
+.bf .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bf .pe{flex:none;opacity:.65;font-size:12px}
+.bf.letto .nm{opacity:.55}
+.bvuoto{margin:10px 2px;font-size:13px;opacity:.7}
 .sck{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.4;cursor:pointer}
 .sck input{flex:none;margin:2px 0 0;accent-color:var(--fg)}
 .smetti{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
@@ -647,9 +662,18 @@ body.lb-open{overflow:hidden}
 
 <div class="modal" id="prev" hidden role="dialog" aria-modal="true" aria-labelledby="pTxt"><div class="mbox pbox"><p class="mtxt" id="pTxt"></p><div class="psom" id="pSom" hidden></div><div class="plist" id="pList"></div><div class="mbtns" id="pBtns"></div></div></div>
 
+<div class="modal" id="boxm" hidden role="dialog" aria-modal="true" aria-labelledby="bTxt"><div class="mbox bbox">
+  <p class="mtxt" id="bTxt" data-t="boxTitolo"></p>
+  <div class="blist" id="bList"></div>
+  <p class="obs" id="bStato" hidden></p>
+  <div class="mbtns">
+    <button type="button" id="bChiudi" data-t="annulla"></button>
+    <button type="button" class="strong" id="bVai" data-t="boxAggiungi"></button>
+  </div>
+</div></div>
 <div class="modal" id="sum" hidden role="dialog" aria-modal="true" aria-labelledby="sTxt"><div class="mbox sbox">
   <p class="mtxt" id="sTxt" data-t="riassumi"></p>
-  <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button>
+  <div class="szona" id="sZona"><span data-t="sumTrascina"></span><button type="button" class="chip" id="sScegli" data-t="sumScegli"></button><button type="button" class="chip" id="sBox" hidden data-t="boxDa"></button>
     <div class="stipi">
       <span class="sti" data-ta="tipoDoc"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span>
       <span class="sti" data-ta="tipoImg"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 17"/></svg></span>
@@ -1210,6 +1234,13 @@ var ITA = {
   riassumi: "Carica e riassumi",
   sumTrascina: "Trascina i file qui",
   sumScegli: "Scegli",
+  boxDa: "Da Box",
+  boxTitolo: "Scegli dalla cartella",
+  boxLetto: "già letto",
+  boxVuota: "Nella cartella non c'è niente",
+  boxAggiungi: "Aggiungi",
+  boxCarico: "Guardo nella cartella…",
+  boxGuaio: "Non riesco a leggere la cartella",
   sumIncolla: "Scrivi pure qualcosa",
   sumConsenso: "I dati forniti vengono letti da modelli di intelligenza artificiale di Anthropic e OpenAI",
   tipoDoc: "Documenti e PDF",
@@ -1460,6 +1491,13 @@ var ENG = {
   riassumi: "Upload and summarize",
   sumTrascina: "Drag your files here",
   sumScegli: "Choose",
+  boxDa: "From Box",
+  boxTitolo: "Pick from the folder",
+  boxLetto: "already read",
+  boxVuota: "Nothing in the folder",
+  boxAggiungi: "Add",
+  boxCarico: "Looking in the folder…",
+  boxGuaio: "Cannot read the folder",
   sumIncolla: "Write something if you like",
   sumConsenso: "What you provide is read by AI models from Anthropic and OpenAI",
   tipoDoc: "Documents and PDFs",
@@ -2042,7 +2080,9 @@ var OCCHIOX = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="c
 var ICONS = {
   auto:  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
   light: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-  dark:  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+  dark:  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+  /* la spunta delle voci che si accendono e si spengono */
+  si:    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg>'
 };
 function themeMode(){ var m = getS(THKEY); return m === "light" || m === "dark" ? m : "auto"; }
 function isDark(){ return document.documentElement.getAttribute("data-theme") === "dark"; }
@@ -2377,18 +2417,24 @@ function renderMenu(){
     ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
     '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
     (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
-    voceAccesso() +
+    vociDiFuori() +
     '<div class="lingue">' + bandiera("en") + bandiera("it") + '</div>';
 }
-/* Entrare e uscire riguardano il server, che l'app da sola non ha: se c'e'
-   qualcuno fuori che se ne occupa, si prende la sua voce e la si mette qui,
-   nel menu, invece di lasciargli piantare un pulsante sopra gli stick.
-   Il menu si ricostruisce a ogni apertura, quindi la voce e' sempre fresca. */
-function voceAccesso(){
-  var a = window.snAccesso;
-  if (!a || !a.voce) return "";
-  return '<button type="button" class="it" data-m="accesso"><span class="nm">' +
-    esc(a.voce) + '</span></button>';
+/* Entrare, uscire, sincronizzare, cancellarsi: riguardano il server, che l'app
+   da sola non ha. Se c'e' qualcuno fuori che se ne occupa, le sue voci entrano
+   qui nel menu invece di piantare pulsanti sopra gli stick. Il menu si
+   ricostruisce a ogni apertura, quindi sono sempre fresche.
+   Ognuna e' {voce, fai} e, se e' da spuntare, anche ck: true o false. */
+function vociDiFuori(){
+  var v = window.snVoci;
+  if (!v || !v.length) return "";
+  return v.map(function(x, i){
+    if (!x || !x.voce) return "";
+    var segno = x.ck === true ? ICONS.si : (x.ck === false ? '<span class="vuoto"></span>' : "");
+    return '<button type="button" class="it" data-m="fuori' + i + '">' +
+      (segno ? '<span class="ck">' + segno + '</span>' : '') +
+      '<span class="nm">' + esc(x.voce) + '</span></button>';
+  }).join("");
 }
 function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
@@ -2427,7 +2473,10 @@ menu.addEventListener("click", function(e){
   if (m === "onboarding") apriOnboarding();
   if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
   if (m === "chiave") apriChiave();
-  if (m === "accesso" && window.snAccesso) window.snAccesso.fai();
+  if (m.indexOf("fuori") === 0 && window.snVoci){
+    var q = window.snVoci[parseInt(m.slice(5), 10)];
+    if (q && q.fai) q.fai();
+  }
 });
 document.addEventListener("click", function(){ closePops(); });
 
@@ -4711,7 +4760,9 @@ obTesto.addEventListener("input", obPronto);
 /* ============ CARICA E RIASSUMI ============ */
 var sum = $("sum"), sZona = $("sZona"), sFile = $("sFile"), sTesto = $("sTesto"), sList = $("sList"),
     sOk = $("sOk"), sNuova = $("sNuova"), sQui = $("sQui"), sStato = $("sStato"), sRim = $("sRim"), sPeso = $("sPeso"),
-    sVai = $("sVai"), sChiudi = $("sChiudi"), sScegli = $("sScegli"), sumBtn = $("sumBtn");
+    sVai = $("sVai"), sChiudi = $("sChiudi"), sScegli = $("sScegli"), sumBtn = $("sumBtn"),
+    sBox = $("sBox"), boxm = $("boxm"), bList = $("bList"), bStato = $("bStato"),
+    bVai = $("bVai"), bChiudi = $("bChiudi");
 var sumFile = [], sumCorsa = null, sumVistaNuova = true, sumLavora = false, sumFinite = false;
 
 function peso(n){
@@ -4726,7 +4777,7 @@ function sumLista(){
         pe = document.createElement("span"), via = document.createElement("button");
     riga.className = "sf";
     nome.className = "nm"; nome.textContent = f.name;
-    pe.className = "pe"; pe.textContent = peso(f.size);
+    pe.className = "pe"; pe.textContent = (f.box ? "Box · " : "") + peso(f.size);
     via.type = "button"; via.className = "x"; via.textContent = "\u00d7";
     via.setAttribute("aria-label", TXT.annulla);
     via.addEventListener("click", function(){ sumFile.splice(i, 1); sumLista(); sumPronto(); });
@@ -4775,6 +4826,11 @@ function apriSum(){
   sNuova.setAttribute("aria-pressed", "true"); sQui.setAttribute("aria-pressed", "false");
   sumMostra(false, "");
   sum.hidden = false; sScegli.focus();
+  sBox.hidden = true;
+  fetch(API.replace(/\/+$/, "") + "/api/deposito", { headers: { "X-Stick-Note-Cliente": cliente() } })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ boxRoba = (d && d.collegato) ? (d.file || []) : null; sBox.hidden = !boxRoba; })
+    .catch(function(){});
   fetch(API.replace(/\/+$/, "") + "/api/quota?tipo=ingest",
         { headers: { "X-Stick-Note-Cliente": cliente() } })
     .then(function(r){ return r.json(); })
@@ -4844,8 +4900,14 @@ function sumSommario(bozza, bk){
 }
 function sumInvia(){
   if (dettaPrima(sVai, sumInvia)) return;                /* stava dettando qui: prima chiudo il microfono */
-  var modulo = new FormData();
-  sumFile.forEach(function(f){ modulo.append("file", f, f.name); });
+  var modulo = new FormData(), inCartella = [];
+  sumFile.forEach(function(f){
+    /* quelli scelti nella cartella non passano di qui: al server bastano gli
+       id, i byte se li prende lui dal deposito. Un PDF da 20 MB non fa un
+       giro inutile per il computer di chi guarda. */
+    if (f.box) inCartella.push(f.box); else modulo.append("file", f, f.name);
+  });
+  if (inCartella.length) modulo.append("deposito", inCartella.join(","));
   modulo.append("testo", sTesto.value.trim());
   modulo.append("contesto", JSON.stringify(obContesto()));   /* per non rifare gruppi che ci sono già */
   sumCorsa = typeof AbortController === "function" ? new AbortController() : null;
@@ -4887,6 +4949,68 @@ function sumInvia(){
 }
 sumBtn.addEventListener("click", function(e){ e.stopPropagation(); apriSum(); });
 sScegli.addEventListener("click", function(){ sFile.value = ""; sFile.click(); });
+
+/* ---- scegliere dalla cartella ----
+   Una cartella di lavoro ha dentro file che vuoi in bacheca e file che non ci
+   vuoi: l'agente che li prende tutti decide al posto tuo. Qui si spunta.
+   Quelli gia' letti restano in lista, segnati: non si nascondono, perche'
+   magari vuoi rifarne uno apposta, ma non si spuntano da soli. */
+var boxRoba = null, boxSpunte = {};
+
+function boxDisegna(){
+  bList.innerHTML = "";
+  if (!boxRoba || !boxRoba.length){
+    var vuoto = document.createElement("p");
+    vuoto.className = "bvuoto"; vuoto.textContent = TXT.boxVuota;
+    bList.appendChild(vuoto); bVai.disabled = true; return;
+  }
+  boxRoba.forEach(function(f){
+    var riga = document.createElement("label"), ck = document.createElement("input"),
+        nm = document.createElement("span"), pe = document.createElement("span");
+    riga.className = "bf" + (f.letto ? " letto" : "");
+    ck.type = "checkbox"; ck.checked = !!boxSpunte[f.id];
+    ck.addEventListener("change", function(){
+      if (ck.checked) boxSpunte[f.id] = f; else delete boxSpunte[f.id];
+      bVai.disabled = !Object.keys(boxSpunte).length;
+    });
+    nm.className = "nm"; nm.textContent = f.nome;
+    pe.className = "pe"; pe.textContent = (f.letto ? TXT.boxLetto + " · " : "") + peso(f.byte || 0);
+    riga.appendChild(ck); riga.appendChild(nm); riga.appendChild(pe);
+    bList.appendChild(riga);
+  });
+  bVai.disabled = !Object.keys(boxSpunte).length;
+}
+
+function apriBox(){
+  boxSpunte = {};
+  stato(bStato, "", false);
+  boxm.hidden = false;
+  if (boxRoba){ boxDisegna(); return; }
+  bList.innerHTML = ""; bVai.disabled = true;
+  stato(bStato, TXT.boxCarico, true);
+  fetch(API.replace(/\/+$/, "") + "/api/deposito", { headers: { "X-Stick-Note-Cliente": cliente() } })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){
+      stato(bStato, (d && d.errore) ? TXT.boxGuaio : "", false);
+      boxRoba = (d && d.collegato) ? (d.file || []) : [];
+      boxDisegna();
+    })
+    .catch(function(){ stato(bStato, TXT.boxGuaio, false); });
+}
+
+function boxChiudi(){ boxm.hidden = true; }
+
+sBox.addEventListener("click", apriBox);
+bChiudi.addEventListener("click", boxChiudi);
+bVai.addEventListener("click", function(){
+  /* entrano nella stessa lista dei file dal disco: da li' in poi sono uguali,
+     e si tolgono con la stessa x */
+  sumAggiungi(Object.keys(boxSpunte).map(function(id){
+    var f = boxSpunte[id];
+    return { box: id, name: f.nome, size: f.byte || 0 };
+  }));
+  boxChiudi();
+});
 sFile.addEventListener("change", function(){ sumAggiungi(sFile.files); sFile.value = ""; });
 sTesto.addEventListener("input", sumPronto);
 sOk.addEventListener("change", sumPronto);

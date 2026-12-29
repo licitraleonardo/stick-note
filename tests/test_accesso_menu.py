@@ -2,7 +2,7 @@
 
 L'app da sola non sa niente di account: entrare e uscire riguardano un
 server che qui non c'e'. Se pero' qualcuno la monta dietro un backend,
-quel qualcuno mette window.snAccesso e l'app gli fa posto nel suo menu,
+quel qualcuno mette window.snVoci e l'app gli fa posto nel suo menu,
 invece di lasciargli piantare un pulsante sopra gli stick.
 """
 import os
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.goto("file://" + R + "/app/stick-note.html?lingua=it"); pg.wait_for_timeout(300)
     pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
     check("da sola l'app non parla di accesso",
-          pg.locator('#menu [data-m="accesso"]').count() == 0)
+          pg.locator('#menu [data-m="fuori0"]').count() == 0)
     testo_senza = pg.locator("#menu").inner_text()
     check("il menu resta quello di sempre", "Tema" in testo_senza or "tema" in testo_senza.lower())
     pg.keyboard.press("Escape")
@@ -29,10 +29,10 @@ with sync_playwright() as p:
     # --- con qualcuno che la serve, la voce compare e funziona ---
     pg.evaluate("""() => {
       window.__chiamato = 0;
-      window.snAccesso = {voce: "Esci", fai: function(){ window.__chiamato++; }};
+      window.snVoci = [{voce: "Esci", fai: function(){ window.__chiamato++; }}];
     }""")
     pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
-    voce = pg.locator('#menu [data-m="accesso"]')
+    voce = pg.locator('#menu [data-m="fuori0"]')
     check("la voce compare nel menu", voce.count() == 1)
     check("con le parole di chi la serve", voce.inner_text().strip() == "Esci")
     voce.click(); pg.wait_for_timeout(150)
@@ -40,16 +40,41 @@ with sync_playwright() as p:
     check("e il menu si chiude", not pg.locator("#menu").evaluate("e => e.classList.contains('show')"))
 
     # --- il menu si rifa' a ogni apertura: la voce segue lo stato ---
-    pg.evaluate("""() => { window.snAccesso = {voce: "Entra", fai: function(){}}; }""")
+    pg.evaluate("""() => { window.snVoci = [{voce: "Entra", fai: function(){}}]; }""")
     pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
     check("la voce cambia quando cambia lo stato",
-          pg.locator('#menu [data-m="accesso"]').inner_text().strip() == "Entra")
+          pg.locator('#menu [data-m="fuori0"]').inner_text().strip() == "Entra")
     pg.keyboard.press("Escape")
 
     # --- una voce vuota non lascia un pulsante cieco ---
-    pg.evaluate("""() => { window.snAccesso = {voce: "", fai: function(){}}; }""")
+    pg.evaluate("""() => { window.snVoci = [{voce: "", fai: function(){}}]; }""")
     pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
-    check("senza parole niente voce", pg.locator('#menu [data-m="accesso"]').count() == 0)
+    check("senza parole niente voce", pg.locator('#menu [data-m="fuori0"]').count() == 0)
+    pg.keyboard.press("Escape")
+
+    # --- piu' voci, e quelle che si accendono hanno la spunta ---
+    pg.evaluate("""() => {
+      window.__fatto = [];
+      window.snVoci = [
+        {voce: "Esci", fai: function(){ window.__fatto.push("esci"); }},
+        {voce: "Sincronizza", ck: true, fai: function(){ window.__fatto.push("sinc"); }},
+        {voce: "Cancella il profilo", ck: false, fai: function(){ window.__fatto.push("via"); }}
+      ];
+    }""")
+    pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
+    check("le voci stanno tutte nel menu, in ordine",
+          [pg.locator('#menu [data-m="fuori%d"]' % i).inner_text().strip() for i in range(3)]
+          == ["Esci", "Sincronizza", "Cancella il profilo"])
+    check("quella accesa ha la spunta",
+          pg.locator('#menu [data-m="fuori1"] .ck svg').count() == 1)
+    check("quella spenta tiene il posto ma non la spunta",
+          pg.locator('#menu [data-m="fuori2"] .ck svg').count() == 0
+          and pg.locator('#menu [data-m="fuori2"] .ck').count() == 1)
+    check("e quella senza interruttore non ha ne' l'uno ne' l'altro",
+          pg.locator('#menu [data-m="fuori0"] .ck').count() == 0)
+    pg.locator('#menu [data-m="fuori2"]').click(); pg.wait_for_timeout(150)
+    check("si clicca quella giusta, non la prima",
+          pg.evaluate("() => window.__fatto") == ["via"])
 
     b.close()
 
