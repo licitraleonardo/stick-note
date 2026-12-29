@@ -163,8 +163,10 @@ with sync_playwright() as p:
     b.close()
 
 srv.shutdown()
-ok = sum(1 for r in results if r.startswith("OK"))
-fail = [r for r in results if r.startswith("FAIL")]
-for r in fail: print(r)
-for e in errors: print("ERRORE JS:", e)
-print("test_consumi: %d ok, %d fail" % (ok, len(fail) + len(errors)))
+# Le righe "OK ..." vanno stampate tutte: run_all.py conta quelle. Stampando
+# solo i fallimenti la suite diceva "0 ok, 0 fail" e sembrava tutto a posto.
+for r in results: print(r)
+if errors: print("ERRORI JS:", errors)
+fail = sum(1 for r in results if r.startswith("FAIL")) + len(errors)
+print("test_consumi: %d ok, %d fail" % (len(results) - sum(1 for r in results if r.startswith("FAIL")), fail))
+raise SystemExit(1 if fail else 0)
