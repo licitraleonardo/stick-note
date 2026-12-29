@@ -147,12 +147,29 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - **I dati restano come sono.** Si traduce l'interfaccia, non quello che hai scritto tu: i nomi dei gruppi, delle categorie e degli stick non si toccano.
 - **I test dicono a voce alta in che lingua leggono** (`?lingua=it` nell'indirizzo). Se leggessero la lingua di partenza e questa cambiasse, i test proverebbero una pagina diversa da quella pubblicata — lo stesso difetto per cui la bacheca online era rimasta senza i suoi pulsanti.
 
+## Il Box di chi entra, non quello di chi ospita
+- **«Collega il tuo Box» nel menu.** Un connettore Sprites è dell'organizzazione Fly, non di chi si iscrive: con quello solo, tutti leggerebbero la cartella del padrone di casa. Chi vuole la sua la collega con un OAuth normale, e da quel momento «Da Box» mostra la sua.
+- **Chi non collega niente vede la cartella della demo.** Non è un ripiego: è come un giudice, o chiunque passi, può provare «Da Box» senza avere un account Box. Ed è il connettore Sprites su cui l'entry è costruita. Le due strade convivono.
+- **La voce dice lo stato, non l'azione, quando è fatta.** «Collega il tuo Box» diventa «Box collegato» con la spunta: il menu è anche il posto dove vedi come sei messo.
+- **I token stanno cifrati accanto alla bacheca.** Non è una cassaforte - chi entra nello Sprite trova anche il segreto - ma non si leggono in chiaro in un backup. E stando accanto alla bacheca, chiudere il profilo se li porta via senza doversene ricordare.
+
+## I promemoria vanno a chi li ha scritti
+- **L'email arriva da WorkOS a ogni accesso**, e si riscrive ogni volta: chi la cambia là la cambia qui senza passare da noi.
+- **Chi non ha un'email viene saltato.** Meglio nessun avviso che l'avviso di uno mandato a un altro.
+- **Un indirizzo rifiutato non ferma gli altri**, ma se non parte proprio niente la chiamata fallisce: un servizio email rotto non deve sembrare una giornata senza scadenze.
+
 ## I file che arrivano da un deposito
 - **"Da Box" sta dentro "Carica e riassumi", accanto a "Scegli".** Sono la stessa cosa — dammi dei file — e chi ne ha quattro sul disco e due in cartella li mescola in una lista sola. Un pulsante a parte in cima alla bacheca avrebbe suggerito un'altra funzione, che non è.
 - **Si spunta quello che si vuole, e basta.** Un agente che prende tutto quello che trova in una cartella decide al posto tuo: in una cartella di lavoro ci sono file che in bacheca non ci vuoi, e una volta che sono dentro toglierli è lavoro tuo. Niente "prendi tutto", neanche come scorciatoia: se te ne servono dieci, dieci clic sono il prezzo giusto per non doverne disfare dieci.
 - **Quelli già letti restano in elenco, segnati e non spuntati.** Nasconderli sembrerebbe che la cartella si sia svuotata; spuntarli li rifarebbe a ogni giro. Si vedono, si capisce perché sono lì, e se uno lo vuoi rifare apposta lo spunti tu.
 - **Al server vanno gli identificativi, non i byte.** Un PDF da venti mega non deve fare il giro dal computer di chi sceglie solo per tornare al server che ce l'ha già a portata di mano.
 - **Il chip compare solo se il server ha una cartella.** Senza, il pannello è quello di sempre: un pulsante che non può funzionare è peggio di nessun pulsante.
+
+## Quanto costa, invece di quante prove restano
+- **Le prove per persona sono spente.** «Ti restano tre letture» era il freno di quando il backend era una demo aperta: senza accesso, chiunque avesse l'indirizzo poteva bruciare la giornata di chi paga. Con l'accesso il freno è il tetto di spesa, che è uno solo. Il meccanismo resta nel codice, spento (`QUOTA_LIBERA`), perché chi monta questo backend da solo lo vuole.
+- **Quando non c'è limite, non si scrive niente.** La riga «prove rimaste» tace invece di dire «-1»: il server risponde -1 per dire «nessun limite», e quel numero non è fatto per essere letto da qualcuno.
+- **«Consumi» nel menu, non una scritta fissa in bacheca.** Quanto si è speso oggi dentro il tetto, quanto ci hai messo tu, e le ultime due settimane a barre. Un tetto che non vedi arrivare un giorno smette di funzionare e non capisci perché; una scritta sempre accesa in bacheca sarebbe rumore. Nel menu c'è quando la cerchi.
+- **Si vede la propria parte dentro il totale.** Senza il totale non si capisce perché il tetto si avvicina; senza la propria non si capisce di chi è la colpa. Nessun dettaglio per richiesta: serve sapere se sta per finire la benzina, non cosa hai chiesto il mese scorso.
 
 ## L'agente non guarda la cartella per conto suo
 - **Nessuna sincronizzazione automatica.** Ci sono state due versioni: prima l'agente leggeva la cartella ogni quarto d'ora e scriveva gli stick da solo, poi una spunta accendeva un giro giornaliero che si limitava ad avvisare per email che c'era roba nuova. Tutte e due funzionavano e tutte e due sono state tolte. **Un agente che guarda da solo serviva a riempire la bacheca; se non la riempie più, non serve che guardi** — la cartella la apri tu da "Da Box" quando ti serve, e un'email che dice "ci sono quattro file" quando basta aprire l'elenco è una notifica in più e un'informazione in meno.
