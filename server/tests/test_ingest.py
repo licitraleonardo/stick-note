@@ -51,10 +51,25 @@ def test_un_file_di_testo_vuoto_non_si_manda():
 
 
 def test_la_vista_si_chiama_importati_col_giorno():
-    s = I.nodo_prepara({"arrivati": [{"nome": "a.txt", "media": "text/plain", "dati": b"ciao"}]})
+    """E "Imported" se i file sono in inglese: il nome si legge in cima."""
+    tanto_italiano = ("Questa e' una riunione di cui si parla a lungo, perche' "
+                      "le cose da fare sono molte e il tempo che resta non e' "
+                      "tanto; quindi si scrive tutto quello che e' stato detto "
+                      "e si rilegge con calma piu' tardi insieme agli altri.")
+    s = I.nodo_prepara({"arrivati": [
+        {"nome": "a.txt", "media": "text/plain", "dati": tanto_italiano.encode()}]})
     assert s["vista"].startswith("Importati – ")
+
+    tanto_inglese = ("This is a meeting we talked about at length, because the "
+                     "things to do are many and the time that is left is not "
+                     "much; so we write down everything that was said and we "
+                     "read it again later together with the others.")
+    e = I.nodo_prepara({"arrivati": [
+        {"nome": "a.txt", "media": "text/plain", "dati": tanto_inglese.encode()}]})
+    assert e["vista"].startswith("Imported – ")
+
     scelta = I.nodo_prepara({"arrivati": [], "testo": "x", "vista": "La mia vista"})
-    assert scelta["vista"] == "La mia vista"
+    assert scelta["vista"] == "La mia vista", "quello che chiedi vince su tutto"
 
 
 # ---------------- estrai ----------------
@@ -110,7 +125,7 @@ def test_il_piano_arriva_a_componi(chiedi_finto):
     esegui(chiedi)
     componi = [c for c in chiedi.chiamate if c["schema"] is not schemi.APPUNTI][-1]
     assert "Riunioni" in componi["messaggi"][0]["content"]
-    assert "Importati – " in componi["system"]
+    assert "ported – " in componi["system"]   # Importati o Imported, secondo i file
 
 
 def test_il_contesto_dei_gruppi_esistenti_arriva_a_raggruppa(chiedi_finto):

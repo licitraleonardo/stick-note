@@ -36,9 +36,17 @@ class StatoIngest(TypedDict, total=False):
     potata: bool
     errore: Any
 
-def vista_di_oggi():
+def vista_di_oggi(lingua=""):
+    """Il nome di ripiego della vista, quando non se ne chiede uno.
+
+    Segue la lingua dei file come tutto il resto: una bacheca in inglese
+    con dentro una vista che si chiama "Importati" si vede subito, ed e'
+    la prima cosa che si legge in cima alla pagina. Se la lingua non si
+    capisce resta l'inglese, che e' quella con cui l'app parte.
+    """
     d = datetime.date.today()
-    return "Importati – %02d/%02d" % (d.day, d.month)
+    testa = "Importati" if lingua == "italiano" else "Imported"
+    return "%s – %02d/%02d" % (testa, d.day, d.month)
 
 def tipo_di(media, nome):
     m, n = (media or "").lower(), (nome or "").lower()
@@ -106,8 +114,11 @@ def nodo_prepara(stato: StatoIngest) -> StatoIngest:
         i = len(stato.get("arrivati") or [])              # dopo l'ultimo file, così non ruba un indice
         pezzi.append({"indice": i, "nome": "testo incollato", "tipo": "testo", "media": "",
                       "testo": incollato, "blocchi": [{"type": "text", "text": incollato}]})
+    # il nome di ripiego si decide qui, che e' dove i testi dei file ci sono
+    # gia' tutti: piu' avanti il nodo che scrive vede solo quello che resta.
     return {"pezzi": pezzi, "giri": 0, "costo": 0.0,
-            "vista": (stato.get("vista") or "").strip()[:30] or vista_di_oggi()}
+            "vista": ((stato.get("vista") or "").strip()[:30]
+                      or vista_di_oggi(LG.di_piu([p.get("testo") or "" for p in pezzi])))}
 
 def nodo_trascrivi(stato: StatoIngest, trascrivi: Callable, avvisa: Callable) -> StatoIngest:
     """Le registrazioni diventano testo, poi proseguono come un file di testo qualsiasi.
@@ -218,7 +229,7 @@ def nodo_componi(stato: StatoIngest, chiedi: Callable) -> StatoIngest:
     prima = stato.get("errori") or []
     system = _system(sez, "componi", {
         "lingua": IN_CHE_LINGUA[_lingua_dei_pezzi(stato)],
-        "nome_vista": stato.get("vista") or vista_di_oggi(),
+        "nome_vista": stato.get("vista") or vista_di_oggi(_lingua_dei_pezzi(stato)),
         "errori_precedenti": ("\nLa bozza di prima aveva questi problemi, correggili:\n- "
                               + "\n- ".join(prima)) if prima else "",
     })
