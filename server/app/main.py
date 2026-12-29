@@ -42,7 +42,8 @@ def chi(request, cliente: str) -> str:
     ip = (avanti.split(",")[0].strip() if avanti else "") or (request.client.host if request.client else "?")
     return f"{(cliente or '').strip()[:64]}|{ip}"
 
-def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastAPI:
+def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
+             da_deposito=None) -> FastAPI:
     _log_acceso()
     app = FastAPI(title="Stick Note", docs_url=None, redoc_url=None)
     app.add_middleware(CORSMiddleware, allow_origins=config.ORIGINI,
@@ -52,6 +53,10 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
     app.state.chiedi = chiedi or claude.chiedi
     app.state.trascrivi = trascrivi or AU.trascrivi
     app.state.detta_apri = detta_apri or D.connetti   # nei test al suo posto c'e' un finto OpenAI
+    # Un "deposito" e' un posto da cui prendere file senza passare dal disco di
+    # chi guarda: chi monta l'app ci mette quello che ha - qui sopra c'e' Box.
+    # Senza, la richiesta che ne chiede uno riceve un 503 e basta.
+    app.state.da_deposito = da_deposito
 
     @app.get("/api/salute")
     def salute():
@@ -134,6 +139,7 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
                      testo: str = Form(""),
                      contesto: str = Form(""),
                      vista: str = Form(""),
+                     deposito: str = Form(""),
                      cliente: str = Header("", alias=config.INTESTAZIONE_CLIENTE)):
         if not config.CHIAVE:
             raise HTTPException(503, "il server non ha una chiave API")
@@ -149,6 +155,23 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None) -> FastA
             if totale > config.MAX_BYTE:
                 raise HTTPException(413, "oltre %d MB in tutto" % (config.MAX_BYTE // 1024 // 1024))
             arrivati.append({"nome": f.filename or "", "media": f.content_type or "", "dati": dati})
+        # file scelti in un deposito: arrivano come identificativi, i byte li
+        # prende chi il deposito ce l'ha. Contano nei limiti come gli altri.
+        scelti = [x.strip() for x in (deposito or "").split(",") if x.strip()]
+        if scelti:
+            if not app.state.da_deposito:
+                raise HTTPException(503, "questo server non ha un deposito da cui prendere file")
+            if len(scelti) + len(arrivati) > config.MAX_FILE:
+                raise HTTPException(413, "al massimo %d file" % config.MAX_FILE)
+            try:
+                presi = app.state.da_deposito(scelti)
+            except Exception as e:
+                raise HTTPException(502, "il deposito non risponde: %s" % e)
+            for a in presi:
+                totale += len(a.get("dati") or b"")
+                if totale > config.MAX_BYTE:
+                    raise HTTPException(413, "oltre %d MB in tutto" % (config.MAX_BYTE // 1024 // 1024))
+            arrivati.extend(presi)
         if not config.OPENAI_KEY and any(I.tipo_di(a["media"], a["nome"]) == "audio" for a in arrivati):
             raise HTTPException(503, "questo server non sa trascrivere l'audio")
         for a in arrivati:

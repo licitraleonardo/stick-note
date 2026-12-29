@@ -368,3 +368,54 @@ def test_senza_preambolo_il_prompt_resta_quello_di_prima():
     from app import prompt
     for nome in ("nota", "onboarding"):
         assert "_comune" not in prompt.sezioni(nome)
+
+
+# ---------------- i file scelti in un deposito ----------------
+
+def deposito_finto(visti):
+    """Un deposito che consegna due file e si ricorda cosa gli e' stato chiesto."""
+    def prendi(ids):
+        visti.append(list(ids))
+        return [{"nome": i + ".txt", "media": "text/plain", "dati": b"righe dal deposito"}
+                for i in ids]
+    return prendi
+
+
+def test_ingest_prende_i_file_scelti_nel_deposito(con_chiave, chiedi_finto, eventi_di):
+    """Chi guarda sceglie i file; i byte non passano dal suo computer."""
+    chiesti = []
+    c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=deposito_finto(chiesti)))
+    r = c.post("/api/ingest", data={"deposito": "uno, due"}, headers=CLIENTE)
+    assert r.status_code == 200
+    assert chiesti == [["uno", "due"]], "gli id arrivano al deposito, ripuliti"
+    fasi = [d for n, d in eventi_di(r.text) if n == "fase" and d["nome"] == "estrai"]
+    assert fasi and fasi[0]["totale"] == 2, "due file letti, come i due scelti"
+
+
+def test_i_file_del_deposito_si_sommano_a_quelli_caricati(con_chiave, chiedi_finto, eventi_di):
+    c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=deposito_finto([])))
+    r = c.post("/api/ingest", files=[TESTO], data={"deposito": "uno"}, headers=CLIENTE)
+    fasi = [d for n, d in eventi_di(r.text) if n == "fase" and d["nome"] == "estrai"]
+    assert fasi[0]["totale"] == 2
+
+
+def test_senza_deposito_lo_dice_invece_di_fingere(con_chiave, chiedi_finto):
+    c = TestClient(crea_app(chiedi=chiedi_finto()))
+    r = c.post("/api/ingest", data={"deposito": "uno"}, headers=CLIENTE)
+    assert r.status_code == 503
+
+
+def test_un_deposito_rotto_non_diventa_un_errore_del_server(con_chiave, chiedi_finto):
+    def rotto(ids):
+        raise RuntimeError("la rete e' andata")
+    c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=rotto))
+    r = c.post("/api/ingest", data={"deposito": "uno"}, headers=CLIENTE)
+    assert r.status_code == 502 and "la rete e' andata" in r.json()["detail"]
+
+
+def test_troppi_file_scelti_si_fermano_prima_di_scaricarli(con_chiave, chiedi_finto):
+    chiesti = []
+    c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=deposito_finto(chiesti)))
+    r = c.post("/api/ingest", data={"deposito": ",".join(str(i) for i in range(config.MAX_FILE + 1))},
+               headers=CLIENTE)
+    assert r.status_code == 413 and chiesti == [], "non si scarica niente per poi buttarlo"
