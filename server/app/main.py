@@ -57,7 +57,9 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
     app.state.detta_apri = detta_apri or D.connetti   # nei test al suo posto c'e' un finto OpenAI
     # Un "deposito" e' un posto da cui prendere file senza passare dal disco di
     # chi guarda: chi monta l'app ci mette quello che ha - qui sopra c'e' Box.
-    # Senza, la richiesta che ne chiede uno riceve un 503 e basta.
+    # Si chiama come da_deposito(ids, request): la richiesta c'e' perche' il
+    # deposito puo' dipendere da chi chiede. Senza deposito, la richiesta che
+    # ne vuole uno riceve un 503 e basta.
     app.state.da_deposito = da_deposito
 
     @app.get("/api/salute")
@@ -179,7 +181,10 @@ def crea_app(chiama=None, chiedi=None, trascrivi=None, detta_apri=None,
             if len(scelti) + len(arrivati) > config.MAX_FILE:
                 raise HTTPException(413, "al massimo %d file" % config.MAX_FILE)
             try:
-                presi = app.state.da_deposito(scelti)
+                # La richiesta serve a chi monta l'app: il deposito puo'
+                # essere diverso per ognuno - il Box di chi chiede, non
+                # quello di chi ospita. Chi non ne ha bisogno la ignora.
+                presi = app.state.da_deposito(scelti, request)
             except Exception as e:
                 raise HTTPException(502, "il deposito non risponde: %s" % e)
             for a in presi:

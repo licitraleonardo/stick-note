@@ -389,7 +389,7 @@ def test_senza_preambolo_il_prompt_resta_quello_di_prima():
 
 def deposito_finto(visti):
     """Un deposito che consegna due file e si ricorda cosa gli e' stato chiesto."""
-    def prendi(ids):
+    def prendi(ids, request=None):
         visti.append(list(ids))
         return [{"nome": i + ".txt", "media": "text/plain", "dati": b"righe dal deposito"}
                 for i in ids]
@@ -421,7 +421,7 @@ def test_senza_deposito_lo_dice_invece_di_fingere(con_chiave, chiedi_finto):
 
 
 def test_un_deposito_rotto_non_diventa_un_errore_del_server(con_chiave, chiedi_finto):
-    def rotto(ids):
+    def rotto(ids, request=None):
         raise RuntimeError("la rete e' andata")
     c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=rotto))
     r = c.post("/api/ingest", data={"deposito": "uno"}, headers=CLIENTE)
@@ -434,3 +434,22 @@ def test_troppi_file_scelti_si_fermano_prima_di_scaricarli(con_chiave, chiedi_fi
     r = c.post("/api/ingest", data={"deposito": ",".join(str(i) for i in range(config.MAX_FILE + 1))},
                headers=CLIENTE)
     assert r.status_code == 413 and chiesti == [], "non si scarica niente per poi buttarlo"
+
+
+def test_il_deposito_sa_chi_sta_chiedendo(con_chiave, chiedi_finto, eventi_di):
+    """Il Box di chi guarda non e' quello di chi ospita: serve la richiesta.
+
+    Senza questo, un'app con un deposito per persona dovrebbe indovinare
+    chi sta chiedendo, o servire a tutti la stessa cartella.
+    """
+    visto = {}
+
+    def prendi(ids, request=None):
+        visto["intestazione"] = request.headers.get(config.INTESTAZIONE_CLIENTE) if request else None
+        return [{"nome": "x.txt", "media": "text/plain", "dati": b"ciao"}]
+
+    c = TestClient(crea_app(chiedi=chiedi_finto(), da_deposito=prendi))
+    r = c.post("/api/ingest", data={"deposito": "uno"}, headers=CLIENTE)
+    assert r.status_code == 200
+    list(eventi_di(r.text))
+    assert visto["intestazione"] == CLIENTE[config.INTESTAZIONE_CLIENTE]
