@@ -216,3 +216,32 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 ## Gli stick: niente attese, niente asticella
 - **Le icone compaiono e spariscono con il mouse, senza dissolvenza.** C'erano 0,12 s per comparire e 0,25 s dopo averne aspettati 0,7 per sparire. Il ritardo doveva evitare lo sfarfallio passando da un'icona all'altra; il prezzo era che muovendo il mouse sulla bacheca restavano accese per quasi un secondo dove non eri più — su una griglia, cinque o sei file di bottoni accesi alle spalle.
 - **Lo stick alto scorre senza l'asticella grigia.** Su un foglietto giallo quella barra è un pezzo di finestra di sistema finito lì dentro. Al suo posto un'ombra sul bordo, presente solo dal lato dove il testo continua: sotto se c'è altro sotto, sopra se sei già sceso, niente quando ci sta tutto. È il trucco dei due fondi sovrapposti, senza una riga di JavaScript, e prende il colore dallo stick, quindi segue anche i due temi.
+
+## Un mucchietto del menu può avere più voci
+
+Le voci che arrivano da chi serve la pagina dicono in quale mucchietto
+vogliono stare. Finché ce n'era una per mucchietto nessuno se n'era
+accorto, ma la seconda cancellava la prima: l'ultima arrivata vinceva, in
+silenzio. Adesso stanno in fila, nell'ordine in cui arrivano.
+
+Serve a due cose vere: le bacheche d'esempio, che sono tre e vogliono
+stare insieme sotto le bacheche, e il giorno in cui «Le mie bacheche»
+smetterà di essere un pannello e diventerà l'elenco vero dentro al menu.
+
+## L'onboarding non è un comando
+
+Stava nel menu come «Fai una bacheca», poi come «Riempi questa bacheca»,
+e in tutti e due i modi diceva una bugia. Accanto a «Le mie bacheche»
+sembrava che ne facesse un'altra; come «riempi» sembrava il modo di
+aggiungere roba, che invece sono la scintilla, l'appunto, la voce e la
+cartella di Box.
+
+Serve a far partire una bacheca vuota, e quello lo fa da sé: a bacheca
+vuota l'agente si presenta. Quindi via la voce, via il pulsante gemello
+nella barra, e via la riga che diceva dove ritrovare il comando — con il
+comando non c'è più niente da ritrovare, e indicare un pulsante che non
+esiste è peggio che tacere.
+
+Con la chiave tua restava un buco: all'avvio la chiave non c'è, quindi la
+bacheca parte come se di agente non ce ne fosse. Adesso l'agente si
+presenta quando salvi una chiave che prima non c'era. Una volta.

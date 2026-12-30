@@ -2588,10 +2588,14 @@ function fuoriPerChiave(){
     var x = v[i];
     if (!x || !x.voce) continue;
     x._i = i;
-    if (x.chiave) f[x.chiave] = x; else f.altre.push(x);
+    /* Piu' voci possono chiedere lo stesso mucchietto - tre bacheche fra
+       cui scegliere, per dirne una - e allora stanno in fila li' dentro,
+       nell'ordine in cui arrivano. Prima l'ultima cancellava le altre. */
+    if (x.chiave) (f[x.chiave] = f[x.chiave] || []).push(x); else f.altre.push(x);
   }
   return f;
 }
+function fuori(v){ return (v || []).map(btnFuori); }
 function renderMenu(){
   var f = fuoriPerChiave();
   var mucchi = [
@@ -2603,12 +2607,11 @@ function renderMenu(){
        e la cartella di Box. Serve a far partire una bacheca vuota, e
        quello lo fa da solo: a bacheca vuota l'agente si presenta, e se lo
        mandi via con "Inizia da zero" e' una scelta, non uno smarrimento. */
-    [btnFuori(f.bacheche)],
-    [btnFuori(f.box)],
+    fuori(f.bacheche),
+    fuori(f.box),
     [API ? btnMenu("consumi", TXT.consTitolo) : "",
-     CHIAVE_VISIBILE ? btnMenu("chiave", TXT.chiaveTitolo) : "",
-     btnFuori(f.accesso),
-     btnFuori(f.chiudi)].concat(f.altre.map(btnFuori))
+     CHIAVE_VISIBILE ? btnMenu("chiave", TXT.chiaveTitolo) : ""]
+      .concat(fuori(f.accesso), fuori(f.chiudi), f.altre.map(btnFuori))
   ];
   var html = "";
   for (var i = 0; i < mucchi.length; i++){
