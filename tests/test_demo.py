@@ -104,7 +104,7 @@ with sync_playwright() as p:
     pg.screenshot(path=R + "/tests/shots/p4_filtri_multipli.png")
     gov(pg, "Università – Privato"); gov(pg, "Tirocinio")
     check("tornando alla vista i filtri sono come li avevi lasciati", len(ids(pg)) == 5 and len(spuntati(pg, "#gPop")) == 2)
-    viste(pg); pg.locator("#vPop [data-vdup]").click(); pg.wait_for_timeout(300)
+    viste(pg); pg.locator("#vlist .vrow.on [data-vdup]").click(); pg.wait_for_timeout(300)
     check(f"Duplica copia anche i filtri ({len(ids(pg))} post-it)", len(ids(pg)) == 5)
     # l'etichetta apre e chiude il pannello, e dice cosa hai spuntato
     check(f"l'etichetta dice cosa è spuntato: {etich(pg, '#gPop')}",

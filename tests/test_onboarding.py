@@ -154,7 +154,7 @@ with sync_playwright() as p:
     pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
     voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
-    check("«Crea una bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
+    check("«Riempi questa bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
     # con degli stick da qualche parte la via d'uscita è tornarci, non «iniziare da
     # zero»: con due pulsanti che vanno avanti sembrava di aver perso la bacheca
     check(f"e la via d'uscita dice «{pg.locator('#obEsempio').inner_text()}»",

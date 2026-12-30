@@ -63,6 +63,17 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .vrow.on .vbtn{font-weight:700}
 .pop .vnew{width:100%;padding:9px 10px;opacity:.75}
 .vact{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+/* i due tasti della riga: fermi mentre leggi l'elenco, accesi su quella
+   che hai sotto il mouse. Il posto se lo tengono sempre, se no i nomi
+   ballano da una riga all'altra. */
+.vtas{display:flex;gap:1px;flex:none;opacity:0;transition:none}
+.vrow:hover .vtas,.vrow:focus-within .vtas{opacity:1}
+.vta{width:27px;height:27px;display:grid;place-items:center;padding:0;border:0;border-radius:6px;
+  background:transparent;color:var(--fg);cursor:pointer;opacity:.6}
+.vta:hover:not(:disabled){opacity:1;background:var(--hover)}
+.vta:disabled{opacity:.25;cursor:default}
+.vta svg{width:15px;height:15px;display:block}
+@media (hover: none){ .vtas{opacity:1} }
 .pop .ck svg{width:14px;height:14px;display:block;margin:auto}
 .pop .it[data-m=tema] .ck svg{width:16px;height:16px}
 .pop .addl{margin:2px 0 4px 18px;padding-left:6px;border-left:1px solid var(--line)}
@@ -299,7 +310,15 @@ button{-webkit-tap-highlight-color:transparent}
 .pop .it.armed{background:var(--fg);color:var(--bg)}
 .pop .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* le due bandierine, in fondo al menu */
-.lingue{display:flex;gap:6px;padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}
+.mucchio + .mucchio{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.conInfo{display:flex;align-items:center}
+.conInfo .it{flex:1;min-width:0}
+.conInfo .info{display:grid;place-items:center;width:28px;height:28px;flex:none;
+  margin-right:6px;border-radius:7px;color:var(--muted);opacity:.65}
+.conInfo .info svg{width:16px;height:16px}
+.conInfo .info:hover{background:var(--hover);opacity:1}
+.lingue{display:flex;align-items:center;gap:6px;padding:8px 10px 4px;margin-top:4px;border-top:1px solid var(--line)}
+.lingue .tema{margin-left:auto;width:30px;height:30px;padding:5px}
 .bnd{padding:0;border:1px solid var(--line);border-radius:4px;background:transparent;cursor:pointer;line-height:0;opacity:.45;transition:opacity .12s}
 .bnd svg{display:block;width:26px;height:13px;border-radius:3px}
 .bnd:hover{opacity:.85}
@@ -443,6 +462,38 @@ main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .card.open{cursor:default;padding:22px 26px 20px}
 .card.fixed{display:flex;flex-direction:column}
 .card.fixed > .inner{flex:1;min-height:0;overflow:auto}
+/* Lo stick alto scorre, ma senza l'asticella grigia incollata al bordo:
+   su un foglietto giallo e' un pezzo di finestra di sistema finito li'
+   dentro, e si vede. Al suo posto un'ombra sul bordo, che c'e' solo dal
+   lato dove il testo continua: sotto se c'e' altro sotto, sopra se sei
+   gia' sceso, niente quando ci sta tutto.
+   E' il vecchio trucco dei due fondi sovrapposti, senza una riga di JS:
+   quelli del colore dello stick stanno fermi sul contenuto (local) e
+   coprono l'ombra quando il bordo e' la fine davvero; quelli scuri sono
+   agganciati al riquadro (scroll) e restano scoperti quando non lo e'.
+   Il colore lo prende da --c, quindi segue lo stick e i due temi. */
+.card.fixed > .inner,.card.focus,#fwrap > .note,.note.fixed{
+  scrollbar-width:none;
+  background-image:
+    linear-gradient(var(--c) 35%, transparent),
+    linear-gradient(transparent, var(--c) 65%),
+    radial-gradient(farthest-side at 50% 0, rgba(0,0,0,.20), transparent),
+    radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.20), transparent);
+  background-repeat:no-repeat;
+  background-size:100% 30px,100% 30px,100% 11px,100% 11px;
+  background-position:0 0,0 100%,0 0,0 100%;
+  background-attachment:local,local,scroll,scroll;
+}
+[data-theme="dark"] .card.fixed > .inner,[data-theme="dark"] .card.focus,
+[data-theme="dark"] #fwrap > .note,[data-theme="dark"] .note.fixed{
+  background-image:
+    linear-gradient(var(--c) 35%, transparent),
+    linear-gradient(transparent, var(--c) 65%),
+    radial-gradient(farthest-side at 50% 0, rgba(0,0,0,.45), transparent),
+    radial-gradient(farthest-side at 50% 100%, rgba(0,0,0,.45), transparent);
+}
+.card.fixed > .inner::-webkit-scrollbar,.card.focus::-webkit-scrollbar,
+#fwrap > .note::-webkit-scrollbar,.note.fixed::-webkit-scrollbar{width:0;height:0}
 .rz{position:absolute;z-index:2}
 .rz-x{top:14px;bottom:14px;right:0;width:8px;cursor:ew-resize}
 .rz-y{left:14px;right:14px;bottom:0;height:8px;cursor:ns-resize}
@@ -483,21 +534,27 @@ body.is-dragging .card{transition:none;transform:none !important}
 /* anche i comandi in basso vanno via quando non guardi: lo stick aperto resta
    un foglio scritto, non una barra di bottoni. Il posto se lo tengono, cosi'
    il testo non salta quando tornano. */
-.card.open .acts{display:flex;opacity:0;transition:opacity .25s ease .7s}
-.card.open:hover .acts,.card.open:focus-within .acts{opacity:1;transition:opacity .12s ease 0s}
-.card .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
+.card.open .acts{display:flex;opacity:0;transition:none}
+.card.open:hover .acts,.card.open:focus-within .acts{opacity:1;transition:none}
+.card .vis{display:flex;position:absolute;top:8px;right:8px;gap:2px;z-index:3;opacity:0;transition:none}
 /* La puntina non sta mai li' ferma, nemmeno da aperto e nemmeno da fissata:
-   compare quando ci passi sopra e si spegne poco dopo che te ne vai. Un
-   bottone sempre acceso su ogni stick era un rumore di fondo. */
-.card .fix{display:flex;position:absolute;top:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
-.card:hover .fix,.card:focus-within .fix{opacity:1;transition:opacity .12s ease 0s}
+   compare quando ci passi sopra e se ne va quando esci. Un bottone sempre
+   acceso su ogni stick era un rumore di fondo.
+   Senza dissolvenza e senza attesa, ne' da chiuso ne' da aperto. C'erano:
+   0,12s per comparire e 0,25s dopo averne aspettati 0,7 per sparire. Il
+   ritardo doveva evitare lo sfarfallio passando da un'icona all'altra, e
+   il prezzo era che muovendo il mouse sulla bacheca ti restavano dietro
+   per quasi un secondo - su una griglia di stick, cinque o sei file di
+   bottoni accesi dove non sei piu'. */
+.card .fix{display:flex;position:absolute;top:8px;left:8px;z-index:3;opacity:0;transition:none}
+.card:hover .fix,.card:focus-within .fix{opacity:1;transition:none}
 /* l'occhio sbarrato in basso a sinistra: toglie lo stick da questa vista.
-   Compare al passaggio del mouse come la puntina, da aperto e da chiuso */
+   Compare e sparisce con il mouse come la puntina, da aperto e da chiuso */
 /* il "..." in basso a destra: c'e' solo da chiuso, perche' da aperto i
-   comandi stanno gia' nella loro riga. Compare al passaggio del mouse come
+   comandi stanno gia' nella loro riga. Compare e sparisce con il mouse come
    la puntina e l'occhio sbarrato. */
-.card .piu{display:flex;position:absolute;bottom:8px;right:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
-.card:hover .piu,.card:focus-within .piu{opacity:1;transition:opacity .12s ease 0s}
+.card .piu{display:flex;position:absolute;bottom:8px;right:8px;z-index:3;opacity:0;transition:none}
+.card:hover .piu,.card:focus-within .piu{opacity:1;transition:none}
 .card.open .piu{display:none}
 .card .piu button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
 .card .piu button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
@@ -509,18 +566,18 @@ body.is-dragging .card{transition:none;transform:none !important}
 .piupop .it{display:flex;align-items:center;gap:9px;width:100%;padding:7px 9px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .piupop .it:hover{background:var(--hover)}
 .piupop .it svg{width:16px;height:16px;flex:0 0 auto;opacity:.65}
-.card .nasc{display:flex;position:absolute;bottom:8px;left:8px;z-index:3;opacity:0;transition:opacity .25s ease .7s}
-.card:hover .nasc,.card:focus-within .nasc{opacity:1;transition:opacity .12s ease 0s}
+.card .nasc{display:flex;position:absolute;bottom:8px;left:8px;z-index:3;opacity:0;transition:none}
+.card:hover .nasc,.card:focus-within .nasc{opacity:1;transition:none}
 .card .nasc button{width:32px;height:32px;display:grid;place-items:center;padding:0;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;opacity:.5}
 .card .nasc button:hover{opacity:1;background:color-mix(in srgb, currentColor 12%, transparent)}
 .card .nasc svg{width:18px;height:18px;display:block}
 /* l'occhio compare e sparisce come la puntina: due bottoni sullo stesso stick
    che si accendono con tempi diversi sembrano due cose scollegate */
-.card:hover .vis,.card:focus-within .vis{opacity:1;transition:opacity .12s ease 0s}
+.card:hover .vis,.card:focus-within .vis{opacity:1;transition:none}
 /* uno stick fissato si riconosce dall'angolo piegato, visto che la puntina non
    sta piu' li': piccolo, nel colore della puntina, e sparisce quando lei torna */
-.card.fissato::after{content:"";position:absolute;top:0;left:0;width:0;height:0;border:9px solid transparent;border-top-color:var(--fissa);border-left-color:var(--fissa);border-radius:4px 0 0 0;opacity:.55;pointer-events:none;z-index:2;transition:opacity .25s ease .7s}
-.card.fissato:hover::after,.card.fissato:focus-within::after{opacity:0;transition:opacity .12s ease 0s}
+.card.fissato::after{content:"";position:absolute;top:0;left:0;width:0;height:0;border:9px solid transparent;border-top-color:var(--fissa);border-left-color:var(--fissa);border-radius:4px 0 0 0;opacity:.55;pointer-events:none;z-index:2;transition:none}
+.card.fissato:hover::after,.card.fissato:focus-within::after{opacity:0;transition:none}
 .card:not(.open) .vis [data-a=close]{display:none}
 /* col mouse basta passarci sopra; dove il mouse non c'e' (telefono) l'occhio
    resta li', se no da bloccata non apriresti piu' niente, e la puntina resta
@@ -1087,7 +1144,7 @@ var ITA = {
   sbloccaPer: "Sblocca la vista per interagire con il piano",
   toltoDaVista: "«%s» tolto da questa vista",
   importaBtn: "Importa",
-  tema: { auto: "Tema automatico", light: "Tema chiaro", dark: "Tema scuro" },
+  tema: { light: "Tema chiaro", dark: "Tema scuro" },
   gruppo: "Gruppo",
   tipo: "Categoria",
   sigla: "Titolo",
@@ -1288,7 +1345,7 @@ var ITA = {
   consTitolo: "Consumi",
   consOggi: "Oggi",
   consTua: "la tua parte",
-  consTetto: "su %s al giorno",
+  consTetto: "del limite di oggi",
   consAzzera: "Si azzera a mezzanotte UTC",
   consVuoto: "Ancora niente",
   consGuaio: "Non riesco a leggere i consumi",
@@ -1318,7 +1375,7 @@ var ITA = {
   chiaveOk: "Chiave salvata",
   chiaveTolta: "Chiave tolta",
   chiaveNo: "Chiave non valida",
-  creaBacheca: "Crea una bacheca",
+  creaBacheca: "Riempi questa bacheca",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1352,7 +1409,7 @@ var ENG = {
   sbloccaPer: "Unlock the view to move things around",
   toltoDaVista: "\u00ab%s\u00bb removed from this view",
   importaBtn: "Import",
-  tema: { auto: "Theme follows the system", light: "Light theme", dark: "Dark theme" },
+  tema: { light: "Light theme", dark: "Dark theme" },
   gruppo: "Group",
   tipo: "Category",
   sigla: "Title",
@@ -1553,7 +1610,7 @@ var ENG = {
   consTitolo: "Usage",
   consOggi: "Today",
   consTua: "your share",
-  consTetto: "of %s a day",
+  consTetto: "of today's limit",
   consAzzera: "Resets at midnight UTC",
   consVuoto: "Nothing yet",
   consGuaio: "Cannot read the usage",
@@ -1583,7 +1640,7 @@ var ENG = {
   chiaveOk: "Key saved",
   chiaveTolta: "Key removed",
   chiaveNo: "That key is not valid",
-  creaBacheca: "Make a board",
+  creaBacheca: "Fill this board",
   pieno: "The browser storage is full",
   soloMemoria: "Nothing stays saved here: open the file from your computer",
   immagine: "+ Image",
@@ -2129,21 +2186,34 @@ var ICONS = {
   light: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   dark:  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
   /* la spunta delle voci che si accendono e si spengono */
-  si:    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg>'
+  si:    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4.5 4.5L19 7"/></svg>',
+  /* la "i" accanto al nome di un servizio che non e' nostro */
+  info:  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6v.1"/></svg>'
 };
+/* "auto" non e' una scelta che si fa: e' il punto di partenza di chi non
+   ha ancora scelto, e segue il sistema. Scelte ce ne sono due, chiaro e
+   scuro, e dal momento in cui ne premi una resta quella. Prima il giro
+   era auto -> chiaro -> scuro: tre passi per due risultati, e il primo
+   non si capiva - sembrava un tema a se', mentre e' solo "come ce l'hai
+   sul telefono". */
 function themeMode(){ var m = getS(THKEY); return m === "light" || m === "dark" ? m : "auto"; }
+function temaDopo(){ return isDark() ? "light" : "dark"; }
 function isDark(){ return document.documentElement.getAttribute("data-theme") === "dark"; }
 function applyTheme(){
   var m = themeMode(), dark = m === "dark" || (m === "auto" && !!mq && mq.matches);
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-  themeBtn.innerHTML = ICONS[m];
-  themeBtn.title = TXT.tema[m]; themeBtn.setAttribute("aria-label", TXT.tema[m]);
+  /* Il pulsante mostra dove vai, non dove sei: il sole quando il buio ce
+     l'hai gia'. Mostrare lo stato lascia a chi guarda il dubbio se quel
+     segno dica com'e' adesso o cosa succede premendolo. */
+  var poi = dark ? "light" : "dark";
+  themeBtn.innerHTML = ICONS[poi];
+  themeBtn.title = TXT.tema[poi]; themeBtn.setAttribute("aria-label", TXT.tema[poi]);
   var meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", dark ? "#17181B" : "#F4F2EC");
   if (form.classList.contains("show")) paintForm();
 }
 themeBtn.addEventListener("click", function(){
-  var order = ["auto","light","dark"], m = order[(order.indexOf(themeMode()) + 1) % 3];
+  var m = temaDopo();
   setS(THKEY, m); applyTheme(); toast(TXT.tema[m]);
 });
 if (mq){ if (mq.addEventListener) mq.addEventListener("change", applyTheme); else if (mq.addListener) mq.addListener(applyTheme); }
@@ -2293,15 +2363,29 @@ function renderHeader(){
     '<button type="button" class="lock' + (bloc ? " on" : "") + '" id="lockBtn" aria-pressed="' + bloc + '" title="' +
     esc(bloc ? TXT.sblocca : TXT.blocca) + '" aria-label="' + esc(bloc ? TXT.sblocca : TXT.blocca) + '">' + (bloc ? LOCK : UNLOCK) + '</button>';
   btitle.insertBefore(btitle.lastChild, btitle.firstChild);   /* il lucchetto sta prima del nome */
+  /* Copia e cestino stanno sulla riga della vista, a destra del nome, come
+     per i gruppi. Prima erano due voci in fondo al pannello che dicevano
+     "questa vista": per sapere quale fosse "questa" dovevi ricordarti su
+     quale riga eri, e per eliminarne un'altra dovevi prima andarci sopra.
+     Sulla riga non c'e' niente da ricordare, e si vede subito che il
+     cestino riguarda quella riga li'. */
+  var piuDiUna = views().length > 1;
   views().forEach(function(v){
     h += '<div class="vrow' + (c && v.id === c.id ? " on" : "") + '" data-id="' + v.id + '" role="listitem">' +
-      '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button></div>';
+      '<button type="button" class="vbtn" data-vsw="' + v.id + '">' + esc(lb[v.id]) + '</button>' +
+      '<span class="vtas">' +
+      '<button type="button" class="vta"' + (bloc ? ' disabled' : '') +
+        ' data-vdup="' + v.id + '" title="' + esc(TXT.duplicaVista) +
+        '" aria-label="' + esc(TXT.duplicaVista) + '">' + DUP + '</button>' +
+      (piuDiUna ? '<button type="button" class="vta"' + (bloc ? ' disabled' : '') +
+        ' data-vdel="' + v.id + '" title="' + esc(TXT.eliminaVista) +
+        '" aria-label="' + esc(TXT.eliminaVista) + '">' + TRASH + '</button>' : '') +
+      '</span>' +
+      '</div>';
   });
-  /* il "+" non e' una vista: sta in fondo, sempre nello stesso posto */
-  h += '<div class="vrow vnewrow"><button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button></div>';
   vlist.innerHTML = h;
-  vact.innerHTML = '<button type="button" class="it"' + (bloc ? " disabled" : "") + ' data-vdup="1"><span class="ck">' + DUP + '</span><span class="nm">' + esc(TXT.duplicaVista) + '</span></button>' +
-    (views().length > 1 ? '<button type="button" class="it"' + (bloc ? " disabled" : "") + ' data-vdel="1"><span class="ck">' + TRASH + '</span><span class="nm">' + esc(TXT.eliminaVista) + '</span></button>' : '');
+  /* il "+" non e' una vista: sta sotto la riga, da solo */
+  vact.innerHTML = '<button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button>';
   document.title = name ? name + " · " + TXT.app : TXT.app;
 }
 var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -2320,8 +2404,8 @@ function openVPop(){
   vPop.classList.add("show");
   var b = document.getElementById("viewBtn"); if (b) b.setAttribute("aria-expanded", "true");
 }
-function askDeleteView(){
-  var c = curView(); if (!c || views().length < 2) return;
+function askDeleteView(id){
+  var c = id ? vistaCon(id) : curView(); if (!c || views().length < 2) return;
   var used = groupsInViews(c.id), own = selIds(c.sel).filter(function(id){ return !used[id]; }),
       n = mineAll().filter(function(m){ return own.indexOf(m.grp) > -1; }).length, name = viewLabels()[c.id],
       txt = !own.length ? fmt(TXT.eliminaVistaQ, name)
@@ -2363,11 +2447,24 @@ btitle.addEventListener("click", function(e){
     if (!open) openVPop();
   }, 280);
 });
+/* Il "+" adesso sta sotto la linea, in #vact, che e' fuori da #vlist:
+   il suo clic va ascoltato li'. Restando solo qui, il pulsante c'era
+   e non faceva niente. */
+vact.addEventListener("click", function(e){
+  e.stopPropagation();
+  var b = e.target.closest("button"); if (!b || b.disabled) return;
+  if (b.id === "newViewBtn"){ closePops(); newView(); }
+});
 vlist.addEventListener("click", function(e){
   e.stopPropagation();
   if (Date.now() - vDragged < 250) return;
-  var b = e.target.closest("button"); if (!b) return;
+  var b = e.target.closest("button"); if (!b || b.disabled) return;
   if (b.id === "newViewBtn"){ closePops(); newView(); return; }
+  /* copia e cestino stanno sulla riga: il loro clic non deve anche
+     cambiare vista, se no duplicare una vista ti ci porta dentro */
+  var dup = b.getAttribute("data-vdup"), del = b.getAttribute("data-vdel");
+  if (dup){ closePops(); duplicateView(dup); return; }
+  if (del){ askDeleteView(del); return; }
   var id = b.getAttribute("data-vsw");
   if (!id) return;
   closePops();
@@ -2414,8 +2511,9 @@ vPop.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b) return;
   if (b.disabled) return;
-  if (b.getAttribute("data-vdup")){ closePops(); duplicateView(); return; }
-  if (b.getAttribute("data-vdel")){ askDeleteView(); return; }
+  var dup = b.getAttribute("data-vdup"), del = b.getAttribute("data-vdel");
+  if (dup){ closePops(); duplicateView(dup); return; }
+  if (del){ askDeleteView(del); return; }
 });
 
 /* ============ MENU ⋯ ============ */
@@ -2458,31 +2556,78 @@ function cambiaLingua(l){
   location.reload();
 }
 
-function renderMenu(){
-  var t = themeMode();
-  menu.innerHTML =
-    ((API || chiaveTua()) ? '<button type="button" class="it" data-m="onboarding"><span class="nm">' + esc(TXT.creaBacheca) + '</span></button>' : '') +
-    '<button type="button" class="it" data-m="tema"><span class="ck">' + ICONS[t] + '</span><span class="nm">' + esc(TXT.tema[t]) + '</span></button>' +
-    (CHIAVE_VISIBILE ? '<button type="button" class="it" data-m="chiave"><span class="nm">' + esc(TXT.chiaveTitolo) + '</span></button>' : '') +
-    (API ? '<button type="button" class="it" data-m="consumi"><span class="nm">' + esc(TXT.consTitolo) + '</span></button>' : '') +
-    vociDiFuori() +
-    '<div class="lingue">' + bandiera("en") + bandiera("it") + '</div>';
+/* Il menu a mucchietti, separati da una riga.
+   In fila una dietro l'altra, otto voci sono un elenco in cui si cerca:
+   "le mie bacheche" e "fanne una" sono la stessa faccenda, "esci" e
+   "elimina l'account" un'altra, e messe vicine senza stacco la seconda
+   si preme al posto della prima. I mucchietti sono questi:
+     le bacheche  |  il Box  |  i conti e le uscite  |  lingua e tema
+   Un mucchietto vuoto non lascia la sua riga: con l'app da sola, senza
+   server, restano solo l'ultimo e poco altro, e il menu non deve
+   sembrare pieno di buchi dove mancano le cose. */
+function btnMenu(m, testo){
+  return '<button type="button" class="it" data-m="' + m + '"><span class="nm">' +
+    esc(testo) + '</span></button>';
+}
+function btnFuori(x){
+  if (!x || !x.voce) return "";
+  var segno = x.ck === true ? ICONS.si : (x.ck === false ? '<span class="vuoto"></span>' : "");
+  var b = '<button type="button" class="it" data-m="fuori' + x._i + '">' +
+    (segno ? '<span class="ck">' + segno + '</span>' : '') +
+    '<span class="nm">' + esc(x.voce) + '</span></button>';
+  /* Una voce puo' portarsi dietro un "info": il nome di un servizio di
+     altri - Box, per dirne uno - su un menu che non lo spiega e' una
+     parola in piu' da indovinare. La "i" apre casa loro in un'altra
+     scheda, che e' piu' corto di qualunque riga di spiegazione e non
+     ruba posto alla voce. */
+  if (!x.info) return b;
+  return '<div class="conInfo">' + b + '<a class="info" href="' + esc(x.info) +
+    '" target="_blank" rel="noopener" tabindex="0">' + ICONS.info + '</a></div>';
 }
 /* Entrare, uscire, sincronizzare, cancellarsi: riguardano il server, che l'app
    da sola non ha. Se c'e' qualcuno fuori che se ne occupa, le sue voci entrano
    qui nel menu invece di piantare pulsanti sopra gli stick. Il menu si
    ricostruisce a ogni apertura, quindi sono sempre fresche.
-   Ognuna e' {voce, fai} e, se e' da spuntare, anche ck: true o false. */
-function vociDiFuori(){
-  var v = window.snVoci;
-  if (!v || !v.length) return "";
-  return v.map(function(x, i){
-    if (!x || !x.voce) return "";
-    var segno = x.ck === true ? ICONS.si : (x.ck === false ? '<span class="vuoto"></span>' : "");
-    return '<button type="button" class="it" data-m="fuori' + i + '">' +
-      (segno ? '<span class="ck">' + segno + '</span>' : '') +
-      '<span class="nm">' + esc(x.voce) + '</span></button>';
-  }).join("");
+   Ognuna e' {voce, fai}, con ck: true/false se e' da spuntare, e "chiave"
+   per dire in quale mucchietto va. Quelle senza chiave - una versione piu'
+   vecchia di chi sta fuori, o una voce nuova che qui non conosciamo - vanno
+   in fondo al mucchietto delle uscite invece di sparire. */
+function fuoriPerChiave(){
+  var f = {altre: []}, v = window.snVoci || [];
+  for (var i = 0; i < v.length; i++){
+    var x = v[i];
+    if (!x || !x.voce) continue;
+    x._i = i;
+    if (x.chiave) f[x.chiave] = x; else f.altre.push(x);
+  }
+  return f;
+}
+function renderMenu(){
+  var f = fuoriPerChiave();
+  var mucchi = [
+    /* "Fai una bacheca" accanto a "Le mie bacheche" sembravano la stessa
+       cosa, e non lo sono: le bacheche sono separate per davvero, questo
+       invece lavora su quella che hai aperto - l'agente ti fa due domande
+       e poi chiede se aggiungere ai tuoi stick o sostituirli. Il nome
+       adesso lo dice: riempie questa, non ne fa un'altra. */
+    [btnFuori(f.bacheche),
+     (API || chiaveTua()) ? btnMenu("onboarding", TXT.creaBacheca) : ""],
+    [btnFuori(f.box)],
+    [API ? btnMenu("consumi", TXT.consTitolo) : "",
+     CHIAVE_VISIBILE ? btnMenu("chiave", TXT.chiaveTitolo) : "",
+     btnFuori(f.accesso),
+     btnFuori(f.chiudi)].concat(f.altre.map(btnFuori))
+  ];
+  var html = "";
+  for (var i = 0; i < mucchi.length; i++){
+    var dentro = mucchi[i].filter(function(x){ return !!x; }).join("");
+    if (dentro) html += '<div class="mucchio">' + dentro + '</div>';
+  }
+  menu.innerHTML = html +
+    '<div class="lingue">' + bandiera("en") + bandiera("it") +
+    '<button type="button" class="icon tema" data-m="tema" title="' +
+    esc(TXT.tema[temaDopo()]) + '" aria-label="' + esc(TXT.tema[temaDopo()]) +
+    '">' + ICONS[temaDopo()] + '</button></div>';
 }
 function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
 creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
@@ -3881,9 +4026,21 @@ function insertView(v){
 }
 function newView(){ addView({ id: uid("v"), name: "", sel: "", lay: cleanLay(null) }); apriGPop(); }
 /* Duplica: la stessa vista, con gli stessi gruppi, post-it aperti, misure e ordine */
-function duplicateView(){
-  var c = curView(); if (!c) return;
-  insertView({ id: uid("v"), name: c.name, sel: selGroups().join(","), lay: JSON.parse(JSON.stringify(cleanLay(c.lay))), flt: flt() });
+function vistaCon(id){
+  var t = null; views().forEach(function(v){ if (v.id === id) t = v; }); return t;
+}
+/* Senza id si duplica quella che guardi, con l'id quella della riga.
+   Per quella che guardi i gruppi e i filtri si prendono dallo schermo,
+   perche' li' c'e' anche quello che hai appena cambiato e non e' ancora
+   finito nella vista; per le altre si prendono dalla vista salvata, che
+   e' l'unica cosa che ne sappiamo. */
+function duplicateView(id){
+  var c = id ? vistaCon(id) : curView(); if (!c) return;
+  var qui = !!curView() && c.id === curView().id;
+  insertView({ id: uid("v"), name: c.name,
+    sel: qui ? selGroups().join(",") : (c.sel || ""),
+    lay: JSON.parse(JSON.stringify(cleanLay(c.lay))),
+    flt: qui ? flt() : (c.flt || null) });
 }
 function renameView(id, name){ saveViews(views().map(function(v){ if (v.id === id) v.name = name.slice(0, 30); return v; })); }
 function deleteView(id){
@@ -4576,13 +4733,11 @@ var AG = (function(){
 /* Quanto costa tenere in piedi gli agenti, detto a chi li usa. Serve perche'
    il freno non e' piu' un numero di prove - quelle sono finite - ma un tetto
    di spesa: senza vederlo arrivare, un giorno smette di funzionare e non si
-   capisce perche'. Si vede la propria parte dentro il totale, in euro, senza
-   dettaglio per richiesta: basta sapere se sta per finire la benzina. */
+   capisce perche'. Si vede la propria parte dentro il totale, in percentuale
+   del tetto, senza dettaglio per richiesta: basta sapere se sta per finire
+   la benzina, non quanto e' costata. */
 var consM = document.getElementById("cons"), coOggi = document.getElementById("coOggi"),
     coGiorni = document.getElementById("coGiorni"), coStato = document.getElementById("coStato");
-function euro(n){
-  return (LINGUA === "it" ? "€ " : "€") + (Math.round(n * 100) / 100).toFixed(2).replace(".", LINGUA === "it" ? "," : ".");
-}
 function apriConsumi(){
   if (!API) return;
   coOggi.innerHTML = ""; coGiorni.innerHTML = "";
@@ -4596,18 +4751,36 @@ function apriConsumi(){
 function consGuaio(){
   coStato.textContent = TXT.consGuaio; coStato.hidden = false;
 }
+/* In percentuale, non in euro. Quello che serve sapere e' quanto manca
+   alla fine della giornata, e "4%" lo dice in un colpo; "0,42 euro su
+   10,00 euro" sono due numeri da dividere a mente, e per giunta mettono
+   il prezzo in faccia a chi sta solo lavorando.
+   Sotto l'1% non arrotonda a zero: "0%" dopo che hai appena caricato un
+   PDF sembra che non abbia contato niente. */
+function quanta(parte, tetto){
+  if (!tetto) return "";
+  var p = parte / tetto * 100;
+  if (p <= 0) return "0%";
+  if (p < 1) return "<1%";
+  return Math.min(100, Math.round(p)) + "%";
+}
 function disegnaConsumi(d){
   var giorni = d.giorni || [], oggi = giorni.length ? giorni[giorni.length - 1] : {spesa: 0, tua: 0};
   var tetto = d.tetto || 0, quota = tetto ? Math.min(100, oggi.spesa / tetto * 100) : 0;
   var mia = tetto ? Math.min(100, oggi.tua / tetto * 100) : 0;
+  /* Senza tetto non c'e' una percentuale di cui parlare, e le righe dei
+     numeri tacciono invece di dire "0%": e' la stessa regola di "prove
+     rimaste", che sta zitta quando il limite non c'e'. */
+  var dCons = tetto ? esc(quanta(oggi.spesa, tetto)) + " " + esc(TXT.consTetto) : "",
+      dMia = tetto ? esc(quanta(oggi.tua, tetto)) + " " + esc(TXT.consTua) : "";
   /* Due barre dentro la stessa riga: la tua parte sopra il totale, cosi' si
      legge in un colpo "quanto ho consumato io" e "quanto il servizio". */
   coOggi.innerHTML =
     '<div class="corig"><span class="conm">' + esc(TXT.consOggi) + '</span>' +
-    '<span class="cosp">' + esc(euro(oggi.spesa)) + ' ' + esc(fmt(TXT.consTetto, euro(tetto))) + '</span></div>' +
+    '<span class="cosp">' + dCons + '</span></div>' +
     '<div class="cobar"><i class="cotot" style="width:' + quota.toFixed(1) + '%"></i>' +
     '<i class="comia" style="width:' + mia.toFixed(1) + '%"></i></div>' +
-    '<div class="corig"><span class="cotua">' + esc(euro(oggi.tua)) + ' ' + esc(TXT.consTua) + '</span>' +
+    '<div class="corig"><span class="cotua">' + dMia + '</span>' +
     '<span class="coaz">' + esc(TXT.consAzzera) + '</span></div>';
 
   var massimo = 0;
@@ -4615,8 +4788,9 @@ function disegnaConsumi(d){
   if (!massimo){ coGiorni.innerHTML = '<p class="covuoto">' + esc(TXT.consVuoto) + '</p>'; return; }
   var colonne = giorni.map(function(g){
     var h = Math.max(2, g.spesa / massimo * 100), hm = g.spesa ? (g.tua / g.spesa * h) : 0;
+    var q = quanta(g.spesa, d.tetto || 0);
     return '<i class="cog" style="height:' + h.toFixed(1) + '%" title="' +
-      esc(g.giorno + "  " + euro(g.spesa)) + '"><b style="height:' + hm.toFixed(1) + '%"></b></i>';
+      esc(g.giorno + (q ? "  " + q : "")) + '"><b style="height:' + hm.toFixed(1) + '%"></b></i>';
   }).join("");
   coGiorni.innerHTML = '<div class="cotit">' + esc(TXT.consGiorni) + '</div>' +
     '<div class="cograf">' + colonne + '</div>';

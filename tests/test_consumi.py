@@ -106,9 +106,12 @@ with sync_playwright() as p:
     voce.click(); pg.wait_for_timeout(500)
     check("il pannello si apre", pg.locator("#cons").is_visible())
     oggi = pg.locator("#coOggi").inner_text()
-    check("dice quanto si e' speso oggi", "0,50" in oggi)
-    check("e qual e' il tetto", "10,00" in oggi)
-    check("dice la tua parte", "0,20" in oggi and "la tua parte" in oggi)
+    # In percentuale, non in euro: 0,50 su un tetto di 10 e' il 5%, la tua
+    # parte 0,20 e' il 2%. I soldi non si vedono piu' da nessuna parte.
+    check("dice quanto si e' consumato oggi", "5%" in oggi)
+    check("lo dice rispetto al limite", "limite" in oggi)
+    check("dice la tua parte", "2%" in oggi and "la tua parte" in oggi)
+    check("e non mette in faccia gli euro", "\u20ac" not in oggi)
     check("dice quando si azzera", "mezzanotte" in oggi)
 
     colonne = pg.locator("#coGiorni .cog")

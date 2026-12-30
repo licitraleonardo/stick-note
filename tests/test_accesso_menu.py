@@ -22,8 +22,13 @@ with sync_playwright() as p:
     pg.locator("#menuBtn").click(); pg.wait_for_timeout(150)
     check("da sola l'app non parla di accesso",
           pg.locator('#menu [data-m="fuori0"]').count() == 0)
-    testo_senza = pg.locator("#menu").inner_text()
-    check("il menu resta quello di sempre", "Tema" in testo_senza or "tema" in testo_senza.lower())
+    # Il tema adesso e' un'icona accanto alle bandiere, non una voce
+    # scritta: cercarne il nome nel testo non direbbe piu' niente.
+    check("il menu resta quello di sempre",
+          pg.locator("#menu .lingue .tema").count() == 1 and
+          pg.locator("#menu .lingue .bnd").count() == 2)
+    check("e senza server non ha mucchietti vuoti",
+          pg.locator("#menu .mucchio").count() == 0)
     pg.keyboard.press("Escape")
 
     # --- con qualcuno che la serve, la voce compare e funziona ---

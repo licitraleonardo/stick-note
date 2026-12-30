@@ -194,3 +194,25 @@ Sono state discusse e provate una per una. Se una nuova funzione le tocca, chied
 - **Un account può avere più bacheche**, separate per davvero. Si cambia ricaricando: l'app legge tutto all'avvio, e fingere di cambiarle sotto vorrebbe dire lasciarle mescolate. Quale si guarda sta nell'indirizzo, così due finestre possono stare aperte su due bacheche diverse.
 - **La prima bacheca non si butta: si chiude il profilo.** Sono due cose diverse e devono costare due gesti diversi. Chiudere il profilo porta via tutto — bacheche, immagini, sessione — e lo dice prima, perché non si torna indietro.
 - **La porta dice chi tiene la password.** Una riga sotto al pulsante: non spiega la schermata, dice a chi stai per dare la password, che è l'unica cosa che uno vuole sapere prima di premere.
+
+## Il menu a mucchietti, e due temi invece di tre
+- **Le voci del menu stanno in gruppi separati da una riga**: le bacheche (le tue, e farne una), il Box, poi i conti e le due uscite, infine lingua e tema. Otto voci in fila sono un elenco in cui si cerca; peggio, «esci» e «elimina l'account» appiccicate vogliono dire che ogni tanto si preme la seconda al posto della prima. Un mucchietto che resta vuoto — l'app da sola, senza server, ne ha quasi tutti vuoti — non lascia la sua riga, se no il menu sembra pieno di buchi.
+- **Chi serve la pagina dice in quale mucchietto va ogni sua voce** (`chiave` dentro `snVoci`). L'app non può indovinare di che faccenda parla una voce che arriva da fuori, e senza quel nome può solo appenderla in fondo. Una voce che arriva senza chiave finisce in fondo alle uscite invece di sparire, così le due parti possono aggiornarsi in momenti diversi.
+- **I temi sono due, chiaro e scuro.** Il terzo, «come il sistema», non è una scelta: è il punto di partenza di chi non ha ancora scelto. Prima il giro era automatico → chiaro → scuro, tre passi per due risultati, e il primo non si capiva — sembrava un tema a sé, mentre dice solo «come ce l'hai sul telefono».
+- **Il pulsante del tema mostra dove vai, non dove sei**: il sole quando il buio ce l'hai già. Un segno che mostra lo stato lascia il dubbio se dica com'è adesso o cosa succede premendolo.
+- **Il nome di un servizio che non è nostro si porta dietro una «i»** che apre casa loro in un'altra scheda. «Connect your Box» su un menu che non lo spiega è una parola in più da indovinare, e una riga di spiegazione lì sotto sarebbe la didascalia che non vogliamo da nessuna parte.
+
+## Le viste: i comandi sulla riga, il «+» sotto la linea
+- **Copia e cestino stanno sulla riga della vista**, a destra del nome, come per i gruppi. Prima erano due voci in fondo al pannello che dicevano «questa vista»: per sapere quale fosse «questa» dovevi ricordarti su quale riga eri, e per eliminarne un'altra dovevi prima andarci sopra. Compaiono quando passi sopra la riga e il posto se lo tengono sempre, se no i nomi ballano da una riga all'altra.
+- **Con la vista bloccata restano, spenti.** Toglierli faceva saltare il contenuto fra un lucchetto e l'altro, e un comando che sparisce si cerca, invece di far capire che adesso non si può.
+- **Duplicare una vista che non stai guardando prende i suoi dati salvati**, non quelli sullo schermo: dello schermo sappiamo solo la vista aperta. Per quella aperta, invece, contano i gruppi e i filtri come li vedi, perché lì c'è anche quello che hai appena cambiato e non è ancora finito nella vista.
+- **Il «+» non è una vista e non sta nella pila**: va sotto la linea, da solo. In mezzo alle altre righe sembrava una vista che si chiama «Nuova vista».
+
+## I consumi in percentuale
+- **«4% del limite di oggi», non «0,42 € su 10,00 €».** Quello che serve sapere è quanto manca alla fine della giornata, e la percentuale lo dice in un colpo; due cifre in euro sono una divisione da fare a mente, e per giunta mettono il prezzo in faccia a chi sta solo lavorando.
+- **Sotto l'1% si scrive «<1%», non «0%».** Dopo aver caricato un PDF, «0%» sembra che non abbia contato niente.
+- **Senza tetto le due righe dei numeri tacciono**, invece di scrivere «0%»: è la stessa regola di «prove rimaste», che sta zitta quando il limite non c'è.
+
+## Gli stick: niente attese, niente asticella
+- **Le icone compaiono e spariscono con il mouse, senza dissolvenza.** C'erano 0,12 s per comparire e 0,25 s dopo averne aspettati 0,7 per sparire. Il ritardo doveva evitare lo sfarfallio passando da un'icona all'altra; il prezzo era che muovendo il mouse sulla bacheca restavano accese per quasi un secondo dove non eri più — su una griglia, cinque o sei file di bottoni accesi alle spalle.
+- **Lo stick alto scorre senza l'asticella grigia.** Su un foglietto giallo quella barra è un pezzo di finestra di sistema finito lì dentro. Al suo posto un'ombra sul bordo, presente solo dal lato dove il testo continua: sotto se c'è altro sotto, sopra se sei già sceso, niente quando ci sta tutto. È il trucco dei due fondi sovrapposti, senza una riga di JavaScript, e prende il colore dallo stick, quindi segue anche i due temi.

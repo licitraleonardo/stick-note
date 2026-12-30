@@ -65,7 +65,7 @@ with sync_playwright() as p:
 
     def crea(pg, ambito="Studio"):
         pg.click("#menuBtn"); pg.wait_for_timeout(150)
-        pg.locator("#menu .it", has_text="Crea una bacheca").click()
+        pg.locator("#menu .it", has_text="Riempi questa bacheca").click()
         pg.wait_for_timeout(300)
         pg.locator("#obAmbiti .chip", has_text=ambito).click()
         pg.click("#obCrea")
@@ -74,7 +74,7 @@ with sync_playwright() as p:
     ctx, pg, _ = apri(dove=DIST_PULITO)
     check("senza backend e senza ?chiave il menu c'è lo stesso (carica, salva, tema)",
           pg.locator("#menuBtn").is_visible() and "Chiave tua" not in voci(pg))
-    check("e «Crea una bacheca» non c'è", "Crea una bacheca" not in voci(pg))
+    check("e «Riempi questa bacheca» non c'è", "Riempi questa bacheca" not in voci(pg))
     ctx.close()
 
     # ---- il menu, con ?chiave ----
@@ -82,19 +82,19 @@ with sync_playwright() as p:
     v = voci(pg)
     check(f"con ?chiave il menu ha «Chiave tua»: {v}", "Chiave tua" in v)
     check("e i tre puntini si vedono", not pg.locator("#menuBtn").is_hidden())
-    check("senza chiave «Crea una bacheca» non c'è", "Crea una bacheca" not in voci(pg))
+    check("senza chiave «Riempi questa bacheca» non c'è", "Riempi questa bacheca" not in voci(pg))
     metti_chiave(pg)
-    check("salvata la chiave compare la voce «Crea una bacheca»", "Crea una bacheca" in voci(pg))
+    check("salvata la chiave compare la voce «Riempi questa bacheca»", "Riempi questa bacheca" in voci(pg))
     pg.click("#menuBtn"); pg.locator("#menu .it", has_text="Chiave tua").click(); pg.wait_for_timeout(200)
     check("riaprendo, la chiave è lì", pg.input_value("#chVal") == "sk-ant-finta-123")
     pg.click("#chVia"); pg.wait_for_timeout(250)
     check("«Togli» la cancella", pg.evaluate('localStorage.getItem("postit-chiave")') is None
-          and "Crea una bacheca" not in voci(pg))
+          and "Riempi questa bacheca" not in voci(pg))
     # ---- sul telefono il menu è lo stesso ----
     metti_chiave(pg)
     pg.set_viewport_size({"width": 375, "height": 720}); pg.wait_for_timeout(200)
     v = voci(pg)
-    check(f"a 375 px il menu è lo stesso: {v}", "Crea una bacheca" in v and "Chiave tua" in v)
+    check(f"a 375 px il menu è lo stesso: {v}", "Riempi questa bacheca" in v and "Chiave tua" in v)
     ctx.close()
 
     # ---- la chiamata diretta ----

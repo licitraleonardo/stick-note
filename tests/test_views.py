@@ -58,8 +58,14 @@ with sync_playwright() as p:
     check(f"e l'intestazione sta in {alto} px (prima erano 240)", alto < 170)
     menu(pg)
     check(f"il pannello le elenca tutte: {rows(pg)}", rows(pg) == ["*Gergo di progetto", "Basi tech", "Casa"])
+    # Il "+" non e' piu' una riga della pila: sta sotto la linea, da solo,
+    # insieme a niente altro. Nella pila restano le viste e basta.
     righe = pg.evaluate("[...document.querySelectorAll('#vlist .vrow')].map(r => r.className)")
-    check(f"il + e' l'ultima riga della pila: {righe}", righe[-1] == "vrow vnewrow")
+    check(f"nella pila ci sono solo le viste: {righe}",
+          all("vnewrow" not in r for r in righe) and len(righe) == 3)
+    check("e il + sta sotto la linea, da solo",
+          pg.locator("#vact #newViewBtn").count() == 1 and
+          pg.locator("#vact button").count() == 1)
     pg.keyboard.press("Escape")
     card(pg, "SAL").click()
     menu(pg); pg.click("#newViewBtn"); pg.wait_for_timeout(300)
@@ -76,7 +82,7 @@ with sync_playwright() as p:
     gov(pg, "Basi tech + Casa")
     check("e alla nuova: MERGE aperto", "open" in card(pg, "MERGE").get_attribute("class"))
     # Duplica: copia esatta, poi indipendente
-    gov(pg, "Gergo di progetto"); menu(pg); pg.locator("#vPop [data-vdup]").click()
+    gov(pg, "Gergo di progetto"); menu(pg); pg.locator("#vlist .vrow.on [data-vdup]").click()
     check(f"Duplica: copia subito sotto, SAL aperto {rows(pg)}", rows(pg)[:2] == ["Gergo di progetto", "*Gergo di progetto · 2"] and "open" in card(pg, "SAL").get_attribute("class"))
     add_grp(pg, "Casa"); pg.keyboard.press("Escape")
     check(f"la copia cambia: '{hdr()}'", hdr() == "Gergo di progetto + Casa")
@@ -106,7 +112,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(400); pg.reload(); pg.wait_for_timeout(300)
     check(f"il nome resta dopo il ricaricamento '{hdr()}'", hdr() == "Riunioni")
     # elimina una vista
-    n0 = nviews(pg); gov(pg, "Basi tech + Casa"); menu(pg); pg.locator("#vPop [data-vdel]").click()
+    n0 = nviews(pg); gov(pg, "Basi tech + Casa"); menu(pg); pg.locator("#vlist .vrow.on [data-vdel]").click()
     check(f"elimina vista: '{pg.locator('#mTxt').inner_text()}'", pg.locator("#mTxt").inner_text() == "Eliminare la vista «Basi tech + Casa»?")
     pg.locator("#mBtns button", has_text="Elimina").click(); pg.wait_for_timeout(200)
     check(f"eliminata: {n0} -> {nviews(pg)}", nviews(pg) == n0 - 1)

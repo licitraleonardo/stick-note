@@ -111,7 +111,7 @@ with sync_playwright() as p:
     piu(); pg.locator("#gPop [data-new]").click(); pg.keyboard.type("Palestra"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
     check(f"nuovo gruppo in questa vista: {gruppi()}", gruppi() == ["Gergo di progetto", "Palestra"])
     # elimina la vista: avvisa dei gruppi che ci sono solo lì
-    viste(); pg.locator("#vPop [data-vdel]").click()
+    viste(); pg.locator("#vlist .vrow.on [data-vdel]").click()
     t = pg.locator("#mTxt").inner_text()
     check(f"elimina vista: '{t}'", "Gergo di progetto, Palestra ci sono solo qui" in t and "35 stick" in t)
     pg.keyboard.press("Escape")
