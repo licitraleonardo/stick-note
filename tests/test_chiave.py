@@ -57,16 +57,22 @@ with sync_playwright() as p:
         pg.goto(dove); pg.wait_for_timeout(800)
         return ctx, pg, viste
 
-    def metti_chiave(pg, k="sk-ant-finta-123"):
+    def metti_chiave(pg, k="sk-ant-finta-123", tieni=False):
+        """Salvata la chiave, l'agente si presenta: e' il momento in cui si
+        accende, e non c'e' piu' una voce di menu da cui chiamarlo. Chi qui
+        vuole guardare il menu se lo toglie davanti; chi vuole l'onboarding
+        passa tieni=True."""
         pg.click("#menuBtn")
         pg.locator("#menu .it", has_text="Chiave tua").click()
         pg.fill("#chVal", k)
-        pg.click("#chSalva"); pg.wait_for_timeout(250)
+        pg.click("#chSalva"); pg.wait_for_timeout(350)
+        if not tieni and pg.locator("#ob").is_visible():
+            pg.click("#obEsempio"); pg.wait_for_timeout(300)
 
     def crea(pg, ambito="Studio"):
-        pg.click("#menuBtn"); pg.wait_for_timeout(150)
-        pg.locator("#menu .it", has_text="Riempi questa bacheca").click()
-        pg.wait_for_timeout(300)
+        """L'onboarding non si chiama piu' da un comando: arriva quando salvi
+        la chiave, e metti_chiave(tieni=True) lo lascia aperto."""
+        pg.wait_for_selector("#ob:visible", timeout=5000)
         pg.locator("#obAmbiti .chip", has_text=ambito).click()
         pg.click("#obCrea")
 
@@ -74,7 +80,8 @@ with sync_playwright() as p:
     ctx, pg, _ = apri(dove=DIST_PULITO)
     check("senza backend e senza ?chiave il menu c'è lo stesso (carica, salva, tema)",
           pg.locator("#menuBtn").is_visible() and "Chiave tua" not in voci(pg))
-    check("e «Riempi questa bacheca» non c'è", "Riempi questa bacheca" not in voci(pg))
+    check("e niente comando che rifaccia la bacheca",
+          pg.locator('#menu [data-m="onboarding"]').count() == 0)
     ctx.close()
 
     # ---- il menu, con ?chiave ----
@@ -82,24 +89,27 @@ with sync_playwright() as p:
     v = voci(pg)
     check(f"con ?chiave il menu ha «Chiave tua»: {v}", "Chiave tua" in v)
     check("e i tre puntini si vedono", not pg.locator("#menuBtn").is_hidden())
-    check("senza chiave «Riempi questa bacheca» non c'è", "Riempi questa bacheca" not in voci(pg))
+    check("senza chiave niente comando dell'agente",
+          pg.locator('#menu [data-m="onboarding"]').count() == 0)
     metti_chiave(pg)
-    check("salvata la chiave compare la voce «Riempi questa bacheca»", "Riempi questa bacheca" in voci(pg))
+    # La chiave accende l'agente, ma non aggiunge voci al menu: l'onboarding
+    # non e' un comando, e' il primo avvio di una bacheca vuota.
+    check("salvata la chiave il menu non cresce",
+          pg.locator('#menu [data-m="onboarding"]').count() == 0)
     pg.click("#menuBtn"); pg.locator("#menu .it", has_text="Chiave tua").click(); pg.wait_for_timeout(200)
     check("riaprendo, la chiave è lì", pg.input_value("#chVal") == "sk-ant-finta-123")
     pg.click("#chVia"); pg.wait_for_timeout(250)
-    check("«Togli» la cancella", pg.evaluate('localStorage.getItem("postit-chiave")') is None
-          and "Riempi questa bacheca" not in voci(pg))
+    check("«Togli» la cancella", pg.evaluate('localStorage.getItem("postit-chiave")') is None)
     # ---- sul telefono il menu è lo stesso ----
     metti_chiave(pg)
     pg.set_viewport_size({"width": 375, "height": 720}); pg.wait_for_timeout(200)
     v = voci(pg)
-    check(f"a 375 px il menu è lo stesso: {v}", "Riempi questa bacheca" in v and "Chiave tua" in v)
+    check(f"a 375 px il menu è lo stesso: {v}", "Chiave tua" in v)
     ctx.close()
 
     # ---- la chiamata diretta ----
     ctx, pg, viste = apri()
-    metti_chiave(pg)
+    metti_chiave(pg, tieni=True)
     crea(pg)
     pg.wait_for_selector("#prev:not([hidden])", timeout=15000)
     check(f"ha chiamato api.anthropic.com ({len(viste['claude'])} volte)", len(viste["claude"]) == 1)
@@ -124,7 +134,7 @@ with sync_playwright() as p:
 
     # ---- chiave rifiutata ----
     ctx, pg, _ = apri(stato=401, risposta={"type": "error", "error": {"type": "authentication_error"}})
-    metti_chiave(pg, "sk-ant-sbagliata")
+    metti_chiave(pg, "sk-ant-sbagliata", tieni=True)
     crea(pg); pg.wait_for_timeout(1500)
     check(f"chiave rifiutata: '{pg.locator('#obStato').inner_text()}'",
           pg.locator("#obStato").inner_text() == "Chiave non valida")
@@ -133,7 +143,7 @@ with sync_playwright() as p:
     # ---- con backend e chiave, vince la chiave ----
     ctx, pg, viste = apri(dove="file://" + CON_API + "?chiave&lingua=it")
     pg.click("#obEsempio"); pg.wait_for_timeout(700)       # col backend l'onboarding si apre da solo: lo chiudo
-    metti_chiave(pg)
+    metti_chiave(pg, tieni=True)
     crea(pg)
     pg.wait_for_selector("#prev:not([hidden])", timeout=15000)
     check(f"con una chiave sua non passa dal backend (claude {len(viste['claude'])}, backend {len(viste['backend'])})",
@@ -142,7 +152,8 @@ with sync_playwright() as p:
 
     # ---- senza chiave, con backend, resta tutto com'era ----
     ctx, pg, viste = apri(dove="file://" + CON_API + "?lingua=it")
-    pg.click("#obEsempio"); pg.wait_for_timeout(700)
+    # col backend l'onboarding si apre da solo: lo si usa dov'e', perche'
+    # chiuderlo adesso vorrebbe dire non poterlo piu' riaprire
     crea(pg)
     pg.wait_for_selector("#prev:not([hidden])", timeout=15000)
     check(f"senza chiave passa dal backend (claude {len(viste['claude'])}, backend {len(viste['backend'])})",

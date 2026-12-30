@@ -153,49 +153,30 @@ with sync_playwright() as p:
     scegli_e_crea(pg)
     pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
     ids_prima = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
-    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
-    check("«Riempi questa bacheca» riapre l'onboarding", pg.locator("#ob").is_visible())
-    # con degli stick da qualche parte la via d'uscita è tornarci, non «iniziare da
-    # zero»: con due pulsanti che vanno avanti sembrava di aver perso la bacheca
-    check(f"e la via d'uscita dice «{pg.locator('#obEsempio').inner_text()}»",
-          pg.locator("#obEsempio").inner_text() == "Torna alla bacheca")
-    pg.click("#obEsempio"); pg.wait_for_timeout(400)
-    check(f"che riporta alla bacheca di prima, intatta ({carte(pg)} stick)",
+    # L'onboarding non si riapre piu' a mano: era un comando nel menu, e il
+    # menu non ce l'ha piu'. Con la bacheca piena non c'e' niente da
+    # inizializzare, e per aggiungere roba ci sono la scintilla, l'appunto,
+    # la voce e la cartella di Box.
+    pg.click("#menuBtn"); pg.wait_for_timeout(200)
+    check("a bacheca piena nel menu non c'e' piu' niente che la rifaccia",
+          pg.locator('#menu [data-m="onboarding"]').count() == 0)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    check(f"e la bacheca di prima e' intatta ({carte(pg)} stick)",
           not pg.locator("#ob").is_visible() and carte(pg) > 0)
-    check("senza spiegare niente: il comando l'hai appena usato",
+    check("senza finestre da chiudere",
           not pg.locator("#modal").is_visible()
           and "in alto a destra" not in pg.locator("#toast").inner_text()
           and pg.locator("#menuBtn.indica").count() == 0)
-    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
-    scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
-    check(f"con la bacheca piena compaiono tutte e tre le scelte: {pulsanti(pg)}",
-          pulsanti(pg) == ["Annulla", "Aggiungi a quelli che ho", "Sostituisci tutto"])
-    forte = pg.evaluate("[...document.querySelectorAll('#pBtns button')].find(e => e.className === 'strong').textContent")
-    check(f"e la scelta forte è quella che non cancella: «{forte}»", forte == "Aggiungi a quelli che ho")
-    pg.locator("#pBtns button", has_text="Aggiungi a quelli che ho").click(); pg.wait_for_timeout(1100)
-    ids_dopo = pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).map(m => m.id)")
-    check(f"«Aggiungi» conserva i {len(ids_prima)} stick di prima ({len(ids_dopo)} in tutto)",
-          all(i in ids_dopo for i in ids_prima) and len(ids_dopo) > len(ids_prima))
+    # Da qui in poi, prima, il test riapriva l'onboarding dal menu per
+    # vedere le tre scelte dell'anteprima su una bacheca piena. Il
+    # comando non c'e' piu' e quel punto non si raggiunge: l'onboarding
+    # e' il primo avvio di una bacheca vuota, e basta.
     ctx.close()
 
-    # ---- «Sostituisci tutto» dice cosa cancella, e vuole un secondo clic ----
-    ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
-    scegli_e_crea(pg)
-    pg.locator("#pBtns button", has_text="Crea la bacheca").click(); pg.wait_for_timeout(1100)
-    prima = carte(pg)
-    voceMenu(pg, "onboarding"); pg.wait_for_timeout(300)
-    scegli_e_crea(pg, ambito="Casa", testo="la spesa e le bollette")
-    pg.locator("#pBtns button", has_text="Sostituisci tutto").click(); pg.wait_for_timeout(200)
-    avviso = pg.locator("#pTxt").inner_text()
-    check(f"il primo clic avverte invece di cancellare: '{avviso}'",
-          "Cancella quello che hai adesso" in avviso and str(prima) in avviso
-          and pg.locator("#prev").is_visible())
-    check("e il pulsante chiede conferma",
-          pg.evaluate("[...document.querySelectorAll('#pBtns button')].map(e => e.textContent)")[-1] == "Conferma")
-    pg.locator("#pBtns button", has_text="Conferma").click(); pg.wait_for_timeout(1100)
-    check(f"il secondo clic sostituisce davvero ({carte(pg)} stick)",
-          carte(pg) > 0 and pg.evaluate("JSON.parse(localStorage.getItem('postit-miei')).length") == carte(pg))
-    ctx.close()
+    # Qui c'era «Sostituisci tutto» con il suo avviso e il secondo clic:
+    # anche quello si vedeva solo tornando sull'onboarding a bacheca
+    # piena. Il doppio clic e l'avviso restano nel codice dell'anteprima,
+    # ma oggi nessuna strada ci porta.
 
     # ---- «Inizia da zero»: la via d'uscita ----
     ctx, pg, viste = apri({"bozza": BOZZA, "rimaste": 1})
@@ -203,11 +184,12 @@ with sync_playwright() as p:
           pg.locator("#obEsempio").inner_text() == "Inizia da zero")
     pg.click("#obEsempio"); pg.wait_for_timeout(400)
     check("niente finestra da chiudere", not pg.locator("#modal").is_visible())
-    riga = pg.locator("#toast").inner_text()
-    check(f"una riga sola dice dov'è il comando: '{riga}'",
-          pg.locator("#toast.show").count() == 1 and "in alto a destra" in riga)
-    check("e il menu lampeggia, così la riga indica una cosa che vedi",
-          "indica" in (pg.locator("#menuBtn").get_attribute("class") or ""))
+    # Qui c'erano una riga che diceva dove ritrovare il comando e il
+    # comando che lampeggiava. Il comando non esiste piu': "Inizia da
+    # zero" vuol dire che questa bacheca la scrivi tu, e indicare un
+    # pulsante che non c'e' sarebbe peggio di tacere.
+    check("e nessuna riga che indichi un comando che non c'e'",
+          pg.locator("#toast.show").count() == 0)
     check(f"porta a una bacheca vuota ({carte(pg)} stick, viste {rows(pg)})",
           not pg.locator("#ob").is_visible() and carte(pg) == 0)
     check("con la carta «+ Stick» per il primo",
@@ -217,18 +199,16 @@ with sync_playwright() as p:
     check("e l'onboarding non torna", not pg.locator("#ob").is_visible() and carte(pg) == 0)
     ctx.close()
 
-    # ---- sul telefono è uguale: il comando sta nel menu anche lì ----
+    # ---- sul telefono è uguale: esci e resti sulla bacheca, in silenzio ----
     ctx, pg, _ = apri({"bozza": BOZZA, "rimaste": 1})
     pg.set_viewport_size({"width": 375, "height": 740}); pg.wait_for_timeout(250)
     pg.click("#obEsempio"); pg.wait_for_timeout(400)
-    check("sul telefono nessun pulsante della barra", not pg.locator("#creaBtn").is_visible())
-    check("e lampeggia il menu ⋯",
-          "indica" in (pg.locator("#menuBtn").get_attribute("class") or ""))
-    check(f"e la riga è la stessa: '{pg.locator('#toast').inner_text()}'",
-          pg.locator("#toast.show").count() == 1)
-    pg.wait_for_timeout(2900)
-    check("passato un attimo, il pulsante torna normale",
+    check("nessun pulsante che rifaccia la bacheca, ne' qui ne' altrove",
+          pg.locator("#creaBtn").count() == 0)
+    check("niente riga e niente lampeggio",
+          pg.locator("#toast.show").count() == 0 and
           "indica" not in (pg.locator("#menuBtn").get_attribute("class") or ""))
+    check("e si resta sulla bacheca vuota", not pg.locator("#ob").is_visible())
     ctx.close()
 
     # ---- quota finita ----

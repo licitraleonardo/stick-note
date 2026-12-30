@@ -501,11 +501,6 @@ main{padding:18px 22px 96px}      /* in fondo ci sta il gruppo flottante */
 .rz-xy::after{content:"";position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;opacity:0;transition:opacity .15s}
 .card:hover .rz-xy::after,.card.resizing .rz-xy::after{opacity:.4}
 .card.dragging{opacity:.6;outline:2px dashed var(--ink);outline-offset:2px;z-index:3}
-/* il comando che lampeggia quando un messaggio lo nomina: la frase indica una cosa
-   che vedi, invece di spiegare dov'è. Chi ha chiesto meno animazioni lo vede fisso. */
-@keyframes indica{0%,100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}50%{box-shadow:0 0 0 4px var(--fg)}}
-.icon.indica{animation:indica .85s 3}
-@media (prefers-reduced-motion:reduce){.icon.indica{animation:none;box-shadow:0 0 0 3px var(--fg)}}
 @keyframes nato{0%{box-shadow:0 0 0 3px var(--fg)}100%{box-shadow:0 0 0 0 rgba(0,0,0,0)}}
 .card.nato{animation:nato 1.8s ease-out}
 @media (prefers-reduced-motion:reduce){.card.nato{animation:none}}
@@ -728,7 +723,6 @@ body.lb-open{overflow:hidden}
       <div class="grow"><button type="button" class="chip azione" id="ordBtn" aria-haspopup="true" aria-expanded="false"></button><div class="pop" id="ordPop" role="menu"></div></div>
       <div class="tools">
       <button class="icon" id="menuBtn" type="button" aria-haspopup="true" aria-expanded="false" data-ta="menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-      <button class="icon dsk" id="creaBtn" type="button" hidden data-ta="creaBacheca"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM4 13h7v7H4zM13 13h7v7h-7z"/><path d="M16.5 4v7M13 7.5h7"/></svg></button>
       <button class="icon dsk" id="themeBtn" type="button"></button>
       <div class="pop" id="menu" role="menu"></div>
       </div>
@@ -1278,7 +1272,6 @@ var ITA = {
   caricaQ: "Caricare «%s»?",
   sostituisci: "Sostituisci tutto",
   creaQuesta: "Crea la bacheca",
-  obZero: "Puoi sempre creare la tua bacheca dal pulsante in alto a destra",
   sostituisciAvviso: "Cancella quello che hai adesso: %s stick e %g viste. Non si torna indietro.",
   aggiungiMiei: "Aggiungi a quelli che ho",
   caricato: "Caricato «%s»",
@@ -1375,7 +1368,6 @@ var ITA = {
   chiaveOk: "Chiave salvata",
   chiaveTolta: "Chiave tolta",
   chiaveNo: "Chiave non valida",
-  creaBacheca: "Riempi questa bacheca",
   pieno: "Memoria del browser piena",
   soloMemoria: "Qui i dati non restano salvati: apri il file dal computer",
   immagine: "+ Immagine",
@@ -1543,7 +1535,6 @@ var ENG = {
   caricaQ: "Load \u00ab%s\u00bb?",
   sostituisci: "Replace everything",
   creaQuesta: "Make the board",
-  obZero: "You can always make your board from the button up on the right",
   sostituisciAvviso: "Wipes what you have now: %s sticks and %g views. No going back.",
   aggiungiMiei: "Add to what I have",
   caricato: "Loaded \u00ab%s\u00bb",
@@ -1640,7 +1631,6 @@ var ENG = {
   chiaveOk: "Key saved",
   chiaveTolta: "Key removed",
   chiaveNo: "That key is not valid",
-  creaBacheca: "Fill this board",
   pieno: "The browser storage is full",
   soloMemoria: "Nothing stays saved here: open the file from your computer",
   immagine: "+ Image",
@@ -1664,7 +1654,7 @@ function fmt(s, a, b){ return s.replace("%s", function(){ return String(a); }).r
 /* ============ DOM ============ */
 function $(id){ return document.getElementById(id); }
 var grid = $("grid"), chips = $("chips"), cPop = $("cPop"), qInput = $("q"), menu = $("menu"), menuBtn = $("menuBtn"), themeBtn = $("themeBtn"),
-    creaBtn = $("creaBtn"), vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
+    vlist = $("vlist"), vPop = $("vPop"), btitle = $("btitle"), vact = $("vact"),
     form = $("form"), fg = $("fg"), fc = $("fc"), fk = $("fk"), ft = $("ft"), fsecs = $("fsecs"), secFile = $("secFile"), pSom = $("pSom"),
     newgrp = $("newgrp"), ngName = $("ngName"), newcat = $("newcat"), ncName = $("ncName"), ncColor = $("ncColor"), ncSw = $("ncSw"),
     toastEl = $("toast"), schips = $("schips"), sPop = $("sPop"),
@@ -2605,13 +2595,15 @@ function fuoriPerChiave(){
 function renderMenu(){
   var f = fuoriPerChiave();
   var mucchi = [
-    /* "Fai una bacheca" accanto a "Le mie bacheche" sembravano la stessa
-       cosa, e non lo sono: le bacheche sono separate per davvero, questo
-       invece lavora su quella che hai aperto - l'agente ti fa due domande
-       e poi chiede se aggiungere ai tuoi stick o sostituirli. Il nome
-       adesso lo dice: riempie questa, non ne fa un'altra. */
-    [btnFuori(f.bacheche),
-     (API || chiaveTua()) ? btnMenu("onboarding", TXT.creaBacheca) : ""],
+    /* L'onboarding non e' un comando: e' il primo avvio.
+       Stava qui come "Fai una bacheca", poi "Riempi questa bacheca", e in
+       tutti e due i modi diceva una bugia - accanto a "Le mie bacheche"
+       sembrava che ne facesse un'altra, e come "riempi" sembrava il modo
+       di aggiungere roba, che invece e' la scintilla, l'appunto, la voce
+       e la cartella di Box. Serve a far partire una bacheca vuota, e
+       quello lo fa da solo: a bacheca vuota l'agente si presenta, e se lo
+       mandi via con "Inizia da zero" e' una scelta, non uno smarrimento. */
+    [btnFuori(f.bacheche)],
     [btnFuori(f.box)],
     [API ? btnMenu("consumi", TXT.consTitolo) : "",
      CHIAVE_VISIBILE ? btnMenu("chiave", TXT.chiaveTitolo) : "",
@@ -2629,8 +2621,6 @@ function renderMenu(){
     esc(TXT.tema[temaDopo()]) + '" aria-label="' + esc(TXT.tema[temaDopo()]) +
     '">' + ICONS[temaDopo()] + '</button></div>';
 }
-function updMenuBtn(){ creaBtn.hidden = !(API || chiaveTua()); }
-creaBtn.addEventListener("click", function(e){ e.stopPropagation(); closePops(); apriOnboarding(); });
 /* Buttare via uno stick: lo chiude, lo toglie e fa pulizia di immagini e
    categorie rimaste senza nessuno. Lo chiamano il cestino sullo stick e la × */
 function eliminaStick(id){
@@ -2663,7 +2653,6 @@ menu.addEventListener("click", function(e){
   var m = b.getAttribute("data-m");
   closePops();
   if (m === "riassumi") apriSum();
-  if (m === "onboarding") apriOnboarding();
   if (m === "tema") themeBtn.click();          /* il giro auto → chiaro → scuro sta li' */
   if (m === "chiave") apriChiave();
   if (m === "consumi") apriConsumi();
@@ -3234,7 +3223,7 @@ function cleanLay(L){
   return o;
 }
 function getLay(){ var v = curView(); return cleanLay(v ? v.lay : layouts()[layKey()]); }
-function setLay(L){ updateCur(function(v){ v.lay = L; }); updMenuBtn(); }
+function setLay(L){ updateCur(function(v){ v.lay = L; }); }
 function isOpen(id){ return getLay().open.indexOf(id) > -1; }
 function openCard(id, scroll){
   var L = getLay(); if (L.open.indexOf(id) < 0) L.open.push(id);
@@ -3536,7 +3525,7 @@ fwrap.addEventListener("click", function(e){
   e.stopPropagation();
   if (e.target === fwrap && formVuoto()) closeForm();
 });
-function render(){ homeForm(); renderGrid(); placeForm(); updMenuBtn(); }
+function render(){ homeForm(); renderGrid(); placeForm(); }
 var MVS = ["up", "down", "left", "right"].map(function(d){
   return '<button type="button" class="mv mv-' + d + '" data-mv="' + d + '" aria-label="' + esc(TXT["sposta" + d]) + '"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>';
 }).join("");
@@ -4807,12 +4796,22 @@ function apriChiave(){
 }
 function chiudiChiave(){ chiave.hidden = true; chVal.value = ""; }
 chSalva.addEventListener("click", function(){
-  var v = chVal.value.trim();
+  var v = chVal.value.trim(), c_era = !!chiaveTua();
   if (v) setS(CHKEY, v);
-  chiudiChiave(); updMenuBtn();
-  if (v) toast(TXT.chiaveOk);
+  chiudiChiave();
+  if (!v) return;
+  toast(TXT.chiaveOk);
+  /* Mettere la chiave la prima volta e' il momento in cui l'agente si
+     accende: all'avvio non c'era, quindi la bacheca e' partita come se
+     di agente non ce ne fosse, e l'onboarding non e' piu' una voce del
+     menu che si possa cercare. Quindi si presenta qui, una volta - a
+     cambiare una chiave che c'era gia' non succede niente. Se la
+     bacheca ha gia' qualcosa dentro, la sua via d'uscita dice "Torna
+     alla bacheca" e non "Inizia da zero", quindi non si rischia di
+     perderla per sbaglio. */
+  if (!c_era) apriOnboarding();
 });
-chVia.addEventListener("click", function(){ delS(CHKEY); chiudiChiave(); updMenuBtn(); toast(TXT.chiaveTolta); });
+chVia.addEventListener("click", function(){ delS(CHKEY); chiudiChiave(); toast(TXT.chiaveTolta); });
 chChiudi.addEventListener("click", chiudiChiave);
 chiave.addEventListener("click", function(e){ e.stopPropagation(); if (e.target === chiave) chiudiChiave(); });
 
@@ -4965,23 +4964,11 @@ function obZeroOra(){
   if (dettaViva()) dettaChiudi();
   obFerma(); ob.hidden = true;
   setS(EKEY, "4");
-  /* Senza una riga che dica dov'è finito il comando, l'onboarding sparisce e non si
-     sa più come richiamarlo. Ma se stai solo tornando alla tua bacheca non c'è
-     niente da spiegare: il comando l'hai appena usato. */
-  if (obTorna) return;
-  toast(TXT.obZero, 5000);
-  indicaCrea();
-}
-/* Fa lampeggiare il comando che la riga ha appena nominato: così la frase indica
-   una cosa che vedi, invece di descriverla. Sul computer è il pulsante nella
-   barra; sul telefono quel pulsante sta nel menu ⋯, e lampeggia il ⋯. */
-function indicaCrea(){
-  var b = creaBtn && creaBtn.offsetParent ? creaBtn : menuBtn;
-  if (!b) return;
-  b.classList.remove("indica");
-  void b.offsetWidth;                                    /* riavvia l'animazione */
-  b.classList.add("indica");
-  setTimeout(function(){ b.classList.remove("indica"); }, 2600);
+  /* Qui c'era una riga che diceva dove ritrovare il comando, e il comando
+     lampeggiava per farsi vedere. Il comando non c'e' piu': l'onboarding
+     e' il primo avvio di una bacheca vuota, e "Inizia da zero" vuol dire
+     che quella bacheca la scrivi tu. Indicare un pulsante che non esiste
+     sarebbe stato peggio di tacere. */
 }
 /* i gruppi che l'utente ha già: solo nomi, perché l'agente non faccia doppioni */
 function obContesto(){
