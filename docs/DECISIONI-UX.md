@@ -245,3 +245,35 @@ esiste è peggio che tacere.
 Con la chiave tua restava un buco: all'avvio la chiave non c'è, quindi la
 bacheca parte come se di agente non ce ne fosse. Adesso l'agente si
 presenta quando salvi una chiave che prima non c'era. Una volta.
+
+## La vista la può apparecchiare l'agente
+
+Nel pannello delle viste, sotto la linea, accanto a «+ Nuova vista» c'è
+una scintilla: «Chiedila all'agente». Scrivi che vista ti serve — «la
+roba per l'esame di giovedì» — e lui sceglie fra gli stick che hai già.
+
+È l'unico agente che non scrive niente. Gli altri fanno stick: un file,
+una voce, un appunto, e la bacheca cresce. Questo guarda quello che c'è
+e decide cosa metterti davanti. Per questo sta nel pannello delle viste e
+non accanto alla scintilla della barra: la roba che fa non è un post-it,
+è una vista.
+
+Perché si può lasciar fare a un modello: non può inventare. Risponde con
+gli id degli stick che esistono e con tre parole — grande, medio,
+piccolo — e il resto lo calcola il server. Le misure e le posizioni non
+gliele chiediamo: tornerebbero numeri plausibili e sbagliati, e due
+stick uno sopra l'altro sembrano un difetto dell'app, non una scelta
+dell'agente. Così la stessa scelta dà sempre la stessa disposizione: la
+rifai e non ti si sposta tutto.
+
+Una vista sceglie gruppi, non stick, quindi senza altro mostrerebbe tutti
+gli stick dei gruppi toccati — chiedine otto su novanta e te ne
+ritroveresti sessanta. Gli altri finiscono fra quelli nascosti nella
+vista (`flt.s`), che esisteva già per le spunte. Uno stick scritto dopo
+non è in quella lista e quindi comparirà: una vista non è una fotografia.
+
+Il peggio che può fare è una vista brutta. Nasce come tutte le altre, si
+rinomina, si cambia e si butta con un clic sul cestino.
+
+Senza backend il pulsante non c'è: niente agente, niente comando. Nelle
+bacheche d'esempio compare e dà il muro, come tutti gli altri.

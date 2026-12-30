@@ -224,6 +224,9 @@ button{-webkit-tap-highlight-color:transparent}
 .grpbtn:hover,.grpbtn[aria-expanded="true"]{background:var(--hover)}
 .vnew{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--fg);font-size:14px;font-weight:500;text-align:left;cursor:pointer;opacity:.65}
 .vnew:hover{background:var(--hover);opacity:1}
+/* la scintilla accanto al "+": la vista la apparecchia l'agente */
+.vmag svg{width:15px;height:15px;flex:0 0 auto}
+.vagStato{margin:0;font-size:13px;line-height:1.4;color:var(--fg)}
 /* la ricerca cerca dentro la vista che guardi: sta coi filtri, non col titolo */
 /* tutto su una riga: la vista, i suoi gruppi col "+", le categorie. Quando non
    ci sta va a capo da sola, che su un computer e' meglio dello scorrimento
@@ -778,6 +781,16 @@ body.lb-open{overflow:hidden}
   </div>
 </div></div>
 
+<div class="modal" id="vag" hidden role="dialog" aria-modal="true" aria-labelledby="vagTxt"><div class="mbox chbox">
+  <p class="mtxt" id="vagTxt" data-t="vagTitolo"></p>
+  <input class="obt" id="vagVal" type="text" autocomplete="off" data-tp="vagPh" data-ta="vagTitolo">
+  <p class="vagStato" id="vagStato" hidden></p>
+  <div class="mbtns">
+    <button type="button" id="vagChiudi" data-t="annulla"></button>
+    <button type="button" class="strong" id="vagVai" data-t="vagVai"></button>
+  </div>
+</div></div>
+
 <div class="modal" id="cons" hidden role="dialog" aria-modal="true" aria-labelledby="coTit"><div class="mbox chbox">
   <p class="mtxt" id="coTit" data-t="consTitolo"></p>
   <div id="coOggi" class="cooggi"></div>
@@ -1219,6 +1232,14 @@ var ITA = {
   copia: "Copia",
   viste: "Viste",
   nuovaVista: "Nuova vista",
+  vagVista: "Chiedila all'agente",
+  vagTitolo: "Che vista ti serve?",
+  vagPh: "la roba per l'esame di giovedì",
+  vagVai: "Preparala",
+  vagLavoro: "Guardo i tuoi stick…",
+  vagNiente: "Non ho trovato niente che c'entri",
+  vagMale: "Non ce l'ho fatta, riprova",
+  vagFatta: "Pronta: {} stick",
   vistaVuota: "Nuova vista",
   aggiungiGruppo: "Aggiungi gruppo da vista",
   duplicaVista: "Duplica questa vista",
@@ -1482,6 +1503,14 @@ var ENG = {
   copia: "Copy",
   viste: "Views",
   nuovaVista: "New view",
+  vagVista: "Ask the agent",
+  vagTitolo: "What view do you need?",
+  vagPh: "everything for Thursday's exam",
+  vagVai: "Set it up",
+  vagLavoro: "Looking at your notes…",
+  vagNiente: "Nothing in here matches that",
+  vagMale: "That did not work, try again",
+  vagFatta: "Ready: {} notes",
   vistaVuota: "New view",
   aggiungiGruppo: "Add a group from a view",
   duplicaVista: "Duplicate this view",
@@ -2172,6 +2201,9 @@ function arm(btn, label){
 var mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
 var OCCHIOX = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.2A9.6 9.6 0 0 1 12 5c5 0 9 4.6 9 7 0 .9-.6 2.1-1.6 3.3M6.6 7.4C4.4 8.9 3 10.9 3 12c0 2.4 4 7 9 7 1.5 0 2.8-.4 4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 var ICONS = {
+  /* la scintilla: la stessa del pulsante che fa lavorare l'agente sui file,
+     perche' e' lo stesso mestiere - lui pero' non scrive, apparecchia */
+  scintilla: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3l1.7 4.6L17 9.3l-4.3 1.7L11 15.6 9.3 11 5 9.3l4.3-1.7z"/><path d="M17.8 14.6l.7 1.9 1.9.7-1.9.7-.7 1.9-.7-1.9-1.9-.7 1.9-.7z"/></svg>',
   auto:  '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
   light: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   dark:  '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
@@ -2375,7 +2407,11 @@ function renderHeader(){
   });
   vlist.innerHTML = h;
   /* il "+" non e' una vista: sta sotto la riga, da solo */
-  vact.innerHTML = '<button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button>';
+  /* Il "+" fa una vista vuota, che poi riempi tu. La scintilla la chiede
+     all'agente: guarda gli stick che hai e sceglie quali mettere davanti.
+     E' l'unico agente che non scrive niente - usa quello che c'e' gia'. */
+  vact.innerHTML = '<button type="button" class="vnew" id="newViewBtn"><span aria-hidden="true">+</span>' + esc(TXT.nuovaVista) + '</button>' +
+    (API ? '<button type="button" class="vnew vmag" id="vagBtn">' + ICONS.scintilla + esc(TXT.vagVista) + '</button>' : '');
   document.title = name ? name + " · " + TXT.app : TXT.app;
 }
 var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -2444,6 +2480,7 @@ vact.addEventListener("click", function(e){
   e.stopPropagation();
   var b = e.target.closest("button"); if (!b || b.disabled) return;
   if (b.id === "newViewBtn"){ closePops(); newView(); }
+  if (b.id === "vagBtn"){ closePops(); apriVag(); }
 });
 vlist.addEventListener("click", function(e){
   e.stopPropagation();
@@ -4009,6 +4046,72 @@ function switchView(id){ setS(CVKEY, id); state.q = ""; qInput.value = ""; rende
 /* una vista nuova nasce in fondo: la pila e' l'ordine in cui le hai fatte, e dove
    finisce non deve dipendere da dove ti trovi */
 function addView(v){ var vs = views(); vs.push(v); saveViews(vs); switchView(v.id); }
+
+/* ============ LA VISTA CHE APPARECCHIA L'AGENTE ============ */
+/* Gli altri agenti scrivono stick. Questo guarda quelli che hai gia' e
+   decide cosa metterti davanti: "la roba per giovedi'" e sceglie otto
+   stick fra novanta, ne tiene due grandi e apparecchia gli altri
+   intorno. Non puo' inventare niente - risponde con id che esistono - e
+   la disposizione la calcola il server, uguale ogni volta.
+   La vista arriva come tutte le altre: si rinomina, si cambia, si
+   butta. Se non ti piace, un clic sul cestino e non e' mai esistita. */
+var vag = $("vag"), vagVal = $("vagVal"), vagStato = $("vagStato"),
+    vagVai = $("vagVai"), vagChiudi = $("vagChiudi"), vagCorsa = null;
+function apriVag(){
+  closePops();
+  vagVal.value = ""; vagDici(""); vagLavora(false);
+  vag.hidden = false; vagVal.focus();
+}
+function chiudiVag(){
+  if (vagCorsa){ try { vagCorsa.abort(); } catch(e){} vagCorsa = null; }
+  vag.hidden = true; vagLavora(false);
+}
+function vagDici(t){ vagStato.textContent = t || ""; vagStato.hidden = !t; }
+function vagLavora(si){
+  vagVai.disabled = si; vagVal.disabled = si;
+  vagVai.textContent = si ? TXT.vagLavoro : TXT.vagVai;
+}
+function vagChiedi(){
+  var q = vagVal.value.trim();
+  if (!q || !API) return;
+  vagLavora(true); vagDici("");
+  var ctrl = window.AbortController ? new AbortController() : null;
+  vagCorsa = ctrl;
+  /* niente credentials: "include": il cookie serve solo quando la pagina
+     e' servita dallo stesso posto del backend, e li' va da se'. Da
+     un'altra origine "include" vorrebbe un CORS che non usiamo, e la
+     chiamata fallirebbe prima di partire. */
+  fetch(API.replace(/\/+$/, "") + "/api/vista", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ richiesta: q }),
+    signal: ctrl ? ctrl.signal : undefined
+  }).then(function(r){
+    return r.json().then(function(d){ return { ok: r.ok, stato: r.status, d: d }; });
+  }).then(function(x){
+    vagCorsa = null;
+    if (!x.ok){
+      vagLavora(false);
+      vagDici(x.stato === 422 ? TXT.vagNiente : TXT.vagMale);
+      return;
+    }
+    var v = x.d && x.d.vista;
+    if (!v || !v.lay){ vagLavora(false); vagDici(TXT.vagMale); return; }
+    /* l'id lo rifacciamo qui: quello del server potrebbe gia' esserci,
+       e due viste con lo stesso id sono una vista che non si apre */
+    v.id = uid("v");
+    chiudiVag();
+    addView(v);
+    toast(TXT.vagFatta.replace("{}", (v.lay.order || []).length));
+  }).catch(function(e){
+    vagCorsa = null;
+    if (e && e.name === "AbortError") return;
+    vagLavora(false); vagDici(TXT.vagMale);
+  });
+}
+vagVai.addEventListener("click", vagChiedi);
+vagChiudi.addEventListener("click", chiudiVag);
+vagVal.addEventListener("keydown", function(e){ if (e.key === "Enter") vagChiedi(); });
 /* un duplicato invece sta sotto il suo originale: si chiama "X · 2" e quel nome si
    capisce solo li' accanto */
 function insertView(v){
